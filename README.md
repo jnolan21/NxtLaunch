@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+NxtLaunch
 
-## Getting Started
+NxtLaunch is a platform designed to help students and professionals track their job and internship applications in one place. Many applicants rely on spreadsheets, emails, and various websites to manage their search, which often leads to missed updates or lost information. NxtLaunch brings everything together in a single, organized dashboard.
 
-First, run the development server:
+Users can store important documents, record application statuses, keep track of interviews, and view upcoming deadlines. The platform also includes a job board with verified postings and a discussion hub where people can share their experiences and advice.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Group Members (Transfers)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Jack Nolan
+Jennifer Alexander
+Elina Rezaeian
+Alexander Lupia
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Project Technologies
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Next.js
 
-## Learn More
+Used as the main framework for building the application. It provides server-side rendering for key pages and supports client-side interactivity for the dashboard, discussion hub, and other user features. All routing and API endpoints are handled within Next.js.
 
-To learn more about Next.js, take a look at the following resources:
+Redis
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Acts as the in-memory data store for session management and caching. It improves performance when loading repeated data such as job listings or discussion posts.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+GraphQL
 
-## Deploy on Vercel
+Provides the API layer between the frontend and backend. GraphQL makes it possible to request only the fields needed by each component, reducing unnecessary data transfer.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Independent Technologies
+Docker
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Used to containerize the application to ensure consistent environments across development and deployment, especially when working with Redis.
+
+Amazon Web Services (AWS)
+
+DynamoDB
+Stores non-file data such as user information, job posts, and discussion threads. It’s a NoSQL database suited for scalable applications.
+
+S3
+Used for storing user-uploaded files like resumes, cover letters, and transcripts, along with platform assets.
+
+Lambda
+Used for automating background tasks such as sending reminders for upcoming interviews or deadlines.
