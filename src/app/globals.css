@@ -1,0 +1,183 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/*  Navigation Bar Styling */
+
+.nav {
+  display: flex;
+  justify-content: space-between; /* logo on the left, links on the right */
+  align-items: center;
+  background-color: #f9f9f9;
+  border-bottom: 2px solid black;
+  padding: 1rem 2rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+/* Left side of Nav (logo) */
+.nav-logo a {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: black;
+  text-decoration: none;
+  letter-spacing: 0.5px;
+}
+
+.nav-logo a:hover {
+  color: blue;
+}
+
+/* Right side of Nav (nav links) */
+.nav-list {
+  list-style: none;
+  display: flex;
+  gap: 2rem;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: black;
+  font-weight: 500;
+  transition: color 0.2s ease, text-decoration 0.2s ease;
+}
+
+.nav-link:hover {
+  color: blue;
+  text-decoration: underline;
+}
+
+.nav-link.active {
+  color: blue;
+  text-decoration: underline;
+  font-weight: 700;
+}
+
+.logo-img {
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+
+
+/* LOGIN PAGE STYLING */
+.login-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 80vh;
+  background: #f4f6f8;
+  font-family: "Inter", sans-serif;
+}
+
+/* Form Styling */
+.login-form {
+  background: #ffffff;
+  padding: 40px;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Login form title */
+.login-title {
+  text-align: center;
+  margin-bottom: 30px;
+  font-size: 1.8rem;
+  color: #1a202c;
+}
+
+/* Login form input fields */
+.login-form input {
+  padding: 12px 15px;
+  margin-bottom: 20px;
+  border: 1px solid #cbd5e0;
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: border-color 0.2s;
+}
+
+.login-form input:focus {
+  outline: none;
+  border-color: #3182ce;
+}
+
+/* Submit button */
+.login-form button {
+  padding: 12px 15px;
+  background: #3182ce;
+  color: #ffffff;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.login-form button:hover {
+  background: #2b6cb0;
+}
+
+.login-form button:disabled {
+  background: #a0aec0;
+  cursor: not-allowed;
+}
+
+/* Message below form */
+.login-message {
+  margin-top: 15px;
+  text-align: center;
+  color: #e53e3e;
+  font-weight: 500;
+}
+
+/* Sign-up link under the login form */
+.signup-link {
+  text-align: center;
+  margin-top: 15px;
+  font-size: 0.9rem;
+  color: #4a5568; /* gray text */
+}
+
+.signup-link a {
+  color: #3182ce; /* blue link */
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.2s;
+}
+
+.signup-link a:hover {
+  color: #2b6cb0;
+  text-decoration: underline;
+}
+
+
