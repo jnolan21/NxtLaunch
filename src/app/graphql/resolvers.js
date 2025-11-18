@@ -9,11 +9,14 @@ import {
     ScanCommand
 } from "@aws-sdk/lib-dynamodb";
 import validation from '@/app/data/validation';
-//import {userData} from '@/app/data/index.js';
 import redis from "@/config/redis";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import {v4 as uuid} from 'uuid'; //for generating _id's
+// S3 imports
+import {s3} from "@/config/awsClients";
+import {PutObjectCommand} from "@aws-sdk/client-s3";
+import {getSignedUrl} from "@aws-sdk/s3-request-presigner";
 
 // DynamoDB table name
 
@@ -44,10 +47,10 @@ export const resolvers = {
             extensions: {code: 'NOT_FOUND'}
           });
         }
-        // Catche the user
-        await redis.set(`userId:${id}`, JSON.stringify(user), { EX: 86400 })
-        // Return user
         delete user.password;
+        // Catche the user
+        await redis.set(`userId:${id}`, JSON.stringify(user), 'EX', 86400)
+        // Return user
         return user;
       } catch (e) {
         throw new GraphQLError(e.message, {
@@ -59,7 +62,6 @@ export const resolvers = {
     me: async (_, __, {req}) => {
       console.log("I AM IN ME")
       try {
-        console.log('req:', req)
         if (!req || !req.headers) return null;
         // Get the cookie from the client's request header
         const cookie = req.headers.get('cookie') || "";
@@ -76,6 +78,12 @@ export const resolvers = {
             email: user.email,
             username: user.username,
             firstName: user.firstName,
+            lastName: user.lastName,
+            createdAt: user.createdAt,
+            isVerified: user.isVerified,
+            resumes: user.resumes,
+            documents: user.documents,
+            applications: user.applications
           };
         } catch {
           return null;
@@ -86,12 +94,6 @@ export const resolvers = {
       }
     }
   },
-  // Setting up User type relation fields - relation between Users and ...
-  /*
-  User {
-    // S
-  },
-  */
   Mutation: {
     // Register a user
     register: async (_, args) => {
@@ -144,7 +146,11 @@ export const resolvers = {
         firstName,
         lastName,
         password: hashedPassword,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        isVerified: true,
+        resumes: {},
+        documents: {},
+        applications: []
       };
 
       try {
@@ -157,7 +163,7 @@ export const resolvers = {
         delete newUser.password;
         return newUser;
       } catch (e) {
-        throw new GraphQLError(("Could not register user:", e), {
+        throw new GraphQLError((`Could not register user: ${e.message}`), {
           extensions: {code: 'INTERNAL_SERVER_ERROR'}
         });
       }
@@ -182,6 +188,7 @@ export const resolvers = {
               Limit: 1,
           })
         );
+        console.log("DYNAMO RES:", results.Items?.[0])
         user = results.Items?.[0];
         if (!user) {
           console.error(`Invalid login credentials.`);
@@ -190,6 +197,7 @@ export const resolvers = {
           })
         }
       } catch (e) {
+        console.error(`Error getting user from DynamoDB: ${e.message}`);
         throw new GraphQLError(e.message, {
           extensions: {code: 'INTERNAL_SERVER_ERROR'}
         })
@@ -205,30 +213,55 @@ export const resolvers = {
 
       // Successful login - generate JWT
       const token = jwt.sign(
+        /*
         {
           userId: user.userId,
           email: user.email,
           username: user.username,
           firstName: user.firstName
         },
+        */
+        {
+          userId: user.userId,
+          email: user.email,
+          username: user.username,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          createdAt: user.createdAt,
+          isVerified: user.isVerified,
+          resumes: user.resumes,
+          documents: user.documents,
+          applications: user.applications
+        },
         process.env.JWT_SECRET,
         {expiresIn: "7d"}
       );
-      //console.log('token:', token)
 
       // Set redis session
       const sessionKey = `userId:${user.userId}`;
       const sessionValue = {
         userId: user.userId,
         email: user.email,
+        username: user.username,
         firstName: user.firstName,
-        lastName: user.lastName
+        lastName: user.lastName,
+        createdAt: user.createdAt,
+        isVerified: user.isVerified,
+        resumes: user.resumes,
+        documents: user.documents,
+        applications: user.applications
       };
 
       // Add user to redis
       const userExists = await redis.get(sessionKey);
       if (!userExists) {
-        await redis.set(sessionKey, JSON.stringify(sessionValue), {EX: 86400}); // 24 hour expiration
+        try {
+          await redis.set(sessionKey, JSON.stringify(sessionValue), 'EX', 86400); // 24 hour expiration
+        } catch (e) {
+          throw new GraphQLError(`Redis error in login: ${e.message}`, {
+            extensions: {code: "INTERNAL_SERVER_ERROR"}
+          })
+        }
       }
       delete user.password;
 
@@ -237,7 +270,7 @@ export const resolvers = {
     },
     // Log the user out - clear the cookie
     logout: async () => {
-      return {success: true};
+      return true;
       /*
       const response = NextResponse.json({success: true});
       response.cookies.set("auth_token", "", {
@@ -249,6 +282,69 @@ export const resolvers = {
       });
       return response;
       */
+    },
+
+
+    /********************* S3 resolvers below *********************/
+    
+    /** Get S3 URL for uploading a file **/
+    getUploadUrl: async(_, args) => {
+      try {
+        // 1) Validate input
+        let fileName = validation.checkFileName(args.fileName);
+        let fileType = validation.checkFileType(args.fileType);
+        validation.fileNameMatchesType(fileName, fileType);
+        let userId = validation.checkId(args.userId);
+
+        // 2) Generate a unique key (path) for this file in the S3 bucket
+        const key = `uploads/${userId}/${Date.now()}-${fileName}`
+
+        // 3) Create the command to put the object (file) into S3
+        const command = new PutObjectCommand({
+          Bucket: process.env.S3_BUCKET,    // S3 bucket name
+          key,                              // Path iinside the bucket
+          ContentType: fileType,            // File type
+          ACL: "private",                   // File is private by default
+        });
+
+        // 4) Generate a signed URL that will expire in 300 seconds = 5 minutes
+        // This will let our user upload directly into S3!
+        const url = await getSignedUrl(s3, command, {expiresIn: 300});
+
+        // 5) Return the signed url and key
+        return {url, key};
+      } catch (e) {
+        console.error(`getUploadUrl resolver error: ${e.message}`);
+        throw new GraphQLError(`getUploadUrl resolver error: ${e.message}`, {
+          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        })
+      }
+    },
+    
+    /** Get S3 URL for deleting a file **/
+    getDeleteUrl: async (_, args) => {
+      try {
+        // 1) Validate input
+        let key = validation.checkString(args.key, 'key');
+
+        // 2) Generate command for deleting the S3 file
+        const command = new DeleteObjectCommand({
+          Bucket: process.env.S3_BUCKET,
+          Key: key,
+        });
+
+        // 3) Generate a signed URL for deleting the file
+        const url = await getSignedUrl(s3, command, {expiresIn: 300});
+
+        // 4) Return the signed url
+        return {url};
+      } catch (e) {
+        throw new GraphQLError(`Error creating 'delete' S3 URL: ${e.message}`, {
+          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        });
+      }
     }
+
+
   }
 };
