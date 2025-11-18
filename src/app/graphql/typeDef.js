@@ -12,11 +12,25 @@ export const typeDefs = `#graphql
         firstName: String!
         lastName: String!
         createdAt: String!
+        isVerified: Boolean!
+        resumes: JSON
+        documents: JSON
+        applications: [ID!]!
     }
+
+    scalar JSON
 
     type AuthPayload {
         user: User!
         token: String!
+    }
+    
+    type S3UploadResponse {
+        url: String!
+        key: String!
+    }
+    type S3DeleteResponse {
+        url: String!
     }
 
     type Mutation {
@@ -35,6 +49,16 @@ export const typeDefs = `#graphql
         ): AuthPayload!
 
         logout: Boolean!
+
+        getUploadUrl(
+            fileName: String!
+            fileType: String!
+            userId: String!
+        ): S3UploadResponse!
+
+        getDeleteUrl(
+            key: String!
+        ): S3DeleteResponse!
     }
 
 `;
