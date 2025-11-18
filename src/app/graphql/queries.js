@@ -17,6 +17,10 @@ const LOGIN = gql`
                 lastName
                 username
                 createdAt
+                isVerified
+                resumes
+                documents
+                applications
             }
         }
     }
@@ -45,6 +49,10 @@ const REGISTER = gql`
             lastName
             username
             createdAt
+            isVerified
+            resumes
+            documents
+            applications
         }
     }
 `;
@@ -62,9 +70,57 @@ const ME_QUERY = gql`
         me {
             userId
             email
-            username
             firstName
+            lastName
+            username
+            createdAt
+            isVerified
+            resumes
+            documents
+            applications
         }
+}
+`;
+
+const GET_USER_PROFILE = gql`
+    query GetUserProfile($id: ID!) {
+        user(id: $id) {
+        userId
+        email
+        firstName
+        lastName
+        username
+        createdAt
+        isVerified
+        resumes
+        documents
+        applications
+    }
+}
+`;
+
+
+// Get S3 upload signed url and key
+const GET_UPLOAD_URL = gql`
+   mutation GetUploadUrl(
+    $fileName: String!
+    $fileType: String!
+    $userId: String!
+    ) {
+        getUploadUrl(fileName: $fileName, fileType: $fileType, userId: $userId) {
+            url
+            key
+    }
+}
+`;
+// Get S3 delete signed url and key
+const GET_DELETE_URL = gql`
+   mutation GetDeleteUrl(
+    $key: String!
+    ) {
+        getDeleteUrl(key: $key) {
+            url
+    }
 }
 `;
 
@@ -74,7 +130,10 @@ let exported = {
   LOGIN,
   REGISTER,
   LOGOUT,
-  ME_QUERY
+  ME_QUERY,
+  GET_USER_PROFILE,
+  GET_UPLOAD_URL,
+  GET_DELETE_URL
 };
 
 export default exported;

@@ -37,6 +37,7 @@ function LoginPage() {
         // Runs when mutation fails
         onError: (e) => {
             console.log("GRAPHQL ERROR - from clientside")
+            console.log(e.message)
             setMessage(e.message);
         }
     });
@@ -50,17 +51,17 @@ function LoginPage() {
     
 
     const handleSubmit = async (e) => {
-    e.preventDefault();
-    setMessage("");
+        e.preventDefault();
+        setMessage("");
 
-    // Call GraphQL mutation
-    login({
-        variables: {
-            email,
-            password
-        }
-    })
-  };
+        // Call GraphQL mutation
+        login({
+            variables: {
+                email,
+                password
+            }
+        });
+    };
 
   return (
     <div className="login-page">
