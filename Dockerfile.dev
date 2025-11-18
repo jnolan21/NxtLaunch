@@ -1,0 +1,16 @@
+FROM node:20-alpine
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install deps
+RUN npm install
+
+# Copy source
+COPY . .
+
+EXPOSE 3000
+
+# Run Next.js dev server (hot reload)
+CMD ["npm", "run", "dev"]

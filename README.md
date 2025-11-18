@@ -40,3 +40,41 @@ Used for storing user-uploaded files like resumes, cover letters, and transcript
 
 Lambda
 Used for automating background tasks such as sending reminders for upcoming interviews or deadlines.
+
+
+# 🚀 Running the Project with Docker
+
+This project includes a complete Docker setup for both **development** and **production**.  
+With Docker, you do **not** need to install Node.js or any dependencies — everything runs inside containers.
+
+---
+
+## Requirements
+
+Before running the project, install:
+
+- **Docker Desktop**  
+  https://www.docker.com/products/docker-desktop/
+
+Windows users must run Docker in **Linux container mode** (this is the default).
+
+---
+
+# 🛠 Development Mode (Hot Reload)
+
+Use this mode while actively working on the project.  
+This uses `npm run dev`, enabling automatic reloads when you change code.
+
+### **Build the development image**
+```sh
+docker build -f Dockerfile.dev -t nxtlaunch-dev .
+
+docker run -p 3000:3000 nxtlaunch-dev
+```
+
+### **Build the production image**
+```sh
+docker build -f Dockerfile -t nxtlaunch .
+
+docker run -p 3000:3000 nxtlaunch
+```
