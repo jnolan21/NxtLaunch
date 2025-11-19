@@ -1,4 +1,4 @@
-import { startServerAndCreateNextHandler } from '@as-integrations/next';
+import { createSchema, createYoga } from "graphql-yoga";
 import { ApolloServer } from '@apollo/server';
 import { typeDefs } from "@/app/graphql/typeDef";
 import { resolvers } from "@/app/graphql/resolvers";
@@ -11,15 +11,26 @@ import { resolvers } from "@/app/graphql/resolvers";
     - So we can call POST "/api/graphql" and get a GraphQL API back
 */
 
-// Create an Apollo GraphQL server instance
-const server = new ApolloServer({ typeDefs, resolvers });
-
-// Create a Next.js request handler
-export const handler = startServerAndCreateNextHandler(server, {
-    context: async (req) => ({ req }),
-});
-
-export { handler as GET, handler as POST };
+const apollo = new ApolloServer({
+    typeDefs,
+    resolvers,
+  });
+  
+  // Start Apollo standalone (required in Apollo v4)
+  await apollo.start();
+  
+  // Convert Apollo schema into Yoga schema
+  const yoga = createYoga({
+    schema: createSchema({
+      typeDefs,
+      resolvers,
+    }),
+    graphqlEndpoint: "/api/graphql",
+    fetchAPI: { Response },
+  });
+  
+  // Export Next.js 16-compatible handlers
+  export { yoga as GET, yoga as POST };
 
 
 /*
