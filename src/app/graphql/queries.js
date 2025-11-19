@@ -104,10 +104,11 @@ const GET_USER_PROFILE = gql`
 const GET_UPLOAD_URL = gql`
    mutation GetUploadUrl(
     $fileName: String!
-    $fileType: String!
+    $fileMimeType: String!
+    $fileCategory: String!
     $userId: String!
     ) {
-        getUploadUrl(fileName: $fileName, fileType: $fileType, userId: $userId) {
+        getUploadUrl(fileName: $fileName, fileMimeType: $fileMimeType, fileCategory: $fileCategory, userId: $userId) {
             url
             key
     }
@@ -123,6 +124,53 @@ const GET_DELETE_URL = gql`
     }
 }
 `;
+// Add file to the User
+const ADD_USER_FILE = gql`
+   mutation AddUserFile(
+    $userId: ID!
+    $fileName: String!
+    $fileUrl: String!
+    $fileType: String!
+    ) {
+        addUserFile(
+        userId: $userId
+        fileName: $fileName
+        fileUrl: $fileUrl
+        fileType: $fileType
+    ) {
+        userId
+        resumes
+        documents
+        applications
+    }
+}
+`;
+// Delete file from S3 and Dynamo
+const DELETE_USER_FILE = gql`
+    mutation DeleteUserFile(
+        $userId: ID!
+        $fileName: String!
+        $fileType: String!
+        $key: String!
+    ) {
+        deleteUserFile(
+        userId: $userId
+        fileName: $fileName
+        fileType: $fileType
+        key: $key
+        )
+    }
+`;
+// Get the S3 url to view the resume/document
+const GET_VIEW_URL = gql`
+    mutation GetViewUrl($key: String!) {
+        getViewUrl(key: $key) {
+            url
+        }
+    }
+`;
+
+
 
 
 
@@ -133,7 +181,10 @@ let exported = {
   ME_QUERY,
   GET_USER_PROFILE,
   GET_UPLOAD_URL,
-  GET_DELETE_URL
+  GET_DELETE_URL,
+  ADD_USER_FILE,
+  DELETE_USER_FILE,
+  GET_VIEW_URL
 };
 
 export default exported;
