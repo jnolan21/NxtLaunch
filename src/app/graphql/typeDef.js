@@ -37,6 +37,16 @@ export const typeDefs = `#graphql
         url: String!
     }
 
+    type CreateApplicationResponse {
+        user_id: String!
+        app_id: String!
+        company: String!
+        position: String!
+        status: String!
+        created_at: String!
+        updated_at: String!
+    }
+
     type Mutation {
         register(
             email: String!
@@ -79,6 +89,11 @@ export const typeDefs = `#graphql
             key: String!
         ): Boolean!
 
+        createApplication(
+            userId: ID!
+            company: String!
+            position: String!
+        ): CreateApplicationResponse!
 
     }
 
