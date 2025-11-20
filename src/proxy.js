@@ -29,8 +29,8 @@ export function proxy(req) {
 
     console.log("--Middleware--");
     console.log(`url: ${url}`);
-    console.log(`token: ${token}`);
-    console.log(`user: ${user}`);
+    console.log(`token: ${token !== null && token !== undefined}`);
+    console.log(`user: ${user !== null && user !== undefined}`);
 
     // 1) BLOCK /login and /signup for authorized users
     if (user && (pathname === "/login" || pathname === "/signup")) {
