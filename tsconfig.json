@@ -39,7 +39,7 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
-  ],
+, "src/app/applications/components/CreateNewApplication/page.jsx", "src/app/applications/components/applicationTable/page.jsx"  ],
   "exclude": [
     "node_modules"
   ]

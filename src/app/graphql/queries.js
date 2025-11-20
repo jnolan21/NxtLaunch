@@ -170,6 +170,29 @@ const GET_VIEW_URL = gql`
     }
 `;
 
+const CREATE_APPLICATION = gql`
+  mutation CreateApplication(
+    $userId: String!
+    $company: String!
+    $position: String!
+  ) {
+    createApplication(
+      userId: $userId
+      company: $company
+      position: $position
+    ) {
+      user_id
+      app_id
+      company
+      position
+      status
+      created_at
+      updated_at
+    }
+  }
+`;
+
+
 
 
 
@@ -184,7 +207,8 @@ let exported = {
   GET_DELETE_URL,
   ADD_USER_FILE,
   DELETE_USER_FILE,
-  GET_VIEW_URL
+  GET_VIEW_URL,
+  CREATE_APPLICATION
 };
 
 export default exported;

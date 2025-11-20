@@ -464,8 +464,61 @@ export const resolvers = {
           extensions: {code: "INTERNAL_SERVER_ERROR"}
         });
       }
-    }
+    },
 
+    /** Create a new application **/
+    createApplication: async (_, args) => {
+      // 1) Validate input
+      let userId = validation.checkId(args.userId);
+      let company = validation.checkString(args.company, 'company');
+      let position = validation.checkString(args.position, 'position');
+
+      const app_id = uuid();
+      const created_at = new Date().toISOString();
+      const updated_at = created_at;
+      const status = "Applied";
+
+      // This is the item that will be saved + cached + returned
+      const item = {
+        user_id: userId,
+        app_id,
+        company,
+        position,
+        status,
+        created_at,
+        updated_at
+      };
+
+      try {
+        // 2) Insert into DynamoDB
+        await dynamo.send(
+          new PutCommand({
+            TableName: "applications",
+            Item: item
+          })
+        );
+
+        // 3) Update Redis cache
+        const redisKey = `applications:${userId}`;
+
+        const cachedApps = await redis.get(redisKey);
+        let appsArray = cachedApps ? JSON.parse(cachedApps) : [];
+
+        appsArray.push(item);
+
+        // Correct Redis syntax
+        await redis.set(redisKey, JSON.stringify(appsArray), { EX: 86400 });
+
+        // 4) Return new item
+        return item;
+
+      } catch (e) {
+        throw new GraphQLError(`Error creating application: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+        });
+      }
+    }
 
   }
 };
+
