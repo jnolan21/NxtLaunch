@@ -172,7 +172,7 @@ const GET_VIEW_URL = gql`
 
 const CREATE_APPLICATION = gql`
   mutation CreateApplication(
-    $userId: String!
+    $userId: ID!
     $company: String!
     $position: String!
   ) {
@@ -181,8 +181,8 @@ const CREATE_APPLICATION = gql`
       company: $company
       position: $position
     ) {
-      user_id
-      app_id
+      userId
+      appId
       company
       position
       status
