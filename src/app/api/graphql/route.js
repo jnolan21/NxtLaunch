@@ -27,6 +27,9 @@ const apollo = new ApolloServer({
     }),
     graphqlEndpoint: "/api/graphql",
     fetchAPI: { Response },
+    context: ({request}) => {
+        return {req: request};
+    }
   });
   
   // Export Next.js 16-compatible handlers
