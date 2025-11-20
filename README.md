@@ -67,9 +67,12 @@ This uses `npm run dev`, enabling automatic reloads when you change code.
 
 ### **Build the development image**
 ```sh
+
+docker compose up --build 
+
 docker build -f Dockerfile.dev -t nxtlaunch-dev .
 
-docker run -p 3000:3000 nxtlaunch-dev
+docker run --env-file .env.local -p 3000:3000 nxtlaunch-dev
 ```
 
 ### **Build the production image**
