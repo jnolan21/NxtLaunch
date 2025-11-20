@@ -38,8 +38,8 @@ export const typeDefs = `#graphql
     }
 
     type CreateApplicationResponse {
-        user_id: String!
-        app_id: String!
+        userId: ID!
+        appId: ID!
         company: String!
         position: String!
         status: String!

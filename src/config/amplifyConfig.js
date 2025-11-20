@@ -9,8 +9,8 @@
 
 const awsExports = {
   Storage: {
-    bucket: "nxtlaunch-user-files", // Our S3 bucket name
-    region: "us-east-2",            // Our bucket region
+    bucket: process.env.S3_BUCKET, // Our S3 bucket name
+    region: process.env.AWS_REGION,            // Our bucket region
     level: "private",                // Files are private by default
   },
 };

@@ -14,6 +14,7 @@ function Nav () {
         {link: "/profile", label: "Profile", auth: "auth"},
         {link: "/login", label: "Log In", auth: "guest"},
         {link: "/signup", label: "Sign Up", auth: "guest"},
+        {link: "/applications", label: "Applications", auth: "auth"},
     ];
 
     // Helper function to get the links visible to the current user based on auth status

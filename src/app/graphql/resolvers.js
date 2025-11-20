@@ -473,21 +473,23 @@ export const resolvers = {
       let company = validation.checkString(args.company, 'company');
       let position = validation.checkString(args.position, 'position');
 
-      const app_id = uuid();
+      const appId = uuid();
       const created_at = new Date().toISOString();
       const updated_at = created_at;
       const status = "Applied";
 
       // This is the item that will be saved + cached + returned
       const item = {
-        user_id: userId,
-        app_id,
+        userId: userId,
+        appId,
         company,
         position,
         status,
         created_at,
         updated_at
       };
+
+      console.log(item)
 
       try {
         // 2) Insert into DynamoDB
@@ -505,11 +507,12 @@ export const resolvers = {
         let appsArray = cachedApps ? JSON.parse(cachedApps) : [];
 
         appsArray.push(item);
+        console.log("Updated appsArray:", appsArray);
 
-        // Correct Redis syntax
-        await redis.set(redisKey, JSON.stringify(appsArray), { EX: 86400 });
+        
+        await redis.setex(redisKey, 86400, JSON.stringify(appsArray));
 
-        // 4) Return new item
+
         return item;
 
       } catch (e) {

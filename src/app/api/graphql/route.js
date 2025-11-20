@@ -29,7 +29,9 @@ const apollo = new ApolloServer({
     fetchAPI: { Response },
     context: ({request}) => {
         return {req: request};
-    }
+    },
+    maskedErrors: false,
+    logging: true,
   });
   
   // Export Next.js 16-compatible handlers
