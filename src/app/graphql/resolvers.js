@@ -15,7 +15,11 @@ import jwt from "jsonwebtoken";
 import {v4 as uuid} from 'uuid'; //for generating _id's
 // S3 imports
 import {s3} from "@/config/awsClients";
-import {PutObjectCommand} from "@aws-sdk/client-s3";
+import {
+  PutObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand
+} from "@aws-sdk/client-s3";
 import {getSignedUrl} from "@aws-sdk/s3-request-presigner";
 
 // DynamoDB table name
@@ -292,18 +296,24 @@ export const resolvers = {
       try {
         // 1) Validate input
         let fileName = validation.checkFileName(args.fileName);
-        let fileType = validation.checkFileType(args.fileType);
-        validation.fileNameMatchesType(fileName, fileType);
+        let fileMimeType = validation.checkFileType(args.fileMimeType);
+        let fileCategory = validation.checkString(args.fileCategory, "fileCategory");
+        if (!validation.fileNameMatchesType(fileName, fileMimeType)) {
+          throw new GraphQLError(`File extension does not match MIME type: ${fileName} (${fileMimeType})`, {
+            extensions: {code: "BAD_USER_INPUT"}
+          });
+        }
         let userId = validation.checkId(args.userId);
 
         // 2) Generate a unique key (path) for this file in the S3 bucket
-        const key = `uploads/${userId}/${Date.now()}-${fileName}`
+        const folder = (fileCategory === "resume") ? "resumes" : "documents";
+        const key = `uploads/${userId}/${folder}/${Date.now()}-${fileName}`
 
         // 3) Create the command to put the object (file) into S3
         const command = new PutObjectCommand({
           Bucket: process.env.S3_BUCKET,    // S3 bucket name
-          key,                              // Path iinside the bucket
-          ContentType: fileType,            // File type
+          Key: key,                              // Path iinside the bucket
+          ContentType: fileMimeType,            // File type
           ACL: "private",                   // File is private by default
         });
 
@@ -340,6 +350,117 @@ export const resolvers = {
         return {url};
       } catch (e) {
         throw new GraphQLError(`Error creating 'delete' S3 URL: ${e.message}`, {
+          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        });
+      }
+    },
+
+    /** Add file to a User in DynamoDB **/
+    addUserFile: async (_, args) => {
+      // 1) Validate input
+      let userId = validation.checkId(args.userId);
+      let fileName = validation.checkFileName(args.fileName);
+      let fileType = validation.checkString(args.fileType, 'file type');
+      let fileUrl = validation.checkString(args.fileUrl, 'file URL');
+      if (fileType.toLowerCase() !== 'resume' && fileType.toLowerCase() !== 'document') {
+        throw new GraphQLError("File must be a 'resume' or other 'document'.", {
+          extensions: {code: "BAD_USER_INPUT"}
+        });
+      }
+
+      // 2) Determine whether to update user's 'resumes' or 'documents' field
+      const updateField = (fileType === "resume") ? "resumes" : "documents";
+      const updateExpression = `SET ${updateField}.#name = :url`;
+
+      // 3) Update the User in DynamoDB
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Users",
+            Key: {userId},
+            UpdateExpression: updateExpression,
+            ExpressionAttributeNames: {"#name": fileName},
+            ExpressionAttributeValues: {":url": fileUrl},
+            ReturnValues: "ALL_NEW"
+          })
+        );
+
+        // 4) Update Redis cache
+        delete res.Attributes.password;
+        await redis.set(
+          `userId:${userId}`,
+          JSON.stringify(res.Attributes),
+          "EX",
+          86400
+        );
+        return res.Attributes;
+      } catch (e) {
+        throw new GraphQLError(`addUserFile resolver error: ${e.message}`, {
+          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        });
+      }
+    },
+
+    /** Get URL that is used to view a user's file **/
+    getViewUrl: async (_, args) => {
+      try {
+        // 1) Validate input
+        let key = validation.checkString(args.key, 'key');
+
+        // 2) Command to get file from S3
+        const command = new GetObjectCommand({
+          Bucket: process.env.S3_BUCKET,
+          Key: key,
+        });
+
+        // Return the signed URL
+        const url = await getSignedUrl(s3, command, {expiresIn: 300});
+        return {url};
+      } catch (e) {
+        throw new GraphQLError(`Error generating view URL (getViewUrl resolver): ${e.message}`, {
+          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        });
+      }
+    },
+
+    /** Delete S3 file **/
+    deleteUserFile: async (_, args) => {
+      // 1) Validate input
+      let userId = validation.checkId(args.userId);
+      let fileName = validation.checkFileName(args.fileName);
+      let fileType = validation.checkString(args.fileType, 'fileType');
+      let key = validation.checkString(args.key, 'key');
+      const field = (fileType === 'resume') ? 'resumes' : 'documents';
+
+      try {
+        // 2) Delete file from S3
+        await s3.send(new DeleteObjectCommand({
+          Bucket: process.env.S3_BUCKET,
+          Key: key
+        }));
+
+        // 3) Delete the file from the user in DynamoDB
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Users",
+            Key: {userId},
+            UpdateExpression: `REMOVE ${field}.#name`,
+            ExpressionAttributeNames: {"#name": fileName},
+            ReturnValues: "ALL_NEW"
+          })
+        );
+
+        // 4) Update Redis cache and return 'true' to indicate success
+        try {
+          await redis.set(`userId:${userId}`, JSON.stringify(res.Attributes), "EX", 86400);
+        } catch (e) {
+          throw new GraphQLError(`Redis error in 'deleteUserFile' resolver: ${e.message}`, {
+            extensions: {code: "INTERNAL_SERVER_ERROR"}
+          });
+        }
+        return true;
+      } catch (e) {
+        throw new GraphQLError(`Error deleting file in 'deleteUserFile' resolver: ${e.message}`,{
           extensions: {code: "INTERNAL_SERVER_ERROR"}
         });
       }

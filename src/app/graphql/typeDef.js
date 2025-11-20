@@ -33,6 +33,10 @@ export const typeDefs = `#graphql
         url: String!
     }
 
+    type S3ViewResponse {
+        url: String!
+    }
+
     type Mutation {
         register(
             email: String!
@@ -52,13 +56,30 @@ export const typeDefs = `#graphql
 
         getUploadUrl(
             fileName: String!
-            fileType: String!
+            fileMimeType: String!
+            fileCategory: String!
             userId: String!
         ): S3UploadResponse!
 
-        getDeleteUrl(
+        getDeleteUrl(key: String!): S3DeleteResponse!
+
+        getViewUrl(key: String!): S3ViewResponse!
+
+        addUserFile(
+            userId: ID!
+            fileName: String!
+            fileUrl: String!
+            fileType: String! # resume or document
+        ): User!
+
+        deleteUserFile(
+            userId: ID!
+            fileName: String!
+            fileType: String!
             key: String!
-        ): S3DeleteResponse!
+        ): Boolean!
+
+
     }
 
 `;

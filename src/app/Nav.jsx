@@ -11,7 +11,6 @@ function Nav () {
     // 'links' will store all of the links, titles of said links, and who should view them to display in Nav
     const links = [
         {link: "/", label: "Home", auth: "any"},
-        {link: "/file_upload", label: "File Upload", auth: "auth"},
         {link: "/profile", label: "Profile", auth: "auth"},
         {link: "/login", label: "Log In", auth: "guest"},
         {link: "/signup", label: "Sign Up", auth: "guest"},
