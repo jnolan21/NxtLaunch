@@ -77,7 +77,14 @@ const ME_QUERY = gql`
             isVerified
             resumes
             documents
-            applications
+            applications {
+                appId
+                company
+                position
+                status
+                created_at
+                updated_at
+            }
         }
 }
 `;

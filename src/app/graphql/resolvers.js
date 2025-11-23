@@ -340,14 +340,6 @@ export const resolvers = {
 
       // Successful login - generate JWT
       const token = jwt.sign(
-        /*
-        {
-          userId: user.userId,
-          email: user.email,
-          username: user.username,
-          firstName: user.firstName
-        },
-        */
         {
           userId: user.userId,
           email: user.email,
@@ -358,7 +350,6 @@ export const resolvers = {
           isVerified: user.isVerified,
           resumes: user.resumes,
           documents: user.documents,
-          applications: user.applications
         },
         process.env.JWT_SECRET,
         {expiresIn: "7d"}
@@ -376,7 +367,6 @@ export const resolvers = {
         isVerified: user.isVerified,
         resumes: user.resumes,
         documents: user.documents,
-        applications: user.applications
       };
 
       // Add user to redis

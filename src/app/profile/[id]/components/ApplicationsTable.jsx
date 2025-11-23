@@ -83,11 +83,15 @@ function ApplicationsTable({user, applications}) {
 
 
     const updateAppField = (app, field, newValue) => {
+        // 1) Update the local data to include the change (so user can see it)
         setLocalData(prev =>
             prev.map(item =>
                 item.id === app.id ? { ...item, [field]: newValue } : item
             )
         );
+
+        // 2) Send backend frequest to submit the change to DynamoDB 'applications' table
+        //
     };
 
 
