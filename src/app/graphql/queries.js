@@ -191,6 +191,20 @@ const CREATE_APPLICATION = gql`
     }
   }
 `;
+// Get all 'applications' entries for a user
+const GET_USER_APPLICATIONS = gql`
+  query GetUserApplications($userId: ID!, $applications: [ID!]!) {
+    getUserApplications(userId: $userId, applications: $applications) {
+      appId
+      userId
+      company
+      position
+      status
+      created_at
+      updated_at
+    }
+  }
+`;
 
 
 
@@ -208,7 +222,8 @@ let exported = {
   ADD_USER_FILE,
   DELETE_USER_FILE,
   GET_VIEW_URL,
-  CREATE_APPLICATION
+  CREATE_APPLICATION,
+  GET_USER_APPLICATIONS
 };
 
 export default exported;
