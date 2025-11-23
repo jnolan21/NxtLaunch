@@ -3,6 +3,10 @@ export const typeDefs = `#graphql
     type Query {
         user(id: ID!): User
         me: User
+        getUserApplications(
+            userId: ID!
+            applications: [ID]!
+        ): [Application]
     }
 
     type User {
@@ -16,6 +20,16 @@ export const typeDefs = `#graphql
         resumes: JSON
         documents: JSON
         applications: [ID!]!
+    }
+
+    type Application {
+        appId: ID!
+        userId: ID!
+        company: String!
+        position: String!
+        status: String!
+        created_at: String!
+        updated_at: String!
     }
 
     scalar JSON
