@@ -492,11 +492,24 @@ export const resolvers = {
       console.log(item)
 
       try {
-        // 2) Insert into DynamoDB
+        // 2) Insert application into 'applications' DynamoDB table
         await dynamo.send(
           new PutCommand({
             TableName: "applications",
             Item: item
+          })
+        );
+
+        // 3) Insert appId into 'Users' DynamoDB table entry for the user
+        await dynamo.send(
+          new UpdateCommand({
+            TableName: "Users",
+            Key: {userId},
+            UpdateExpression: "SET applications = list_append(if_not_exists(applications, :empty_list), :newApp)",
+            ExpressionAttributeValues: {
+              ":newApp": [appId],
+              ":empty_list": []
+            }
           })
         );
 
@@ -512,10 +525,11 @@ export const resolvers = {
         
         await redis.setex(redisKey, 86400, JSON.stringify(appsArray));
 
-
+        console.log(item);
         return item;
 
       } catch (e) {
+        console.error(`createApplication resolver error: ${e.message}`);
         throw new GraphQLError(`Error creating application: ${e.message}`, {
           extensions: { code: "INTERNAL_SERVER_ERROR" }
         });

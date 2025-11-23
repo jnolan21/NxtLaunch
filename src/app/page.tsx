@@ -6,9 +6,19 @@ export default function Home() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 dark:bg-black font-sans px-6">
       <main className="flex w-full max-w-4xl flex-col items-center justify-center gap-12 py-32">
         {/* Logo */}
+        {/*
         <Image
           className="dark:invert"
           src="/chestnuts.jpeg"
+          alt="NxtLaunch Logo"
+          width={250}
+          height={40}
+          priority
+        />
+        */}
+        <Image
+          className="dark:invert"
+          src="/tuffflick.png"
           alt="NxtLaunch Logo"
           width={250}
           height={40}
