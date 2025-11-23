@@ -1,0 +1,108 @@
+import {useState} from 'react'
+
+function ApplicationTableRow({ currentPageData, updateAppField }) {
+    const [editingDict, setEditingDict] = useState({});
+    const [hoveringDict, setHoveringDict] = useState({});
+    const [inputValues, setInputValues] = useState({});
+
+    console.log(`currentPageData: `)
+    console.log(currentPageData)
+
+    const generateCellContent = (app, col) => {
+        const key = `${app.appId}_${col.key}`;
+        const value = col.value;
+        const isEditing = editingDict[key] ?? false;
+        const isHovering = hoveringDict[key] ?? false;
+        console.log(`key=${key}`);
+        console.log(`value=${value}`);
+        console.log(`isEditing=${isEditing}`);
+        console.log(`isHovering=${isHovering}`);
+        console.log("********")
+
+        // If the column is either 'updated_at' or 'created_at' don't let the user edit them
+        if (col.editable === false) {
+            return (
+                <td key={key} className="px-4 py-2 border border-gray-200">
+                    {value}
+                </td>
+            )
+        }
+
+        // Output to display if the user is editing vs. not editing the cell
+        return (
+            <td key={key} className="relative px-4 py-2 border border-gray-200"
+                onMouseEnter={() => setHoveringDict(prev => ({...prev, [key]: true}))}
+                onMouseLeave={() => setHoveringDict(prev => ({...prev, [key]: false}))}
+            >
+            
+            {/* DISPLAY THE FOLLOWING WHEN USER IS EDITING THE CELL */}
+            {isEditing ? (
+                <div className="flex items-center gap-2">
+                    <input type="text" className="border rounded px-2 py-1 w-full"
+                        value={inputValues[key] ?? value}
+                        onChange={e => setInputValues(prev => ({...prev, [key]: e.target.value}))}
+                    />
+                    <button className="text-blue-600 hover:text-blue-800 font-medium"
+                        onClick={() => {
+                            // Update cell value and indicate this cell is no longer being edited
+                            updateAppField(app, col.key, inputValues[key] ?? value);
+                            setEditingDict(prev => ({...prev, [key]: false}));
+                        }}
+                    >
+                        Save
+                    </button>
+                </div>
+            ): (
+                <>
+                    <span>{value}</span>
+
+                    {isHovering && (
+                        <button className="absolute right-2 top-1/2 -translate-y-1/2 text-sm text-blue-600 hover:text-blue-800 underline"
+                            onClick={() => setEditingDict(prev => ({...prev, [key]: true}))}
+                        >
+                            Edit
+                        </button>
+                    )}
+                </>
+            )}
+            </td>
+        );
+    }
+
+    return (
+        <>
+            {currentPageData.map(app => {
+                const columns = [
+                    { key: 'company', value: app.company },
+                    { key: 'position', value: app.position },
+                    { key: 'created_at', value: new Date(app.created_at).toLocaleDateString(), editable: false },
+                    { key: 'updated_at', value: new Date(app.updated_at).toLocaleDateString(), editable: false }
+                ];
+
+                return (
+                    <tr key={app.appId} className="hover:bg-gray-50">
+                        {/* Map each columns to it's own cell with the row */}
+                        {columns.map(col => generateCellContent(app, col))}
+
+                        {/* 'status' cell content */}
+                        <td className="px-4 py-2 border border-gray-200">
+                            <select value={app.status}
+                                onChange={event => updateAppField(app, 'status', event.target.value)}
+                                className={`border rounded px-2 py-1 font-medium
+                                            ${app.status === 'Offer' ? 'text-green-600' : ''}
+                                            ${app.status === 'Rejected' ? 'text-red-600' : ''}
+                                            ${app.status === 'Applied' ? 'text-blue-600' : ''}`}
+                            >
+                                <option value="Applied">APPLIED</option>
+                                <option value="Offer">OFFER</option>
+                                <option value="Rejected">REJECTED</option>
+                            </select>
+                        </td>
+                    </tr>
+                );
+            })}
+        </>
+    );
+}
+
+export default ApplicationTableRow;
