@@ -193,17 +193,41 @@ const CREATE_APPLICATION = gql`
 `;
 // Get all 'applications' entries for a user
 const GET_USER_APPLICATIONS = gql`
-  query GetUserApplications($userId: ID!, $applications: [ID!]!) {
-    getUserApplications(userId: $userId, applications: $applications) {
-      appId
-      userId
-      company
-      position
-      status
-      created_at
-      updated_at
+    query GetUserApplications($userId: ID!, $applications: [ID!]!) {
+        getUserApplications(userId: $userId, applications: $applications) {
+            appId
+            userId
+            company
+            position
+            status
+            created_at
+            updated_at
+        }
     }
-  }
+`;
+// Update a field in an application in 'applications' table
+const UPDATE_APPLICATION = gql`
+    mutation UpdateApplicationField(
+        $userId: ID!
+        $appId: ID!
+        $key: String!
+        $value: String!
+    ) {
+        updatedApplicationField(
+            userId: $userId
+            appId: $appId
+            key: $key
+            value: $value
+        ) {
+            appId
+            userId
+            company
+            position
+            status
+            created_at
+            updated_at
+        }
+    }
 `;
 
 
@@ -223,7 +247,8 @@ let exported = {
   DELETE_USER_FILE,
   GET_VIEW_URL,
   CREATE_APPLICATION,
-  GET_USER_APPLICATIONS
+  GET_USER_APPLICATIONS,
+  UPDATE_APPLICATION
 };
 
 export default exported;

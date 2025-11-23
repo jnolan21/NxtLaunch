@@ -65,34 +65,84 @@ export const resolvers = {
     },
     // Used by AuthContext.jsx to get the current user
     me: async (_, __, {req}) => {
-      console.log("I AM IN ME")
       try {
         if (!req || !req.headers) return null;
-        // Get the cookie from the client's request header
+
+        // 1) Read cookie
         const cookie = req.headers.get('cookie') || "";
-        // Get the auth token (JWT) from the cookie
         const token = cookie.split("auth_token=")[1]?.split(";")[0];
         if (!token) return null;
 
-        // Get user from jwt
+        // 2) Verify JWT
+        let decodedJWT;
         try {
-          const user = jwt.verify(token, process.env.JWT_SECRET);
-          console.log('user FROM resolves.js:',user)
-          return {
-            userId: user.userId,
-            email: user.email,
-            username: user.username,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            createdAt: user.createdAt,
-            isVerified: user.isVerified,
-            resumes: user.resumes,
-            documents: user.documents,
-            applications: user.applications
-          };
+          decodedJWT = jwt.verify(token, process.env.JWT_SECRET);
         } catch {
           return null;
         }
+        const userId = decodedJWT.userId;
+
+        // 3) Get user from cache or DynamoDB
+        let user;
+        let cachedUser = await redis.get(`userId:${userId}`);
+        if (cachedUser) {
+          user = JSON.parse(cachedUser);
+        } else {
+          const res = await dynamo.send(new GetCommand({
+            TableName: "Users",
+            Key: {userId}
+          }));
+          if (!res.Item) return null;
+          user = res.Item;
+          // Add user to cache
+          await redis.setex(`userId:${userId}`, 86400, JSON.stringify(user));
+        }
+
+
+        // 4) Get all applications from the cache, or from DynamoDB
+        // Promise all concurrency source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all
+        let applications = await Promise.all(
+          (user.applications ?? []).map(async (appId) => {
+            try {
+              // A) Check for the application in Redis cache
+              const cachedApp = await redis.get(`appId:${appId}`);
+              if (cachedApp) return JSON.parse(cachedApp);
+
+              // B) Fetch the application from DynamoDB
+              const res = await dynamo.send(new GetCommand({
+                TableName: 'applications',
+                Key: {appId}
+              }));
+              const app = res.Item;
+              if (app) {
+                // C) Store the application in Redis cache
+                await redis.setex(`appId:${app.appId}`, 86400, JSON.stringify(app));
+                return app;
+              } else {
+                console.warn(`Application ${appId} not found in DynamoDB`);
+                return null;
+              }
+            } catch (e) {
+              console.error(`Error fetching application ${appId}: ${e.message}`);
+              return null;
+            }
+          })
+        );
+
+        // Filter out any nulls that resulted from failed DynamoDB calls
+        applications = applications.filter(app => app !== null);
+        return {
+          userId: user.userId,
+          email: user.email,
+          username: user.username,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          createdAt: user.createdAt,
+          isVerified: user.isVerified,
+          resumes: user.resumes,
+          documents: user.documents,
+          applications
+        };
       } catch (e) {
         console.error("Error in 'me' resolver:", e);
         return null;
@@ -113,7 +163,7 @@ export const resolvers = {
       const cachedApps = {};
       const appIdsToFetch = [];
       for (const appId of appIds) {
-        let key = `applications:${appId}`;
+        let key = `appId:${appId}`;
         const cached = await redis.get(key);
         if (cached) {
           // Add a clone of the cached application to my object
@@ -159,7 +209,7 @@ export const resolvers = {
 
       // 4) Cache each application fetched from DynamoDB
       for (const app of appsFromDynamo) {
-        let key = `applications:${app.appId}`;
+        let key = `appId:${app.appId}`;
         await redis.setex(key, 86400, JSON.stringify(app));
         cachedApps[app.appId] = app;
       }
@@ -586,20 +636,20 @@ export const resolvers = {
           })
         );
 
-        // 3) Update Redis cache
-        const redisKey = `applications:${userId}`;
+        // 3) Update Redis cache - add the application
+        const redisKey = `appId:${item.appId}`;
+        await redis.del(`userId:${userId}`);
+        await redis.setex(redisKey, 86400, JSON.stringify(item));
 
+        /*
         const cachedApps = await redis.get(redisKey);
         let appsArray = cachedApps ? JSON.parse(cachedApps) : [];
-
         // Remove user from cache
         await redis.del(`userId:${userId}`);
-
         appsArray.push(item);
         console.log("Updated appsArray:", appsArray);
-
-        
         await redis.setex(redisKey, 86400, JSON.stringify(appsArray));
+        */
 
         console.log(item);
         return item;
@@ -610,7 +660,44 @@ export const resolvers = {
           extensions: { code: "INTERNAL_SERVER_ERROR" }
         });
       }
-    }
+    },
+
+    /* Update a field within an application */
+    updateApplicationField: async (_, args) => {
+      // 1) Validate input
+      let userId = validation.checkId(args.userId);
+      let appId = validation.checkId(args.appId);
+      let key = validation.checkApplicationField(args.key);
+      let value = validation.checkApplicationValue(key, args.value);
+      const now = new Date().toISOString();
+
+      // 2) Submit DynamoDB update request
+      let application;
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "applications",
+            Key: {userId, appId},
+            UpdateExpression: `SET #field = :value, updated_at = :now`,
+            ExpressionAttributeNames: {'#field': key},
+            ExpressionAttributeValues: {':value': value, ":now": now},
+            ReturnValues: "ALL_NEW"
+          })
+        );
+        application = res.Attributes;
+      } catch (e) {
+        console.error(`Error updating application in DynamoDB: ${e.message}`);
+        throw new GraphQLError(`Error updating application in DynamoDB: ${e.message}`, {
+          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        });
+      }
+
+      // 3) Update the application in Redis cache
+      await redis.setex(`appId:${appId}`, 86400, JSON.stringify(application));
+
+      // 4) Return the application
+      return application;
+    },
 
   }
 };

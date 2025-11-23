@@ -109,6 +109,13 @@ export const typeDefs = `#graphql
             position: String!
         ): CreateApplicationResponse!
 
+        updateApplicationField(
+            userId: ID!
+            appId: ID!
+            key: String!
+            value: String!
+        ): Application!
+
     }
 
 `;

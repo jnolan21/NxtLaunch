@@ -7,6 +7,8 @@ import queries from "@/app/graphql/queries";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import {useParams} from "next/navigation";
+import Image from "next/image";
+import ApplicationsTable from './components/ApplicationsTable';
 
 function ProfilePage() {
     const router = useRouter();
@@ -29,10 +31,31 @@ function ProfilePage() {
     const [fileCategory, setFileCategory] = useState("document");
     const [uploading, setUploading] = useState(false);
 
+    // Get the user
+    const user = data?.user;
+    console.log("USER IN PROFILE")
+    console.log(user)
+
+    // Fetch the user's applications from DynamoDB
+    const {data: applicationData, loading: applicationsLoading} = useQuery(queries.GET_USER_APPLICATIONS, {
+        variables: {
+            userId: user?.userId,
+            applications: user?.applications
+        },
+        skip: !user?.applications?.length // skip call if no applications or until user is loaded
+    });
+
     // Check errors occuring from getting user profile
     if (loading) {
         return (
-            <p>Loading your profile...</p>
+            <Image
+                className="profile-page max-w-4xl mx-auto p-6 dark:invert"
+                src="/loading.gif"
+                alt="NxtLaunch Logo"
+                width={250}
+                height={40}
+                priority
+            />
         );
     }
     if (error) {
@@ -46,8 +69,7 @@ function ProfilePage() {
         );
     }
 
-    // Display the user's documents ONLY if this is their profile page
-    const user = data.user;
+    // Display the user's documents ONLY if this is their page
     const isOwner = auth.user?.userId === id;
 
     // Handler for file uploads
@@ -177,7 +199,7 @@ function ProfilePage() {
                     key={name}
                     className="flex justify-between items-center border p-3 rounded-md shadow-sm">
                         <div className="flex justify-between items-center">
-                            <span className="font-medium">{name}</span>
+                            <span className="font-medium" style={{ padding: '0.5em' }}>{name}</span>
                             <div className="flex gap-4">
                                 {/* View resume button */}
                                 <button onClick={() => viewFile(resume)} className="text-blue-600 underline mr-4">View</button>
@@ -204,7 +226,7 @@ function ProfilePage() {
                     key={name}
                     className="flex justify-between items-center border p-3 rounded-md shadow-sm">
                         <div className="flex justify-between items-center">
-                            <span className="font-medium">{name}</span>
+                            <span className="font-medium" style={{ padding: '0.5em' }}>{name}</span>
                             <div className="flex gap-4">
                                 {/* View resume button */}
                                 <button onClick={() => viewFile(doc)} className="text-blue-600 underline mr-4">View</button>
@@ -219,14 +241,16 @@ function ProfilePage() {
 
 
         {/* Display the user's applications */}
+        <ApplicationsTable user={user} applications={applicationData?.getUserApplications || []} />
+        {/*
         <div className="bg-white shadow-md rounded-lg p-6 mb-8">
             <h2 className="text-xl font-semibold mb-4">Applications</h2>
             <ul className="space-y-2">
-                {/* No applications */}
+                {/* No applications
                 {user.applications?.length === 0 && (
                     <p className="text-gray-500">No applications yet.</p>
                 )}
-                {/* Display applications */}
+                {/* Display applications
                 {user.applications?.map((app) => (
                     <li
                     key={app}
@@ -236,6 +260,7 @@ function ProfilePage() {
                 ))}
             </ul>
         </div>
+        */}
 
     </div>
   );

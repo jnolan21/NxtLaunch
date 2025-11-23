@@ -182,6 +182,81 @@ const exportedMethods = {
         return password;
     },
 
+    // Verifies that a proper date was provided 'mm/dd/yyyy' format
+    checkDate(date) {
+        if (typeof date !== 'string') {
+            throw new GraphQLError("'date' must be a string in the format mm/dd/yyyy", {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        let maxYear = new Date().getFullYear();
+        // Source for .toLocaleDateString() usage: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toLocaleDateString
+        const options = {
+            month: '2-digit',
+            day: '2-digit',
+            year: 'numeric'
+        }
+        let currentDate = new Date();
+        const maxDate = currentDate.toLocaleDateString('en-US', options);
+        let month = Number(date.substring(0, 2));
+        let day = Number(date.substring(3, 5));
+        let year = Number(date.substring(6, 10));
+        // Verify the structure of the 'date' string
+        if ((date.length != 10) || (isNaN(month)) || (isNaN(day)) || (isNaN(year))) {
+            throw new GraphQLError("'date' must be of the format: mm/dd/yyyy", {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        if ((date[2] != '/') || (date[5] != '/')) {
+            throw new GraphQLError(`'date' must be of the format: mm/dd/yyyy`, {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        // Check the year
+        if (year < 2000 || year > maxYear) {
+            throw new GraphQLError(`'date' must be between 01/01/2000 - ${maxDate}`, {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        // Check the month
+        if (month < 1 || month > 12) {
+            throw new GraphQLError(`'date' has an invalid month`, {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        // Create an object that stores the amount of days in each month
+        let monthToDays = {1: 31, 2: 28, 3: 31, 4: 30, 5: 31, 6: 30, 7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31};
+        
+        // Account for leap years
+        // Source for calculating a leap year: https://www.geeksforgeeks.org/python/python-program-to-check-if-given-year-is-leap-year/
+        if (year % 4 === 0) {
+            if (year % 100 === 0) {
+                if (year % 400 === 0) {
+                    monthToDays[2] = 29;
+                }
+            } else {
+                monthToDays[2] = 29;
+            }
+        }
+
+        // Check the day, based on the month
+        let maxDay = monthToDays[month];
+        if (day < 1 || day > maxDay) {
+            throw new GraphQLError(`'date', '${day}' is not a valid day for the month '${month}'`, {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        // Ensure the date is not passed the current date
+        const currentMonth = Number(maxDate.substring(0, 2));
+        const currentDay = Number(maxDate.substring(3, 5));
+        const currentYear = Number(maxDate.substring(6, 10));
+        if (year > currentYear || (year === currentYear && (month > currentMonth)) || (year === currentYear && month === currentMonth && day > currentDay)) {
+            throw new GraphQLError(`'date' must be on or before the current date: '${maxDate}'`, {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+    },
+
     // Verifies a 'fileName' for S3
     checkFileName(fileName) {
         if (fileName === undefined || fileName === null) {
@@ -276,6 +351,54 @@ const exportedMethods = {
             return true;
         }
         return false;
+    },
+
+    // Verifies that the 'key' is a valid field of an item in 'applications' table
+    checkApplicationField(key) {
+        // 1) Make sure it's a valid string
+        key = checkSring(key, 'application key');
+
+        // 2) Make sure it's a valid field for an application
+        if (!(key === 'company') && !(key === 'position') && !(key === 'updated_at') && !(key === 'status') && !(key === 'created_at')) {
+            throw new GraphQLError(`Invalid application field '${key}'.`, {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+
+        return key;
+    },
+
+    // Verifies that the 'value' is a valid value of an item in 'applications' table based on the field
+    checkApplicationValue(key, value) {
+        // Check the value based on the key
+        if (key === 'company' || key === 'position') {
+            // 'company' and 'position' must be a string <= 64 characters
+            value = checkString(value, `new ${key} value ${value}`);
+            if (value.length > 64) {
+                throw new GraphQLError(`Value for the field '${key}' of application must be <= 64 characters.`, {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+        } else if (key === 'created_at' || key === 'updated_at') {
+            // must be a valid date in the past, or today
+            value = checkString(value);
+            value = checkDate(value);
+        } else if (key === 'status') {
+            // must be a 'Offer', 'Applied', or 'Rejected'
+            value = checkString(value);
+            if (!(value === 'Offer') && !(value === 'Applied') && !(value === 'Rejected')) {
+                throw new GraphQLError(`Application status can be: Applied, Offer, or Rejected`, {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+        } else {
+            // Invalid key value pair
+            throw new GraphQLError(`Invalid key:value pair for an application -> ${key}:${value}`), {
+                extensions: {code: "BAD_USER_INPUT"}
+            }
+        }
+
+        return value;
     }
 };
 
