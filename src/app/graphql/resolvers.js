@@ -6,7 +6,8 @@ import {
     PutCommand,
     DeleteCommand,
     UpdateCommand,
-    ScanCommand
+    ScanCommand,
+    BatchGetCommand
 } from "@aws-sdk/lib-dynamodb";
 import validation from '@/app/data/validation';
 import redis from "@/config/redis";
@@ -96,7 +97,79 @@ export const resolvers = {
         console.error("Error in 'me' resolver:", e);
         return null;
       }
-    }
+    },
+    // Get all 'applications' from supabase for a given user
+    getUserApplications: async (_, args) => {
+      // 1) Validate input
+      let userId = validation.checkId(args.userId);
+      let appIds = args.applications.map(id => validation.checkId(id));
+
+      console.log("getUserApplications resolver:");
+      console.log(userId)
+      console.log("applications:")
+      console.log(appIds);
+
+      // 2) Check Redis cache for application object
+      const cachedApps = {};
+      const appIdsToFetch = [];
+      for (const appId of appIds) {
+        let key = `applications:${appId}`;
+        const cached = await redis.get(key);
+        if (cached) {
+          // Add a clone of the cached application to my object
+          cachedApps[appId] = {...JSON.parse(cached)};
+        } else {
+          appIdsToFetch.push(appId);
+        }
+      }
+
+      // 2) B) If all applications were in cache, return without fetching
+      if (appIdsToFetch.length === 0) {
+        // Return in sorted order (most recently updated_at first)
+        return Object.values(cachedApps)
+          .sort((app1, app2) => new Date(app2.updated_at) - new Date(app1.updated_at));
+      }
+
+      // 3) Create a BatchGetCommand to effeciently get all application items
+      // source: https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/
+      const keys = appIdsToFetch.map(appId => ({
+        appId,
+        userId
+      }));
+
+      // 3) Get all applications for this user from DynamoDB
+      let appsFromDynamo = [];
+      try {
+        const res = await dynamo.send(
+          new BatchGetCommand({
+            RequestItems: {
+              applications: {Keys: keys}
+            }
+          })
+        );
+
+        appsFromDynamo = res.Responses?.applications || [];
+        console.log("Applications received from DynamoDB:", appsFromDynamo);
+      } catch (e) {
+        console.error(`Error in getUserApplications resolver: ${e.message}`);
+        throw new GraphQLError(`Error fetching user's applications: ${e.message}`, {
+          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        });
+      }
+
+      // 4) Cache each application fetched from DynamoDB
+      for (const app of appsFromDynamo) {
+        let key = `applications:${app.appId}`;
+        await redis.setex(key, 86400, JSON.stringify(app));
+        cachedApps[app.appId] = app;
+      }
+
+      // 5) Merge cahced apps and fetch apps and return
+      const returnApplications = Object.values(cachedApps)
+        .sort((app1, app2) => new Date(app2.updated_at) - new Date(app1.updated_at));
+      console.log("Return applications from getUserApplications", returnApplications);
+      return returnApplications;
+    },
   },
   Mutation: {
     // Register a user
@@ -518,6 +591,9 @@ export const resolvers = {
 
         const cachedApps = await redis.get(redisKey);
         let appsArray = cachedApps ? JSON.parse(cachedApps) : [];
+
+        // Remove user from cache
+        await redis.del(`userId:${userId}`);
 
         appsArray.push(item);
         console.log("Updated appsArray:", appsArray);
