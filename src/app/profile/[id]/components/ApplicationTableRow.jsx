@@ -13,11 +13,6 @@ function ApplicationTableRow({ currentPageData, updateAppField }) {
         const value = col.value;
         const isEditing = editingDict[key] ?? false;
         const isHovering = hoveringDict[key] ?? false;
-        console.log(`key=${key}`);
-        console.log(`value=${value}`);
-        console.log(`isEditing=${isEditing}`);
-        console.log(`isHovering=${isHovering}`);
-        console.log("********")
 
         // If the column is either 'updated_at' or 'created_at' don't let the user edit them
         if (col.editable === false) {

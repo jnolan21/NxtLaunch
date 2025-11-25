@@ -17,6 +17,10 @@ function Nav () {
         {link: "/applications", label: "Applications", auth: "auth"},
     ];
 
+    console.log("NAV BAR:")
+    console.log(user)
+    console.log(loading)
+
     // Helper function to get the links visible to the current user based on auth status
     const getVisibleLinks = () => {
         if (loading) return [];
@@ -50,6 +54,21 @@ function Nav () {
         }
         // Check which other links are selected
         return pathName === link ? "active" : "";
+    }
+
+
+    // Check errors occuring from getting user profile
+    if (loading) {
+        return (
+            <Image
+                className="profile-page max-w-4xl mx-auto p-6 dark:invert"
+                src="/loading.gif"
+                alt="NxtLaunch Logo"
+                width={250}
+                height={40}
+                priority
+            />
+        );
     }
 
     return (

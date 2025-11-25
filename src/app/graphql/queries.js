@@ -20,7 +20,6 @@ const LOGIN = gql`
                 isVerified
                 resumes
                 documents
-                applications
             }
         }
     }
@@ -52,7 +51,6 @@ const REGISTER = gql`
             isVerified
             resumes
             documents
-            applications
         }
     }
 `;
@@ -77,14 +75,6 @@ const ME_QUERY = gql`
             isVerified
             resumes
             documents
-            applications {
-                appId
-                company
-                position
-                status
-                created_at
-                updated_at
-            }
         }
 }
 `;
@@ -101,7 +91,6 @@ const GET_USER_PROFILE = gql`
         isVerified
         resumes
         documents
-        applications
     }
 }
 `;
@@ -148,7 +137,6 @@ const ADD_USER_FILE = gql`
         userId
         resumes
         documents
-        applications
     }
 }
 `;
@@ -200,8 +188,8 @@ const CREATE_APPLICATION = gql`
 `;
 // Get all 'applications' entries for a user
 const GET_USER_APPLICATIONS = gql`
-    query GetUserApplications($userId: ID!, $applications: [ID!]!) {
-        getUserApplications(userId: $userId, applications: $applications) {
+    query GetUserApplications($userId: ID!) {
+        getUserApplications(userId: $userId) {
             appId
             userId
             company

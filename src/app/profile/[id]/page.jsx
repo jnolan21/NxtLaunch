@@ -39,10 +39,9 @@ function ProfilePage() {
     // Fetch the user's applications from DynamoDB
     const {data: applicationData, loading: applicationsLoading} = useQuery(queries.GET_USER_APPLICATIONS, {
         variables: {
-            userId: user?.userId,
-            applications: user?.applications
+            userId: user?.userId
         },
-        skip: !user?.applications?.length // skip call if no applications or until user is loaded
+        skip: !user?.userId // skip call until user is loaded
     });
 
     // Check errors occuring from getting user profile
