@@ -101,6 +101,7 @@ export const resolvers = {
 
         // 4) Get all applications from the cache, or from DynamoDB
         // Promise all concurrency source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all
+        /*
         let applications = await Promise.all(
           (user.applications ?? []).map(async (appId) => {
             try {
@@ -128,9 +129,9 @@ export const resolvers = {
             }
           })
         );
-
         // Filter out any nulls that resulted from failed DynamoDB calls
         applications = applications.filter(app => app !== null);
+        */
         return {
           userId: user.userId,
           email: user.email,
@@ -140,8 +141,7 @@ export const resolvers = {
           createdAt: user.createdAt,
           isVerified: user.isVerified,
           resumes: user.resumes,
-          documents: user.documents,
-          applications
+          documents: user.documents
         };
       } catch (e) {
         console.error("Error in 'me' resolver:", e);
@@ -152,12 +152,31 @@ export const resolvers = {
     getUserApplications: async (_, args) => {
       // 1) Validate input
       let userId = validation.checkId(args.userId);
-      let appIds = args.applications.map(id => validation.checkId(id));
+      let user;
 
-      console.log("getUserApplications resolver:");
-      console.log(userId)
-      console.log("applications:")
-      console.log(appIds);
+      // 2) Get the user from cache or from DynamoDB
+      let cachedUser = await redis.get(`userId:${userId}`);
+      if (cachedUser) {
+        user = JSON.parse(cachedUser);
+      } else {
+        const results = await dynamo.send(new GetCommand({
+          TableName: "Users",
+          Key: {userId}
+        }));
+        user = results.Item;
+        // Throw if user not found
+        if (!user) {
+          throw new GraphQLError('User Not Found', {
+            extensions: {code: 'NOT_FOUND'}
+          });
+        }
+        delete user.password;
+        // Catche the user
+        await redis.set(`userId:${userId}`, JSON.stringify(user), 'EX', 86400)
+      }
+
+      // 3) Get the application IDs from the user
+      const appIds = user?.applications;
 
       // 2) Check Redis cache for application object
       const cachedApps = {};
@@ -587,9 +606,7 @@ export const resolvers = {
       let position = validation.checkString(args.position, 'position');
 
       const appId = uuid();
-      const created_at = new Date().toISOString();
-      const updated_at = created_at;
-      const status = "Applied";
+      const timestamp = new Date().toISOString();
 
       // This is the item that will be saved + cached + returned
       const item = {
@@ -597,12 +614,10 @@ export const resolvers = {
         appId,
         company,
         position,
-        status,
-        created_at,
-        updated_at
+        status: "Applied",
+        created_at: timestamp,
+        updated_at: timestamp
       };
-
-      console.log(item)
 
       try {
         // 2) Insert application into 'applications' DynamoDB table
@@ -613,6 +628,7 @@ export const resolvers = {
           })
         );
 
+        /*
         // 3) Insert appId into 'Users' DynamoDB table entry for the user
         await dynamo.send(
           new UpdateCommand({
@@ -625,11 +641,11 @@ export const resolvers = {
             }
           })
         );
+        */
 
         // 3) Update Redis cache - add the application
-        const redisKey = `appId:${item.appId}`;
+        await redis.setex(`appId:${item.appId}`, 86400, JSON.stringify(item));
         await redis.del(`userId:${userId}`);
-        await redis.setex(redisKey, 86400, JSON.stringify(item));
 
         /*
         const cachedApps = await redis.get(redisKey);
@@ -641,9 +657,9 @@ export const resolvers = {
         await redis.setex(redisKey, 86400, JSON.stringify(appsArray));
         */
 
+        console.log("createApplication resolver returns:");
         console.log(item);
         return item;
-
       } catch (e) {
         console.error(`createApplication resolver error: ${e.message}`);
         throw new GraphQLError(`Error creating application: ${e.message}`, {
@@ -689,6 +705,27 @@ export const resolvers = {
       return application;
     },
 
+  },
+
+  /* User relation to applications */
+  User: {
+    applications: async (parent) => {
+      // 1) Validate input
+      const userId = parent.userId;
+
+      // 2) Query DynamoDB GSI on userId
+      const results = await dynamo.send(new QueryCommand({
+        TableName: "applications",
+        IndexName: "userId-index",
+        KeyConditionExpression: "userId = :u",
+        ExpressionAttributeValues: {
+          ":u": userId
+        }
+      }));
+
+      // 3) Return the applications for this user
+      return results.Items || [];
+    }
   }
 };
 

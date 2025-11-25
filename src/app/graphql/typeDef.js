@@ -5,7 +5,6 @@ export const typeDefs = `#graphql
         me: User
         getUserApplications(
             userId: ID!
-            applications: [ID]!
         ): [Application]
     }
 
@@ -19,7 +18,7 @@ export const typeDefs = `#graphql
         isVerified: Boolean!
         resumes: JSON
         documents: JSON
-        applications: [ID!]!
+        applications: [Application!]!
     }
 
     type Application {
