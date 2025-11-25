@@ -1,10 +1,11 @@
+import React from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Nav from "./Nav";
 import AmplifyProvider from "./providers/AmplifyProvider";
-import ApolloRoot from "@/lib/ApolloRoot";
 import { AuthProvider } from "../context/AuthContext";
+import ApolloWrapper from "../lib/ApolloWrapper";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,21 +22,19 @@ export const metadata: Metadata = {
   description: "S3 Upload Demo",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-        <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} font-sans bg-white text-black`}>
+        <AmplifyProvider>
           <AuthProvider>
-            <ApolloRoot>
-              <Nav /> {/* Always include our nav on all pages */}
-              <AmplifyProvider> {/* Connect to AWS Cognito for all pages */}
-                <main>{children}</main>
-              </AmplifyProvider>
-            </ApolloRoot>
+            <ApolloWrapper>
+              <Nav />
+              <main>{children}</main>
+            </ApolloWrapper>
           </AuthProvider>
-        </body>
+        </AmplifyProvider>
+      </body>
     </html>
   );
 }

@@ -1,57 +1,74 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect } from "react";
-import client from "@/lib/apolloClient";
-import mutations from "@/app/graphql/queries";
 import { useRouter } from "next/navigation";
+import client from "@/lib/apolloClient";
+import queries from "@/app/graphql/queries";
 
-
-// Create the context for state management
 const AuthContext = createContext();
 
-// Provider component to wrap every page in
 export function AuthProvider({ children }) {
-    const [user, setUser] = useState(null);   // Stores the currently logged-in user
-    const [loading, setLoading] = useState(true); // To know if we’re fetching the user or not
-    const router = useRouter();
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
-    useEffect(() => {
-        async function fetchUser() {
-            try {
-                // Fetch the current user
-                const {data} = await client.query({query: mutations.ME_QUERY})
-                // Set the user state to the user or null for the whole app
-                setUser(data?.me || null);
-            } catch (err) {
-                console.error("Failed to fetch user:", err);
-                setUser(null);
-            } finally {
-                setLoading(false);
-            }
-        }
+  // Runs on initial load
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const { data } = await client.query({
+          query: queries.ME_QUERY,
+          fetchPolicy: "no-cache" 
+        });
 
-        fetchUser();
-    }, []);
-
-    // Logout function to clear state
-    const logout = async () => {
-        // Remove the auth_token cookie from client browser
-        document.cookie = "auth_token=; path=/; max-age=0; samesite=strict";
-        // Clear the user state
+        setUser(data?.me || null);
+      } catch (err) {
+        console.error("AuthContext: Failed to fetch user:", err);
         setUser(null);
-        // Redirect to '/login'
-        router.push('/login');
-    }
+      } finally {
+        setLoading(false);
+      }
+    };
 
-    // Wrap our whole app in the Context API
-    return (
-        <AuthContext.Provider value={{ user, setUser, loading, logout }}>
-            {children}
-        </AuthContext.Provider>
-    );
+    fetchUser();
+  }, []);
+
+  // Login function — your mutation already returns token + user
+  const login = async (email, password) => {
+    const { data } = await client.mutate({
+      mutation: queries.LOGIN,
+      variables: { email, password }
+    });
+
+    const { token, user } = data.login;
+
+    // Store token in cookie
+    document.cookie = `auth_token=${token}; path=/; SameSite=Strict`;
+
+    setUser(user);
+    router.push("/dashboard");
+  };
+
+  // Logout function
+  const logout = async () => {
+    try {
+      await client.mutate({ mutation: queries.LOGOUT });
+    } catch {}
+
+    // Clear cookie
+    document.cookie = "auth_token=; path=/; max-age=0; SameSite=Strict";
+
+    setUser(null);
+    router.push("/login");
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, setUser, loading, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
-// Export a hook that we can easily call
 export function useAuth() {
-    return useContext(AuthContext);
+  return useContext(AuthContext);
 }

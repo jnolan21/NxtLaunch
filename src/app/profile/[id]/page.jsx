@@ -32,9 +32,10 @@ function ProfilePage() {
     const [uploading, setUploading] = useState(false);
 
     // Get the user
+    console.log("data: ", data)
     const user = data?.user;
     console.log("USER IN PROFILE")
-    console.log(user)
+    console.log("user: ", user)
 
     // Fetch the user's applications from DynamoDB
     const {data: applicationData, loading: applicationsLoading} = useQuery(queries.GET_USER_APPLICATIONS, {
@@ -60,6 +61,7 @@ function ProfilePage() {
     }
     if (error) {
         return (
+            console.log('error', error),
             <p>Error loading your profile.</p>
         );
     }
