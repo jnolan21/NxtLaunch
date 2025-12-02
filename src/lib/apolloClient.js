@@ -1,16 +1,30 @@
 "use client";
 
-import { ApolloClient, InMemoryCache, HttpLink } from "@apollo/client";
+import { ApolloClient, InMemoryCache, HttpLink, from } from "@apollo/client";
+import { onError } from "@apollo/client/link/error";
 
-// Source: https://arnab-k.medium.com/graphql-integration-in-next-js-with-apollo-client-430c825fa5ac
+// Error logging link
+const errorLink = onError(({ graphQLErrors, networkError }) => {
+  if (graphQLErrors) {
+    console.error("GraphQL Errors:", graphQLErrors);
+  }
+  if (networkError) {
+    console.error("Network Error:", networkError);
+  }
+});
 
-// Creating our Apollo GraphQL client
+// HTTP link to your API route
+const httpLink = new HttpLink({
+  uri: "/api/graphql",
+  credentials: "include",   
+});
+
+// Apollo Client instance
 const client = new ApolloClient({
-  link: new HttpLink({
-    uri: "/api/graphql",
-    credentials: "include"
+  link: from([errorLink, httpLink]),
+  cache: new InMemoryCache({
+    addTypename: false,  
   }),
-  cache: new InMemoryCache(),
 });
 
 export default client;
