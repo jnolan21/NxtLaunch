@@ -1,0 +1,65 @@
+
+.createApplicationContainer{
+    width: fit-content;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+}
+
+.createApplicationContainer p{
+    text-align: center;
+}
+
+.createApplicationHeader{
+    margin-bottom: 2rem;
+}
+
+.createApplicationHeader{
+    font-size: 2rem;
+    font-weight: bold;
+    color:#1a1a1a;
+    margin-bottom: 0.5rem;
+}
+
+.formContainer{
+    background-color: white;
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    border: 1px solid #e0e0e0;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.formGroup{
+    margin-bottom: 1.5rem;
+}
+
+.formGroup label{
+    display: block;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+}
+
+.formGroup input{
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+}
+
+.buttogroup{
+    display: flex;
+    margin-top: 2rem;
+}
+
+.buttonPrimary{
+    background-color: #007bff;
+    color:white;
+    border-radius: 5px;
+    padding: 6px;
+}

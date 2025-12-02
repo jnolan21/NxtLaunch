@@ -610,15 +610,14 @@ export const resolvers = {
 
       // This is the item that will be saved + cached + returned
       const item = {
-        userId: userId,
         appId,
+        userId,
         company,
         position,
         status: "Applied",
         created_at: timestamp,
         updated_at: timestamp
       };
-
       try {
         // 2) Insert application into 'applications' DynamoDB table
         await dynamo.send(
@@ -627,6 +626,7 @@ export const resolvers = {
             Item: item
           })
         );
+
 
         /*
         // 3) Insert appId into 'Users' DynamoDB table entry for the user

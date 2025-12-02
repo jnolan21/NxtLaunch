@@ -5,12 +5,14 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import mutations from "@/app/graphql/queries";
 import { useRouter } from "next/navigation";
 import { useAuth } from '@/context/AuthContext';
+import './styling.css'
 
 export default function CreateNewApplication() {
 
     const router = useRouter();
     const auth = useAuth(); // Get user from AuthContext
     const userId = auth.user?.userId;
+    
     const [company, setCompany] = useState("");
     const [position, setPosition] = useState("");
     const [formLoading, setFormLoading] = useState(false);
@@ -57,37 +59,46 @@ export default function CreateNewApplication() {
 
   return (
     <>
-      <div>
-        <h1>Create New Application Page</h1>
+      <div className = "createApplicationContainer">
+        <h1 className="createApplicationHeader">Create New Application Page</h1>
         <p>Here you can create a new application!</p>
       </div>
+      <div className="formContainer">
+        <form onSubmit={handleSubmit}>
+          <div className="formGroup">
+            <label>Company Name:</label>
+            <input
+              id="company"
+              type="text"
+              name="company"
+              value={company}
+              onChange={(e) => setCompany(e.target.value)}
+              required
+            />
+          </div>
+      
+        <div className="formGroup">
+          <label>Position:</label>
+          <input
+            id="position"
+            type="text"
+            name="position"
+            value={position}
+            onChange={(e) => setPosition(e.target.value)}
+            required
+          />
+        </div>
 
-      <form onSubmit={handleSubmit}>
-        <label>Company Name:</label>
-        <input
-          type="text"
-          name="company"
-          value={company}
-          onChange={(e) => setCompany(e.target.value)}
-          required
-        />
+        <div className="buttongroup">
+          <button className="buttonPrimary" type="submit" disabled={formLoading || loading}>
+            {formLoading || loading ? "Submitting…" : "Create Application"}
+          </button>
+        </div>
 
-        <label>Position:</label>
-        <input
-          type="text"
-          name="position"
-          value={position}
-          onChange={(e) => setPosition(e.target.value)}
-          required
-        />
-
-        <button type="submit" disabled={formLoading || loading}>
-          {formLoading || loading ? "Submitting…" : "Create Application"}
-        </button>
-
-        {error && <p>Error: {error.message}</p>}
-        {success && <p>Application created successfully!</p>}
-      </form>
+          {error && <p className= "error">Error: {error.message}</p>}
+          {success && <p className="success">Application created successfully!</p>}
+        </form>
+      </div>
     </>
   );
 }

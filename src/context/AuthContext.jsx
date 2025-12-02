@@ -16,7 +16,7 @@ export function AuthProvider({ children }) {
         async function fetchUser() {
             try {
                 // Fetch the current user
-                const {data} = await client.query({query: mutations.ME_QUERY})
+                const {data} = await client.query({query: queries.ME_QUERY})
                 // Set the user state to the user or null for the whole app
                 console.log("AUTHCONTEXT.jsx - user");
                 console.log(data)

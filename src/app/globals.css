@@ -22,7 +22,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family:Verdana, Tahoma, sans-serif
 }
 
 /*  Navigation Bar Styling */
@@ -31,12 +31,13 @@ body {
   display: flex;
   justify-content: space-between; /* logo on the left, links on the right */
   align-items: center;
-  background-color: #f9f9f9;
   border-bottom: 2px solid black;
+  background-color: #ededed;
   padding: 1rem 2rem;
   position: sticky;
   top: 0;
   z-index: 10;
+  border-radius: 10px;
 }
 
 /* Left side of Nav (logo) */
@@ -59,6 +60,7 @@ body {
   gap: 2rem;
   margin: 0;
   padding: 0;
+  align-items: center;
 }
 
 .nav-link {
