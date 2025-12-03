@@ -124,6 +124,7 @@ function ApplicationsTable({user, applications}) {
                     {/* Filtered applications data to populate the table */}
                     <tbody>
                         {/* Each app row in the table will display an individual apps information */}
+                        
                         <ApplicationTableRow
                             currentPageData={currentPageData}
                             updateAppField={updateAppField}
