@@ -6,6 +6,8 @@ export const typeDefs = `#graphql
         getUserApplications(
             userId: ID!
         ): [Application]
+        getApplicationListings: [ApplicationListing!]!
+        getApplicationListing(listingId: ID!): ApplicationListing
 
         getAllDiscussions: [DiscussionPost!]!
             getDiscussionById(
@@ -76,6 +78,18 @@ export const typeDefs = `#graphql
         created_at: String!
         updated_at: String!
     }
+    
+    type ApplicationListing{
+        listingId: ID! 
+        companyId: ID!
+        companyName: String!
+        position: String!
+        description: String! 
+        deadline: String!
+        pay: String
+        createdAt: String!
+        updatedAt: String!
+    }
 
     type Mutation {
         register(
@@ -131,6 +145,26 @@ export const typeDefs = `#graphql
             key: String!
             value: String!
         ): Application!
+
+        createApplicationListing(
+            companyId: ID!
+            companyName: String!
+            position: String!
+            description: String!
+            deadline: String!
+            pay: String
+        ): ApplicationListing!
+
+        updateApplicationListing(
+            listingId: ID!
+            companyName: String
+            position: String
+            description: String
+            deadline: String
+            pay: String
+        ): ApplicationListing!
+
+        deleteApplicationListing(listingId: ID!): Boolean!
 
         createDiscussion(
             title: String!
