@@ -245,7 +245,7 @@ export const resolvers = {
       const res = await dynamo.send(
         new QueryCommand({
           TableName: "applications",
-          IndexName: 'userId-Index',
+          IndexName: 'userId-index',
           KeyConditionExpression: "userId = :u",
           ExpressionAttributeValues: {
             ":u":userId
