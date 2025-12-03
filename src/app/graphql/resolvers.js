@@ -937,5 +937,27 @@ export const resolvers = {
       return results.Items || [];
     }
   }
+  ,
+
+
+  DiscussionPost: {
+    author: async (parent) => {
+      const id = parent.authorId;
+
+      // Check Redis
+      let cached = await redis.get(`userId:${id}`);
+      if (cached) return JSON.parse(cached);
+
+      // Otherwise fetch from DB
+      const user = await userData.getUserById(id);
+
+      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 86400);
+
+      return user;
+    }
+  },
+
+  
+
 };
 
