@@ -1,104 +1,43 @@
 'use client'
 
-import { useState, useEffect } from 'react';
-import { useMutation, useQuery } from "@apollo/client/react";
-import mutations from "@/app/graphql/queries";
-import { useRouter } from "next/navigation";
-import { useAuth } from '@/context/AuthContext';
-import './styling.css'
+import { useState } from 'react';
+import { useQuery } from "@apollo/client/react";
+import queries from "@/app/graphql/queries";
+import CreateApplicationModal from "./CreateAppModal";
+import {useAuth} from "@/context/AuthContext"
+import styles from './styling.module.css';
 
-export default function CreateNewApplication() {
+export default function ApplicationsPage(){
+    const [isModalOpen, setIsModalOpen] = useState(false)
+    const auth = useAuth() //get user
+    const userId = auth.user?.userId
 
-    const router = useRouter();
-    const auth = useAuth(); // Get user from AuthContext
-    const userId = auth.user?.userId;
-    
-    const [company, setCompany] = useState("");
-    const [position, setPosition] = useState("");
-    const [formLoading, setFormLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const [success, setSuccess] = useState(false);
+    //get exisiting applications ***change to fetch actual app listings not the users
+    const {data,loading,error,refetch} = useQuery(queries.GET_USER_APPLICATIONS,{
+        variables: {userId:auth.user?.userId}}
+    )
 
+    return(
+        <div className={styles.allApplicationsDiv}>
+            <div className={styles.applicationsHeader}>
+            <h1>Job Postings</h1>
+            <button
+            className = {styles.buttonPrimary}
+            onClick={()=>setIsModalOpen(true)}
+            >
+                + Create Application
+            </button>
+            </div>
+            {/* APPLICATIONS: TODO*/}
 
-  const [createApplication, { loading }] = useMutation(
-    mutations.CREATE_APPLICATION,
-    {
-      onCompleted: () => setSuccess(true),
-      onError: (e) => setError(e),
-    }
-  );
-
-  // Redirect if not logged in
-//   useEffect(() => {
-//     if (!userLoading && !user) {
-//       router.push("/login");
-//     }
-//   }, [user, userLoading, router]);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setFormLoading(true);
-
-    console.log("Variables: ", { userId, company, position });
-    try {
-      await createApplication({
-        variables: {
-          userId: userId, 
-          company,
-          position,
-        },
-      });
-    } catch (e){
-        console.error("Error creating application:", e);
-        setError(e);
-    }
-        finally {
-      setFormLoading(false);
-    }
-  };
-
-  return (
-    <>
-      <div className = "createApplicationContainer">
-        <h1 className="createApplicationHeader">Create New Application Page</h1>
-        <p>Here you can create a new application!</p>
-      </div>
-      <div className="formContainer">
-        <form onSubmit={handleSubmit}>
-          <div className="formGroup">
-            <label>Company Name:</label>
-            <input
-              id="company"
-              type="text"
-              name="company"
-              value={company}
-              onChange={(e) => setCompany(e.target.value)}
-              required
+            <CreateApplicationModal
+            isOpen={isModalOpen}
+            onClose={()=> setIsModalOpen(false)}
+            refetch = {refetch}
             />
-          </div>
-      
-        <div className="formGroup">
-          <label>Position:</label>
-          <input
-            id="position"
-            type="text"
-            name="position"
-            value={position}
-            onChange={(e) => setPosition(e.target.value)}
-            required
-          />
-        </div>
 
-        <div className="buttongroup">
-          <button className="buttonPrimary" type="submit" disabled={formLoading || loading}>
-            {formLoading || loading ? "Submitting…" : "Create Application"}
-          </button>
         </div>
+    )
 
-          {error && <p className= "error">Error: {error.message}</p>}
-          {success && <p className="success">Application created successfully!</p>}
-        </form>
-      </div>
-    </>
-  );
+
 }
