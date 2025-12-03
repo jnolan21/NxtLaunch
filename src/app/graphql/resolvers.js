@@ -22,6 +22,7 @@ import {
   GetObjectCommand
 } from "@aws-sdk/client-s3";
 import {getSignedUrl} from "@aws-sdk/s3-request-presigner";
+import { userData, discussionData } from '../data';
 
 // DynamoDB table name
 
@@ -239,7 +240,51 @@ export const resolvers = {
       console.log("Return applications from getUserApplications", returnApplications);
       return returnApplications;
     },
+
+    /* Discussion queries */
+    getAllDiscussions: async () => {
+      try {
+
+        const cached = await redis.get(`allDiscussions`);
+        if (cached) {
+          return JSON.parse(cached);
+        }
+        const discussions = await discussionData.getAllDiscussions();
+        
+
+
+        await redis.set(`allDiscussions`, JSON.stringify(discussions), 'EX', 86400);
+        return discussions;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: {code: 'INTERNAL_SERVER_ERROR'}
+        });
+      }
+    },
+
+    getDiscussionById: async (_, {id}) => {
+      try {
+        validation.checkId(id);
+
+        let cached = await redis.get(`discussionId:${id}`);
+        if (cached) {
+          return JSON.parse(cached);
+        } 
+        const discussion = await discussionData.getDiscussionById(id);
+        
+        await redis.set(`discussionId:${id}`, JSON.stringify(discussion), 'EX', 86400);
+        return discussion;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: {code: 'BAD_USER_INPUT'}
+        });
+      }
+    },
   },
+
+
+
+  //MUTATIONS
   Mutation: {
     // Register a user
     register: async (_, args) => {
@@ -705,6 +750,21 @@ export const resolvers = {
       return application;
     },
 
+    /* Discussion mutations */
+    // Create a discussion
+    createDiscussion: async (_, {title, content, authorId}) => {
+      try {
+        const discussion = await discussionData.createDiscussion({ title, content, authorId });
+        await redis.del(`allDiscussions`);
+        await redis.set(`discussionId:${discussion.discussionId}`, JSON.stringify(discussion), 'EX', 86400);
+        return discussion;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: {code: 'BAD_USER_INPUT'}
+        });
+      }
+    },
+
   },
 
   /* User relation to applications */
@@ -726,6 +786,27 @@ export const resolvers = {
       // 3) Return the applications for this user
       return results.Items || [];
     }
-  }
+  },
+
+
+  DiscussionPost: {
+    author: async (parent) => {
+      const id = parent.authorId;
+
+      // Check Redis
+      let cached = await redis.get(`userId:${id}`);
+      if (cached) return JSON.parse(cached);
+
+      // Otherwise fetch from DB
+      const user = await userData.getUserById(id);
+
+      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 86400);
+
+      return user;
+    }
+  },
+
+  
+
 };
 

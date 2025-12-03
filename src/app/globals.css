@@ -20,7 +20,7 @@
 }
 
 body {
-  background: var(--background);
+  background: white;
   color: var(--foreground);
   font-family:Verdana, Tahoma, sans-serif
 }

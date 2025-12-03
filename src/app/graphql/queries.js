@@ -225,6 +225,43 @@ const UPDATE_APPLICATION = gql`
     }
 `;
 
+const GET_ALL_DISCUSSIONS = gql`
+  query GetAllDiscussions {
+    getAllDiscussions {
+      discussionId
+      title
+      content
+      author {
+        userId
+        firstName
+        lastName
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+const GET_DISCUSSION_BY_ID = gql`
+  query GetDiscussionById($id: ID!) {
+    getDiscussionById(id: $id) {
+      discussionId
+      title
+      content
+      author {
+        userId
+        firstName
+        lastName
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+
+
+
 
 
 
@@ -243,7 +280,9 @@ let exported = {
   GET_VIEW_URL,
   CREATE_APPLICATION,
   GET_USER_APPLICATIONS,
-  UPDATE_APPLICATION
+  UPDATE_APPLICATION,
+  GET_ALL_DISCUSSIONS,
+  GET_DISCUSSION_BY_ID
 };
 
 export default exported;

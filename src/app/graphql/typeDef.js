@@ -6,6 +6,11 @@ export const typeDefs = `#graphql
         getUserApplications(
             userId: ID!
         ): [Application]
+
+        getAllDiscussions: [DiscussionPost!]!
+            getDiscussionById(
+            id: ID!
+        ): DiscussionPost
     }
 
     type User {
@@ -30,6 +35,18 @@ export const typeDefs = `#graphql
         created_at: String!
         updated_at: String!
     }
+
+    type DiscussionPost {
+        discussionId: ID!
+        title: String!
+        content: String!
+        author: User!
+        createdAt: String!
+        updatedAt: String!
+    }
+
+    
+
 
     scalar JSON
 
@@ -114,6 +131,12 @@ export const typeDefs = `#graphql
             key: String!
             value: String!
         ): Application!
+
+        createDiscussion(
+            title: String!
+            content: String!
+            authorId: ID!
+        ): DiscussionPost!
 
     }
 
