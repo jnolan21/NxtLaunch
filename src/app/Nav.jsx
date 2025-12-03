@@ -15,6 +15,7 @@ function Nav () {
         {link: "/login", label: "Log In", auth: "guest"},
         {link: "/signup", label: "Sign Up", auth: "guest"},
         {link: "/applications", label: "Applications", auth: "auth"},
+        {link: "/discussionHub", label: "Discussions", auth: "auth"},
     ];
 
     console.log("NAV BAR:")

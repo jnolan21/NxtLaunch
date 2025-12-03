@@ -22,6 +22,7 @@ import {
   GetObjectCommand
 } from "@aws-sdk/client-s3";
 import {getSignedUrl} from "@aws-sdk/s3-request-presigner";
+import { userData, discussionData } from '../data';
 
 // DynamoDB table name
 
@@ -149,7 +150,7 @@ export const resolvers = {
       }
     },
     // Get all 'applications' from supabase for a given user
-    getUserApplications: async (_, args) => {
+   /*getUserApplications: async (_, args) => {
       // 1) Validate input
       let userId = validation.checkId(args.userId);
       let user;
@@ -174,15 +175,14 @@ export const resolvers = {
         // Catche the user
         await redis.set(`userId:${userId}`, JSON.stringify(user), 'EX', 86400)
       }
-
       // 3) Get the application IDs from the user
-      const appIds = user?.applications;
-
+      const appIds = user?.applications || [];
       // 2) Check Redis cache for application object
       const cachedApps = {};
       const appIdsToFetch = [];
       for (const appId of appIds) {
         let key = `appId:${appId}`;
+        console.log("Fetching user from Redis:", `userId:${userId}`);
         const cached = await redis.get(key);
         if (cached) {
           // Add a clone of the cached application to my object
@@ -191,21 +191,19 @@ export const resolvers = {
           appIdsToFetch.push(appId);
         }
       }
-
       // 2) B) If all applications were in cache, return without fetching
       if (appIdsToFetch.length === 0) {
         // Return in sorted order (most recently updated_at first)
         return Object.values(cachedApps)
           .sort((app1, app2) => new Date(app2.updated_at) - new Date(app1.updated_at));
       }
-
       // 3) Create a BatchGetCommand to effeciently get all application items
       // source: https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/
       const keys = appIdsToFetch.map(appId => ({
         appId,
         userId
       }));
-
+      
       // 3) Get all applications for this user from DynamoDB
       let appsFromDynamo = [];
       try {
@@ -238,8 +236,126 @@ export const resolvers = {
         .sort((app1, app2) => new Date(app2.updated_at) - new Date(app1.updated_at));
       console.log("Return applications from getUserApplications", returnApplications);
       return returnApplications;
+    }*/
+
+  getUserApplications: async (_,args) => {
+    console.log("here")
+    const userId = validation.checkId(args.userId)
+    try{
+      const res = await dynamo.send(
+        new QueryCommand({
+          TableName: "applications",
+          IndexName: 'userId-Index',
+          KeyConditionExpression: "userId = :u",
+          ExpressionAttributeValues: {
+            ":u":userId
+          }
+        })
+      )
+      console.log(res)
+
+      const applications = res.Items || []
+      //redis
+      return applications
+    }catch (e) {
+      console.log("Error in getUserApplications: ", e)
+      throw new GraphQLError(`Error fetching applications: ${e.message}`, {
+        extensions: { code: "INTERNAL_SERVER_ERROR" }
+      });
+    }
+  },
+
+    // get all application listings 
+    getApplicationListings: async () => {
+      try{
+        //add redis caching here 
+
+        const res = await dynamo.send(
+          new ScanCommand({
+            TableName: "ApplicationListings"
+          })
+        )
+
+        const listings = res.Items || []
+
+        return listings
+      }
+      catch(e){
+        console.log("Error fetching application listings: ", e.message)
+        throw new GraphQLError(`Error fetching application listings: ${e.message}`, {
+          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        })
+      }
+    },
+
+    //get a specific application listing
+    getApplicationListing: async (_, {listingId}) => {
+      try{
+        //add redis here
+
+        const res = await dynamo.send(
+          new GetCommand({
+            TableName: "ApplicationListings",
+            Key: {listingId}
+          })
+        )
+        if(!res.Item) throw new GraphQLError("Listing not found", { extensions: { code: "NOT_FOUND" } })
+        //redis
+        return res.Item
+      }
+      catch (e){
+        console.log("Error fetching listing:", e.message);
+        throw new GraphQLError(`Error fetching listing: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+      });
+      }
+    },
+
+
+    /* Discussion queries */
+    getAllDiscussions: async () => {
+      try {
+
+        const cached = await redis.get(`allDiscussions`);
+        if (cached) {
+          return JSON.parse(cached);
+        }
+        const discussions = await discussionData.getAllDiscussions();
+        
+
+
+        await redis.set(`allDiscussions`, JSON.stringify(discussions), 'EX', 86400);
+        return discussions;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: {code: 'INTERNAL_SERVER_ERROR'}
+        });
+      }
+    },
+
+    getDiscussionById: async (_, {id}) => {
+      try {
+        validation.checkId(id);
+
+        let cached = await redis.get(`discussionId:${id}`);
+        if (cached) {
+          return JSON.parse(cached);
+        } 
+        const discussion = await discussionData.getDiscussionById(id);
+        
+        await redis.set(`discussionId:${id}`, JSON.stringify(discussion), 'EX', 86400);
+        return discussion;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: {code: 'BAD_USER_INPUT'}
+        });
+      }
     },
   },
+
+
+
+  //MUTATIONS
   Mutation: {
     // Register a user
     register: async (_, args) => {
@@ -610,15 +726,14 @@ export const resolvers = {
 
       // This is the item that will be saved + cached + returned
       const item = {
-        userId: userId,
         appId,
+        userId,
         company,
         position,
         status: "Applied",
         created_at: timestamp,
         updated_at: timestamp
       };
-
       try {
         // 2) Insert application into 'applications' DynamoDB table
         await dynamo.send(
@@ -627,6 +742,7 @@ export const resolvers = {
             Item: item
           })
         );
+
 
         /*
         // 3) Insert appId into 'Users' DynamoDB table entry for the user
@@ -705,8 +821,102 @@ export const resolvers = {
       return application;
     },
 
-  },
+    /* Discussion mutations */
+    // Create a discussion
+    createDiscussion: async (_, {title, content, authorId}) => {
+      try {
+        const discussion = await discussionData.createDiscussion({ title, content, authorId });
+        await redis.del(`allDiscussions`);
+        await redis.set(`discussionId:${discussion.discussionId}`, JSON.stringify(discussion), 'EX', 86400);
+        return discussion;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: {code: 'BAD_USER_INPUT'}
+        });
+      }
+    },
 
+    // create an application listing (company)
+    createApplicationListing: async (_,args) => {
+      const listingId = uuid()
+      const timestamp = new Date().toISOString()
+
+      const item = {
+        listingId, 
+        companyId: args.companyId,
+        companyName: args.companyName,
+        position: args.position,
+        description: args.description,
+        deadline: args.deadline,
+        pay: args.pay || null,
+        createdAt: timestamp,
+        updatedAt: timestamp
+      }
+
+      try{
+        await dynamo.send(
+          new PutCommand({
+            TableName: "ApplicationListings",
+            Item: item
+          })
+        )
+        //redis
+        return item;
+      }
+      
+      catch(e){
+        console.error("Error creating listing:", e.message);
+        throw new GraphQLError(`Error creating listing: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+        });
+      }
+    },
+
+    //update an application listing 
+    updateApplicationListing: async (_,args) =>{
+      const listingId = validation.checkId(args.listingId)
+      const fields = args.fields
+      const now = new Date().toISOString()
+
+      const exprAttrNames = {}
+      const exprAttrValues = {":updatedAt":now}
+      const updateParts = []
+
+      for (const key in fields){
+        if(fields[key]!==undefined){
+          exprAttrNames[`#${key}`] = key
+          exprAttrValues[`:${key}`] = fields[key]
+          updateParts.push(`#${key} = :${key}`);
+        }
+      }
+
+      updateParts.push("updatedAt = :updatedAt")
+
+      const updateExpression = "SET " + updateParts.join(", ")
+      let updatedListing;
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "ApplicationListings",
+            Key: { listingId },
+            UpdateExpression: updateExpression,
+            ExpressionAttributeNames: exprAttrNames,
+            ExpressionAttributeValues: exprAttrValues,
+            ReturnValues: "ALL_NEW",
+          })
+        );
+          updatedListing = res.Attributes;
+          return updatedListing
+        }
+        catch(e){
+          throw new GraphQLError(`Error updating listing: ${e.message}`, {
+            extensions: { code: "INTERNAL_SERVER_ERROR" }
+          });
+        }
+     
+
+  }
+},
   /* User relation to applications */
   User: {
     applications: async (parent) => {
@@ -727,5 +937,27 @@ export const resolvers = {
       return results.Items || [];
     }
   }
+  ,
+
+
+  DiscussionPost: {
+    author: async (parent) => {
+      const id = parent.authorId;
+
+      // Check Redis
+      let cached = await redis.get(`userId:${id}`);
+      if (cached) return JSON.parse(cached);
+
+      // Otherwise fetch from DB
+      const user = await userData.getUserById(id);
+
+      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 86400);
+
+      return user;
+    }
+  },
+
+  
+
 };
 

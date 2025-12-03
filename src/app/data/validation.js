@@ -399,7 +399,26 @@ const exportedMethods = {
         }
 
         return value;
-    }
+    },
+    checkTitleName(title) {
+        if (title === undefined) {
+            throw new GraphQLError("Title cannot be empty.", {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        if (typeof title !== 'string') {
+            throw new GraphQLError("Title must be a string.", {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        title = title.trim();
+        if (title.length < 5 || title.length > 100) {
+            throw new GraphQLError("Title must be between 5 and 100 characters.", {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        return title;
+    },
 };
 
 export default exportedMethods;

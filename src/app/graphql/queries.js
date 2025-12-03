@@ -225,6 +225,144 @@ const UPDATE_APPLICATION = gql`
     }
 `;
 
+const GET_APPLICATION_LISTINGS = gql`
+    query GetApplicationListings{
+        getApplicationListings{
+            listingId
+            companyId
+            companyName
+            position
+            description
+            deadline
+            pay
+            createdAt
+            updatedAt
+        
+        }
+    }
+`;
+
+const GET_APPLICATION_LISTING = gql`
+    query GetApplicationListing ($listingId: ID!){
+        getApplicationListing (listingId: $listingId){
+            listingId
+            companyId
+            companyName
+            position
+            description
+            deadline
+            pay
+            createdAt
+            updatedAt
+        
+        }
+}
+`;
+
+const CREATE_APPLICATION_LISTING = gql `
+  mutation CreateApplicationListing(
+    $companyId: ID!
+    $companyName: String!
+    $position: String!
+    $description: String!
+    $deadline: String!
+    $pay: String
+  ) {
+    createApplicationListing(
+      companyId: $companyId
+      companyName: $companyName
+      position: $position
+      description: $description
+      deadline: $deadline
+      pay: $pay
+    ) {
+      listingId
+      companyId
+      companyName
+      position
+      description
+      deadline
+      pay
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+const UPDATE_APPLICATION_LISTING = gql `
+    mutation UpdateApplicationListing(
+        $listingId: ID!
+        $companyName: String
+        $position: String
+        $description: String
+        $deadline: String
+        $pay: String
+        ) {
+            updateApplicationListing(
+                listingId: $listingId
+                companyName: $companyName
+                position: $position
+                description: $description
+                deadline: $deadline
+                pay: $pay
+        ) 
+        {
+            listingId
+            companyId
+            companyName
+            position
+            description
+            deadline
+            pay
+            createdAt
+            updatedAt
+        }
+    }
+`;
+
+const DELETE_APPLICATION_LISTING = gql`
+    mutation DeleteApplicationListing($listingId: ID!){
+        deleteApplicationListing(listingId: $listingId)
+    }
+`;
+
+const GET_ALL_DISCUSSIONS = gql`
+  query GetAllDiscussions {
+    getAllDiscussions {
+      discussionId
+      title
+      content
+      author {
+        userId
+        firstName
+        lastName
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+const GET_DISCUSSION_BY_ID = gql`
+  query GetDiscussionById($id: ID!) {
+    getDiscussionById(id: $id) {
+      discussionId
+      title
+      content
+      author {
+        userId
+        firstName
+        lastName
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+
+
+
 
 
 
@@ -243,7 +381,14 @@ let exported = {
   GET_VIEW_URL,
   CREATE_APPLICATION,
   GET_USER_APPLICATIONS,
-  UPDATE_APPLICATION
+  UPDATE_APPLICATION,
+  GET_ALL_DISCUSSIONS,
+  GET_DISCUSSION_BY_ID,
+  CREATE_APPLICATION_LISTING,
+  GET_APPLICATION_LISTINGS,
+  GET_APPLICATION_LISTING,
+  UPDATE_APPLICATION_LISTING,
+  DELETE_APPLICATION_LISTING
 };
 
 export default exported;

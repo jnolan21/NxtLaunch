@@ -1,0 +1,13 @@
+
+
+//data validation
+//redis 
+//tying apps to users
+
+//making sure companies are positng, verifying companies 
+//company user just posts?
+
+//loading?
+
+//change from applicaitons to postings, put create applciaiton on profile page
+//fix alications not showing on profile 
