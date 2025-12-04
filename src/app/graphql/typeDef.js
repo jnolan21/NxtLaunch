@@ -26,6 +26,7 @@ export const typeDefs = `#graphql
         resumes: JSON
         documents: JSON
         applications: [Application!]!
+        profilePicture: String
     }
 
     type Application {
@@ -171,6 +172,11 @@ export const typeDefs = `#graphql
             content: String!
             authorId: ID!
         ): DiscussionPost!
+
+        setUserProfilePicture(
+            userId: ID!
+            key: String!
+        ): User!
 
     }
 

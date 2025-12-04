@@ -554,7 +554,10 @@ export const resolvers = {
         let userId = validation.checkId(args.userId);
 
         // 2) Generate a unique key (path) for this file in the S3 bucket
-        const folder = (fileCategory === "resume") ? "resumes" : "documents";
+        let folder;
+        if (fileCategory === "resume") folder = "resumes";
+        else if (fileCategory === "profile") folder = "profilePictures";
+        else folder = "documents";
         const key = `uploads/${userId}/${folder}/${Date.now()}-${fileName}`
 
         // 3) Create the command to put the object (file) into S3
@@ -709,6 +712,42 @@ export const resolvers = {
         return true;
       } catch (e) {
         throw new GraphQLError(`Error deleting file in 'deleteUserFile' resolver: ${e.message}`,{
+          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        });
+      }
+    },
+
+    /* Set a User's profile picture */
+    setUserProfilePicture: async (_, args) => {
+      let userId, key;
+      // 1) Validate input
+      try {
+        userId = validation.checkId(args.userId);
+        key = validation.checkString(args.key, "key");
+      } catch (e) {
+        throw new GraphQLError(`Invalid input to update profile picture in resolver: ${e.message}`, {
+          extensions: {code: "BAD_USER_INPUT"}
+        });
+      }
+      // 2) Add profile URL to S3
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Users",
+            Key: {userId},
+            UpdateExpression: "SET profilePicture = :key",
+            ExpressionAttributeValues: {
+              ":key": key
+            },
+            ReturnValues: "ALL_NEW"
+          })
+        );
+        // Update Redis cache
+        delete res.Attributes.password;
+        await redis.setex(`userId:${userId}`, 86400, JSON.stringify(res.Attributes));
+        return res.Attributes;
+      } catch (e) {
+        throw new GraphQLError(`Error setting profile picture in resolver: ${e.message}`, {
           extensions: {code: "INTERNAL_SERVER_ERROR"}
         });
       }

@@ -91,6 +91,7 @@ const GET_USER_PROFILE = gql`
         isVerified
         resumes
         documents
+        profilePicture
     }
 }
 `;
@@ -360,7 +361,14 @@ const GET_DISCUSSION_BY_ID = gql`
   }
 `;
 
-
+export const SET_USER_PROFILE_PICTURE = gql`
+    mutation SetUserProfilePicture($userId: ID!, $key: String!) {
+        setUserProfilePicture(userId: $userId, key: $key) {
+            userId
+            profilePicture
+        }
+    }
+`;
 
 
 
@@ -388,7 +396,8 @@ let exported = {
   GET_APPLICATION_LISTINGS,
   GET_APPLICATION_LISTING,
   UPDATE_APPLICATION_LISTING,
-  DELETE_APPLICATION_LISTING
+  DELETE_APPLICATION_LISTING,
+  SET_USER_PROFILE_PICTURE
 };
 
 export default exported;

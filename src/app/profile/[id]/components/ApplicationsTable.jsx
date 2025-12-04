@@ -84,13 +84,6 @@ function ApplicationsTable({user, applications}) {
 
     const updateAppField = (app, field, newValue) => {
         // 1) Update the local data to include the change (so user can see it)
-        console.log("UPDATE APP FIELD:")
-        console.log('app:', app)
-        console.log('field:', field)
-        console.log('new value:', newValue)
-        // Make the previous 'localData'
-        console.log('appId', app.appId)
-        console.log('localData:', localData)
         setLocalData(prev =>
             prev.map(item =>
                 item.appId === app.appId ? { ...item, [field]: newValue } : item

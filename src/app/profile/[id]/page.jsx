@@ -1,7 +1,8 @@
 "use client";
 
-import { React, useState } from 'react';
+import { React, useState, useEffect } from 'react';
 import Link from 'next/link';
+import defaultProfilePic from '../../../../public/default_profile_pic.jpg'
 import { useQuery, useMutation } from "@apollo/client/react";
 import queries from "@/app/graphql/queries";
 import { useRouter } from "next/navigation";
@@ -24,12 +25,17 @@ function ProfilePage() {
     const [addUserFile] = useMutation(queries.ADD_USER_FILE);
     const [getViewUrl] = useMutation(queries.GET_VIEW_URL);
     const [deleteUserFile] = useMutation(queries.DELETE_USER_FILE);
+    const [updateProfilePicture] = useMutation(queries.SET_USER_PROFILE_PICTURE);
    
     // File + uploading states
     const [file, setFile] = useState(null); // holds the selected files from input
     const [fileErrorMessage, setFileErrorMessage] = useState("");
     const [fileCategory, setFileCategory] = useState("document");
     const [uploading, setUploading] = useState(false);
+
+    // Profile picutre states
+    const [profilePicUrl, setProfilePicUrl] = useState(null);
+    const [loadingProfilePic, setLoadingProfilePic] = useState(true);
 
     // Get the user
     console.log("data: ", data)
@@ -44,6 +50,29 @@ function ProfilePage() {
         },
         skip: !user?.userId // skip call until user is loaded
     });
+
+    // Fetch the user's profile pic on mount, and whenever the user is updated
+    useEffect(() => {
+        async function loadPic() {
+            if (!user?.profilePicture) {
+                setProfilePicUrl(null);
+                setLoadingProfilePic(false);
+                return
+            }
+            // Get the view url for the profile pic from S3
+            try {
+                const res = await getViewUrl({
+                    variables: {key: user.profilePicture}
+                });
+                setProfilePicUrl(res.data.getViewUrl.url);
+            } catch (e) {
+                console.error(`Error loading profile picture: ${e.message}`);
+            } finally {
+                setLoadingProfilePic(false);
+            }
+        }
+        loadPic();
+    }, [user]);
 
     // Check errors occuring from getting user profile
     if (loading) {
@@ -103,9 +132,12 @@ function ProfilePage() {
                 headers: {"Content-Type": file.type},
                 body: file
             });
-            console.log("File uploaded: " + key);
+            console.log("File uploaded to: " + key);
 
-            // 4) Add entry to user's resumes OR documents field {name: link}
+            // 4) If the upload is the profile picture, return the key
+            if (fileCategory === "profile") return key;
+
+            // 5) Add entry to user's resumes OR documents field {name: link}
             await addUserFile({
                 variables: {
                     userId: user.userId,
@@ -116,11 +148,55 @@ function ProfilePage() {
             })
             // Refresh the page to update the user's info
             router.refresh();
+            return key;
         } catch (e) {
             console.error(`File upload error: ${e.message}`);
             alert(`File upload failed: ${e.message}`);
         } finally {
             setFileErrorMessage("");
+            setUploading(false);
+        }
+    }
+
+    async function uploadProfilePicture(selectedFile) {
+        if (!file) return alert("Select a profile image first.");
+        setUploading(true);
+        setFileCategory("profile");
+        // Call backend to upload profile picture to User in DynamoDB
+        try {
+            // 1) Get signed url
+            const {data} = await getUploadUrl({
+                variables: {
+                    fileName: selectedFile.name,
+                    fileMimeType: selectedFile.type,
+                    fileCategory: "profile",
+                    userId: user.userId
+                }
+            })
+            const {url, key} = data.getUploadUrl;
+
+            // 2) Upload directly to S3
+            await fetch(url, {
+                method: "PUT",
+                headers: {"Content-Type": selectedFile.type},
+                body: selectedFile
+            });
+
+            // 3) Updagte the profile picture in DynamoDB
+            await updateProfilePicture({
+                variables: {
+                    userId: user.userId,
+                    key
+                }
+            });
+
+            // 4) Request a view URL from S3 to display the user's profile picture
+            const signed = await getViewUrl({variables: {key}});
+            setProfilePicUrl(signed.data.getViewUrl.url);
+        } catch (e) {
+            console.error(e);
+            alert(`Error upaloding profile picture: ${e.message}`);
+        } finally {
             setUploading(false);
         }
     }
@@ -153,11 +229,41 @@ function ProfilePage() {
     <div className="profile-page max-w-4xl mx-auto p-6">
 
         {/* Head (includes: name, username, email, joined date) */}
-        <div className="bg-white shadow-md rounded-lg p-6 mb-8">
-            <h1 className="text-3xl font-bold mb-2">Welcome, {user.firstName} {user.lastName}!</h1>
-            <p className="text-gray-600">Username: @{user.username}</p>
-            <p className="text-gray-600">Email: {user.email}</p>
-            <p className="text-gray-600">Joined: {new Date(user.createdAt).toLocaleDateString()}</p>
+        <div className="bg-white shadow-md rounded-lg p-6 mb-8 flex items-center gap-6">
+
+            {/* Profile Picture */}
+            <div className="relative group w-[150px] h-[150px]">
+                <Image src={profilePicUrl || defaultProfilePic} alt="Profile Picture" width={150} height={150}
+                    className="rounded-full object-cover border-4 border-gray-200 shadow-md"
+                />
+
+                {/* Change Photo Button (Only if owner) */}
+                {isOwner && (
+                    <button onClick={() => document.getElementById("profilePicInput").click()}
+                        className="absolute bottom-0 right-0 bg-blue-600 text-white text-sm px-3 py-1 rounded-full shadow hover:bg-blue-700"
+                    >Change</button>
+                )}
+
+                {/* Hidden Upload Input */}
+                <input id="profilePicInput" type="file" accept="image/*" className="hidden"
+                    onChange={async (e) => {
+                        // Get the file the user inputted
+                        const selectedFile = e.target.files[0];
+                        if (!selectedFile) return;
+                        setFile(selectedFile);
+                        setFileCategory("profile");
+                        await uploadProfilePicture(selectedFile);
+                    }}
+                />
+            </div>
+            
+            {/* User info */}
+            <div>
+                <h1 className="text-3xl font-bold mb-2">Welcome, {user.firstName} {user.lastName}!</h1>
+                <p className="text-gray-600">Username: @{user.username}</p>
+                <p className="text-gray-600">Email: {user.email}</p>
+                <p className="text-gray-600">Joined: {new Date(user.createdAt).toLocaleDateString()}</p>
+            </div>
         </div>
 
 
