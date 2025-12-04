@@ -1,87 +1,10 @@
-import {gql} from '@apollo/client';
+import { gql } from "@apollo/client";
 
 const LOGIN = gql`
-    mutation Login(
-        $email: String!
-        $password: String!
-    ) {
-        login(
-            email: $email
-            password: $password
-        ) {
-            token
-            user {
-                userId
-                email
-                firstName
-                lastName
-                username
-                createdAt
-                isVerified
-                resumes
-                documents
-            }
-        }
-    }
-`;
-
-const REGISTER = gql`
-    mutation Register(
-        $email: String!
-        $username: String!
-        $firstName: String!
-        $lastName: String!
-        $password: String!
-        $confirmPassword: String!
-    ) {
-        register(
-            email: $email
-            username: $username
-            firstName: $firstName
-            lastName: $lastName
-            password: $password
-            confirmPassword: $confirmPassword
-        ) {
-            userId
-            email
-            firstName
-            lastName
-            username
-            createdAt
-            isVerified
-            resumes
-            documents
-        }
-    }
-`;
-
-// Log the user out
-const LOGOUT = gql`
-    mutation Logout {
-        logout
-    }
-`;
-
-// Try to get the current user
-const ME_QUERY = gql`
-   query Me {
-        me {
-            userId
-            email
-            firstName
-            lastName
-            username
-            createdAt
-            isVerified
-            resumes
-            documents
-        }
-}
-`;
-
-const GET_USER_PROFILE = gql`
-    query GetUserProfile($id: ID!) {
-        user(id: $id) {
+  mutation Login($email: String!, $password: String!) {
+    login(email: $email, password: $password) {
+      token
+      user {
         userId
         email
         firstName
@@ -92,78 +15,151 @@ const GET_USER_PROFILE = gql`
         resumes
         documents
         profilePicture
+      }
     }
-}
+  }
 `;
 
+const REGISTER = gql`
+  mutation Register(
+    $email: String!
+    $username: String!
+    $firstName: String!
+    $lastName: String!
+    $password: String!
+    $confirmPassword: String!
+  ) {
+    register(
+      email: $email
+      username: $username
+      firstName: $firstName
+      lastName: $lastName
+      password: $password
+      confirmPassword: $confirmPassword
+    ) {
+      userId
+      email
+      firstName
+      lastName
+      username
+      createdAt
+      isVerified
+      resumes
+      documents
+    }
+  }
+`;
+
+// Log the user out
+const LOGOUT = gql`
+  mutation Logout {
+    logout
+  }
+`;
+
+// Try to get the current user
+const ME_QUERY = gql`
+  query Me {
+    me {
+      userId
+      email
+      firstName
+      lastName
+      username
+      createdAt
+      isVerified
+      resumes
+      documents
+    }
+  }
+`;
+
+const GET_USER_PROFILE = gql`
+  query GetUserProfile($id: ID!) {
+    user(id: $id) {
+      userId
+      email
+      firstName
+      lastName
+      username
+      createdAt
+      isVerified
+      resumes
+      documents
+    }
+  }
+`;
 
 // Get S3 upload signed url and key
 const GET_UPLOAD_URL = gql`
-   mutation GetUploadUrl(
+  mutation GetUploadUrl(
     $fileName: String!
     $fileMimeType: String!
     $fileCategory: String!
     $userId: String!
+  ) {
+    getUploadUrl(
+      fileName: $fileName
+      fileMimeType: $fileMimeType
+      fileCategory: $fileCategory
+      userId: $userId
     ) {
-        getUploadUrl(fileName: $fileName, fileMimeType: $fileMimeType, fileCategory: $fileCategory, userId: $userId) {
-            url
-            key
+      url
+      key
     }
-}
+  }
 `;
 // Get S3 delete signed url and key
 const GET_DELETE_URL = gql`
-   mutation GetDeleteUrl(
-    $key: String!
-    ) {
-        getDeleteUrl(key: $key) {
-            url
+  mutation GetDeleteUrl($key: String!) {
+    getDeleteUrl(key: $key) {
+      url
     }
-}
+  }
 `;
 // Add file to the User
 const ADD_USER_FILE = gql`
-   mutation AddUserFile(
+  mutation AddUserFile(
     $userId: ID!
     $fileName: String!
     $fileUrl: String!
     $fileType: String!
+  ) {
+    addUserFile(
+      userId: $userId
+      fileName: $fileName
+      fileUrl: $fileUrl
+      fileType: $fileType
     ) {
-        addUserFile(
-        userId: $userId
-        fileName: $fileName
-        fileUrl: $fileUrl
-        fileType: $fileType
-    ) {
-        userId
-        resumes
-        documents
+      userId
+      resumes
+      documents
     }
-}
+  }
 `;
 // Delete file from S3 and Dynamo
 const DELETE_USER_FILE = gql`
-    mutation DeleteUserFile(
-        $userId: ID!
-        $fileName: String!
-        $fileType: String!
-        $key: String!
-    ) {
-        deleteUserFile(
-        userId: $userId
-        fileName: $fileName
-        fileType: $fileType
-        key: $key
-        )
-    }
+  mutation DeleteUserFile(
+    $userId: ID!
+    $fileName: String!
+    $fileType: String!
+    $key: String!
+  ) {
+    deleteUserFile(
+      userId: $userId
+      fileName: $fileName
+      fileType: $fileType
+      key: $key
+    )
+  }
 `;
 // Get the S3 url to view the resume/document
 const GET_VIEW_URL = gql`
-    mutation GetViewUrl($key: String!) {
-        getViewUrl(key: $key) {
-            url
-        }
+  mutation GetViewUrl($key: String!) {
+    getViewUrl(key: $key) {
+      url
     }
+  }
 `;
 
 const CREATE_APPLICATION = gql`
@@ -172,11 +168,7 @@ const CREATE_APPLICATION = gql`
     $company: String!
     $position: String!
   ) {
-    createApplication(
-      userId: $userId
-      company: $company
-      position: $position
-    ) {
+    createApplication(userId: $userId, company: $company, position: $position) {
       userId
       appId
       company
@@ -189,78 +181,76 @@ const CREATE_APPLICATION = gql`
 `;
 // Get all 'applications' entries for a user
 const GET_USER_APPLICATIONS = gql`
-    query GetUserApplications($userId: ID!) {
-        getUserApplications(userId: $userId) {
-            appId
-            userId
-            company
-            position
-            status
-            created_at
-            updated_at
-        }
+  query GetUserApplications($userId: ID!) {
+    getUserApplications(userId: $userId) {
+      appId
+      userId
+      company
+      position
+      status
+      created_at
+      updated_at
     }
+  }
 `;
 // Update a field in an application in 'applications' table
 const UPDATE_APPLICATION = gql`
-    mutation UpdateApplicationField(
-        $userId: ID!
-        $appId: ID!
-        $key: String!
-        $value: String!
+  mutation UpdateApplicationField(
+    $userId: ID!
+    $appId: ID!
+    $key: String!
+    $value: String!
+  ) {
+    updatedApplicationField(
+      userId: $userId
+      appId: $appId
+      key: $key
+      value: $value
     ) {
-        updatedApplicationField(
-            userId: $userId
-            appId: $appId
-            key: $key
-            value: $value
-        ) {
-            appId
-            userId
-            company
-            position
-            status
-            created_at
-            updated_at
-        }
+      appId
+      userId
+      company
+      position
+      status
+      created_at
+      updated_at
     }
+  }
 `;
 
 const GET_APPLICATION_LISTINGS = gql`
-    query GetApplicationListings{
-        getApplicationListings{
-            listingId
-            companyId
-            companyName
-            position
-            description
-            deadline
-            pay
-            createdAt
-            updatedAt
-        
-        }
+  query GetApplicationListings {
+    getApplicationListings {
+      listingId
+      companyId
+      companyName
+      position
+      description
+      deadline
+      pay
+      createdAt
+      updatedAt
     }
+  }
 `;
 
 const GET_APPLICATION_LISTING = gql`
-    query GetApplicationListing ($listingId: ID!){
-        getApplicationListing (listingId: $listingId){
-            listingId
-            companyId
-            companyName
-            position
-            description
-            deadline
-            pay
-            createdAt
-            updatedAt
-        
-        }
-}
+  query GetApplicationListing($listingId: ID!) {
+    getApplicationListing(listingId: $listingId) {
+      listingId
+      companyId
+      companyName
+      position
+      description
+      deadline
+      pay
+      createdAt
+      updatedAt
+    }
+  }
 `;
 
-const CREATE_APPLICATION_LISTING = gql `
+const CREATE_APPLICATION_LISTING = gql`
   mutation CreateApplicationListing(
     $companyId: ID!
     $companyName: String!
@@ -290,41 +280,40 @@ const CREATE_APPLICATION_LISTING = gql `
   }
 `;
 
-const UPDATE_APPLICATION_LISTING = gql `
-    mutation UpdateApplicationListing(
-        $listingId: ID!
-        $companyName: String
-        $position: String
-        $description: String
-        $deadline: String
-        $pay: String
-        ) {
-            updateApplicationListing(
-                listingId: $listingId
-                companyName: $companyName
-                position: $position
-                description: $description
-                deadline: $deadline
-                pay: $pay
-        ) 
-        {
-            listingId
-            companyId
-            companyName
-            position
-            description
-            deadline
-            pay
-            createdAt
-            updatedAt
-        }
+const UPDATE_APPLICATION_LISTING = gql`
+  mutation UpdateApplicationListing(
+    $listingId: ID!
+    $companyName: String
+    $position: String
+    $description: String
+    $deadline: String
+    $pay: String
+  ) {
+    updateApplicationListing(
+      listingId: $listingId
+      companyName: $companyName
+      position: $position
+      description: $description
+      deadline: $deadline
+      pay: $pay
+    ) {
+      listingId
+      companyId
+      companyName
+      position
+      description
+      deadline
+      pay
+      createdAt
+      updatedAt
     }
+  }
 `;
 
 const DELETE_APPLICATION_LISTING = gql`
-    mutation DeleteApplicationListing($listingId: ID!){
-        deleteApplicationListing(listingId: $listingId)
-    }
+  mutation DeleteApplicationListing($listingId: ID!) {
+    deleteApplicationListing(listingId: $listingId)
+  }
 `;
 
 const GET_ALL_DISCUSSIONS = gql`
@@ -375,6 +364,24 @@ export const SET_USER_PROFILE_PICTURE = gql`
 
 
 
+const GET_REPLIES_BY_DISCUSSION_ID = gql`
+  query GetRepliesByDiscussionId($discussionId: ID!) {
+    getRepliesByDiscussionId(discussionId: $discussionId) {
+      replyId
+      discussionId
+      content
+      depth
+      author {
+        userId
+        firstName
+        lastName
+      }
+      parentId
+      createdAt
+      updatedAt
+    }
+  }
+`;
 
 let exported = {
   LOGIN,
@@ -397,7 +404,9 @@ let exported = {
   GET_APPLICATION_LISTING,
   UPDATE_APPLICATION_LISTING,
   DELETE_APPLICATION_LISTING,
-  SET_USER_PROFILE_PICTURE
+  SET_USER_PROFILE_PICTURE,
+  GET_REPLIES_BY_DISCUSSION_ID,
+  
 };
 
 export default exported;
