@@ -113,6 +113,7 @@
   font-size: 15px;
   background: #fafafa;
   transition: border-color 0.15s ease, box-shadow 0.25s ease;
+  color: #111;
 }
 
 .formGroupInput:focus {
@@ -130,7 +131,7 @@
   gap: 16px;
 }
 
-/* ---------- INDIVIDUAL POST STYLE (Reddit-ish) ---------- */
+/* ---------- INDIVIDUAL POST ---------- */
 
 .discussionItem {
   padding: 18px 20px;
@@ -169,7 +170,6 @@
   margin-bottom: 6px;
 }
 
-/* The link */
 .viewLink {
   color: #4f79ff;
   text-decoration: none;
@@ -327,4 +327,12 @@
 /* Reply indentation */
 .comment.reply {
   margin-left: 24px;
+}
+
+/* ---------- FORM STYLES FOR REPLY ---------- */
+.createReplyTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: #111;
 }

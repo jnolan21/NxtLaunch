@@ -339,9 +339,12 @@ export const resolvers = {
 
         let cached = await redis.get(`discussionId:${id}`);
         if (cached) {
+          console.log("cached discussion:", JSON.parse(cached));
           return JSON.parse(cached);
         } 
+        console.log("Fetching discussion from data layer, id:", id);
         const discussion = await discussionData.getDiscussionById(id);
+        console.log("discussion", discussion);
         
         await redis.set(`discussionId:${id}`, JSON.stringify(discussion), 'EX', 86400);
         return discussion;
@@ -351,6 +354,26 @@ export const resolvers = {
         });
       }
     },
+
+    getRepliesByDiscussionId: async (_, {discussionId}) => {
+      try {
+        validation.checkId(discussionId);
+
+        let cached = await redis.get(`discussionId:${discussionId}:replies`);
+        if (cached) {
+          return JSON.parse(cached);
+        } 
+        const replies = await discussionData.getRepliesByDiscussionId(discussionId);
+        console.log("discussionId:", discussionId);
+        await redis.set(`discussionId:${discussionId}:replies`, JSON.stringify(replies), 'EX', 86400);
+        return replies;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: {code: 'BAD_USER_INPUT'}
+        });
+      }
+    },
+
   },
 
 
@@ -843,6 +866,20 @@ export const resolvers = {
       }
     },
 
+    createReply: async (_, {discussionId, content, authorId, parentId, depth}) => {
+      try {
+        const reply = await discussionData.createReply({ discussionId, content, authorId, parentId, depth });
+        await redis.del(`discussionId:${discussionId}:replies`);
+
+        await redis.del(`discussionId:${discussionId}`);
+        return reply;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: {code: 'BAD_USER_INPUT'}
+        });
+      }
+    },
+
     // create an application listing (company)
     createApplicationListing: async (_,args) => {
       const listingId = uuid()
@@ -964,7 +1001,26 @@ export const resolvers = {
     }
   },
 
+  Reply: {
+    content: (parent) => parent.content,   
+
+    author: async (parent) => {
+      const id = parent.authorId;
+
+      let cached = await redis.get(`userId:${id}`);
+      if (cached) return JSON.parse(cached);
+
+      const user = await userData.getUserById(id);
+      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 86400);
+
+      return user;
+    }
+  },
+
+}
+
+
   
 
-};
+
 

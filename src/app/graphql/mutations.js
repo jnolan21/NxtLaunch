@@ -25,9 +25,43 @@ const CREATE_DISCUSSION = gql`
     }
 `;
 
+const CREATE_REPLY = gql`
+  mutation CreateReply(
+    $discussionId: ID!
+    $content: String!
+    $authorId: ID!
+    $parentId: ID!
+    $depth: Int!
+  ) {
+    createReply(
+      discussionId: $discussionId
+      content: $content
+      authorId: $authorId
+      parentId: $parentId
+      depth: $depth
+    ) {
+      replyId
+      discussionId
+      content
+      depth
+      author {
+        userId
+        firstName
+        lastName
+      }
+      parentId
+      depth
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+
 
 let exported = {  
     CREATE_DISCUSSION,
+    CREATE_REPLY
 };
 
 export default exported;
