@@ -6,10 +6,12 @@ import { useQuery, useMutation } from "@apollo/client/react";
 import queries from "@/app/graphql/queries";
 import mutation from "@/app/graphql/mutations";
 import styles from "./styling.module.css";
+import { useAuth } from "@/context/AuthContext";
 
 function DiscussionHub() {
   const { data, loading, error } = useQuery(queries.GET_ALL_DISCUSSIONS);
   const [showModal, setShowModal] = useState(false);
+  const { user } = useAuth();
 
   //const { data: userData, loading: userLoading } = useQuery(queries.GET_USER_PROFILE);
 
@@ -26,21 +28,21 @@ function DiscussionHub() {
         Here you can communicate with fellow peers about jobs
       </p>
 
-      {/* {userData && (
+      {user && (
                 <button
                     className={styles.buttonPrimary}
                     onClick={() => setShowModal(true)}
                 >
                     Create Discussion
                 </button>
-            )} */}
+            )}
 
-      <button
+      {/* <button
         className={styles.buttonPrimary}
         onClick={() => setShowModal(true)}
       >
         Create Discussion
-      </button>
+      </button> */}
 
       {showModal && (
         <div className={styles.modalDiv}>
@@ -57,7 +59,7 @@ function DiscussionHub() {
         {data.getAllDiscussions.map((discussion) => (
           <div key={discussion.discussionId} className={styles.discussionItem}>
             <h2 className={styles.discussionTitle}>{discussion.title}</h2>
-            <p className={styles.discussionContent}>{discussion.content}</p>
+            <p className={styles.discussionContent}>{discussion.content.slice(0, 50)}{discussion.content.length > 50 ? '...' : ''}</p>
 
             <p className={styles.subtitle}>
               By User: {discussion.author.firstName}{" "}

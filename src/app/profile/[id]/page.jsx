@@ -116,6 +116,8 @@ function ProfilePage() {
             console.log("file name: " + file.name)
             console.log("file type: "+ file.type)
             console.log("user id: " + user.userId)
+
+            console.log("Requesting upload URL from server...");
             const {data} = await getUploadUrl({
                 variables: {
                     fileName: file.name,
@@ -126,7 +128,10 @@ function ProfilePage() {
             });
             const {url, key} = data.getUploadUrl;
 
+            console.log("Received upload URL and key from server:", {url, key});
+
             // 3) Upload file directly to S3 from client
+            try {
             await fetch(url, {
                 method: "PUT",
                 headers: {"Content-Type": file.type},
@@ -138,6 +143,21 @@ function ProfilePage() {
             if (fileCategory === "profile") return key;
 
             // 5) Add entry to user's resumes OR documents field {name: link}
+        } catch (uploadError) {
+            console.error("Error uploading file to S3:", uploadError);
+            throw new Error("File upload to S3 failed.");
+        }
+            console.log("File uploaded: " + key);
+
+            // 4) Notify GraphQL server to add the file to the user's profile
+            console.log("Notifying server to add file to user profile:", {
+                userId: user.userId,
+                fileName: file.name,
+                fileUrl: key,
+                fileType: fileCategory
+            });
+
+            // 4) Add entry to user's resumes OR documents field {name: link}
             await addUserFile({
                 variables: {
                     userId: user.userId,

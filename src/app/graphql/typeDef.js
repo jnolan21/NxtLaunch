@@ -13,6 +13,10 @@ export const typeDefs = `#graphql
             getDiscussionById(
             id: ID!
         ): DiscussionPost
+
+        getRepliesByDiscussionId(
+            discussionId: ID!
+        ): [Reply!]!
     }
 
     type User {
@@ -44,6 +48,17 @@ export const typeDefs = `#graphql
         title: String!
         content: String!
         author: User!
+        createdAt: String!
+        updatedAt: String!
+    }
+
+    type Reply {
+        replyId: ID!
+        discussionId: ID!
+        content: String!
+        depth: Int!
+        author: User!
+        parentId: ID
         createdAt: String!
         updatedAt: String!
     }
@@ -177,6 +192,14 @@ export const typeDefs = `#graphql
             userId: ID!
             key: String!
         ): User!
+        
+        createReply(
+            discussionId: ID!
+            content: String!
+            authorId: ID!
+            parentId: ID
+            depth: Int
+        ): Reply!
 
     }
 

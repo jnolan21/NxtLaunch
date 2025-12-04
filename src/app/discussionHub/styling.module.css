@@ -1,33 +1,43 @@
+/* ---------- PAGE LAYOUT ---------- */
+
+.pageContainer {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 20px 16px;
+  font-family: 'Inter', sans-serif;
+}
+
 /* ---------- TITLES ---------- */
 
 .title {
-  font-size: 2rem;
+  font-size: 1.9rem;
   font-weight: 700;
-  margin-bottom: 8px;
-  color: #1a1a1a;
+  color: #1c1c1c;
+  margin-bottom: 4px;
 }
 
 .subtitle {
-  color: #444;
+  color: #6f6f6f;
   margin-bottom: 18px;
+  font-size: 0.97rem;
 }
 
 /* ---------- BUTTONS ---------- */
 
 .buttonPrimary {
-  background: #2563eb;
+  background: #3b82f6;
   color: #ffffff;
   padding: 10px 18px;
-  border-radius: 8px;
+  border-radius: 9999px;
   font-weight: 600;
   border: none;
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition: background 0.18s ease, transform 0.2s ease;
 }
 
 .buttonPrimary:hover {
-  background: #1e3fa8;
-  transform: translateY(-1px);
+  background: #2563eb;
+  transform: translateY(-2px);
 }
 
 .buttonPrimary:active {
@@ -39,43 +49,43 @@
 .modalDiv {
   position: fixed;
   inset: 0;
-  background: rgba(15, 18, 41, 0.55);
-  backdrop-filter: blur(5px);
+  background: rgba(20, 22, 29, 0.63);
+  backdrop-filter: blur(4px);
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 9999;
+  z-index: 40;
 }
 
 .modalcontent {
   background: #ffffff;
   width: 450px;
   padding: 32px;
-  border-radius: 14px;
-  animation: fadeIn 0.27s ease;
+  border-radius: 12px;
+  animation: fadeIn 0.25s ease;
   box-shadow:
-    0px 4px 25px rgba(0, 0, 0, 0.15),
-    0px 10px 55px rgba(0, 0, 0, 0.10);
+    0px 6px 30px rgba(0, 0, 0, 0.16),
+    0px 12px 60px rgba(0, 0, 0, 0.10);
   position: relative;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 .close {
   position: absolute;
-  top: 12px;
+  top: 10px;
   right: 14px;
   font-size: 26px;
-  color: #333;
+  color: #666;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: color 0.15s;
 }
 
 .close:hover {
-  color: #111;
+  color: #222;
 }
 
 /* ---------- FORM ---------- */
@@ -90,7 +100,7 @@
 .formLabel {
   font-weight: 600;
   font-size: 0.95rem;
-  color: #222;
+  color: #333;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -99,61 +109,230 @@
 .formGroupInput {
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid #d0d0d0;
+  border: 1px solid #d2d2d6;
   font-size: 15px;
-  transition: border 0.2s ease, box-shadow 0.25s ease;
+  background: #fafafa;
+  transition: border-color 0.15s ease, box-shadow 0.25s ease;
+  color: #111;
 }
 
 .formGroupInput:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(255, 69, 0, 0.18);
   outline: none;
 }
 
-/* ---------- DISCUSSIONS ---------- */
+/* ---------- DISCUSSION LIST ---------- */
 
 .discussionList {
-  margin-top: 24px;
+  margin-top: 28px;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
+/* ---------- INDIVIDUAL POST ---------- */
+
 .discussionItem {
-  padding: 18px 22px;
-  background: #f8f9fe;
-  border-radius: 12px;
-  border: 1px solid #eceefe;
-  transition: background 0.2s ease, transform 0.15s ease;
+  padding: 18px 20px;
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid #e5e5e5;
+  box-shadow:
+    0px 1px 2px rgba(0, 0, 0, 0.05);
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  /* reddit-style left border */
+  border-left: 4px solid #3b82f6;
+
+  transition: box-shadow 0.2s ease, transform 0.1s ease;
 }
 
 .discussionItem:hover {
-  background: #f1f4ff;
-  transform: translateY(-2px);
+  box-shadow:
+    0px 2px 10px rgba(0, 0, 0, 0.08);
+  transform: translateY(-1px);
 }
 
 .discussionTitle {
-  margin: 0 0 6px;
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  color: #1e1e1e;
+  color: #1c1c1c;
+  margin: 0;
 }
 
 .discussionContent {
-  margin: 4px 0 10px;
-  color: #555;
+  color: #4e4e4e;
+  font-size: 0.98rem;
+  margin-bottom: 6px;
+}
+
+.viewLink {
+  color: #4f79ff;
+  text-decoration: none;
+  font-weight: 600;
+  margin-top: 6px;
+  transition: color 0.15s ease;
+}
+
+.viewLink:hover {
+  color: #1e40ff;
+  text-decoration: underline;
 }
 
 /* ---------- FEEDBACK ---------- */
 
 .error {
-  margin-top: 10px;
-  color: #c62828;
+  color: #d32f2f;
   font-weight: 600;
 }
 
 .success {
-  margin-top: 10px;
-  color: #14a44d;
+  color: #2e7d32;
   font-weight: 600;
+}
+
+/* ---------- THREAD CONTAINER ---------- */
+.threadContainer {
+  max-width: 760px;
+  margin: 40px auto;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 
+    0 4px 12px rgba(0,0,0,0.06),
+    0 1px 3px rgba(0,0,0,0.05);
+  border: 1px solid #e9e9e9;
+}
+
+/* ---------- METADATA ROW ---------- */
+.threadMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #6a6a6a;
+  font-size: 0.9rem;
+  margin-bottom: 10px;
+}
+
+.threadMeta .author {
+  font-weight: 600;
+  color: #222;
+}
+
+.threadMeta .dot {
+  font-size: 6px;
+  margin-top: 4px;
+}
+
+/* ---------- TITLE ---------- */
+.threadTitle {
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: #111;
+  margin: 4px 0 16px;
+}
+
+/* ---------- TAG / FLAIR ---------- */
+.threadFlair {
+  display: inline-block;
+  background: #f1f3ff;
+  color: #3b57e3;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  margin-bottom: 14px;
+}
+
+/* ---------- THREAD BODY ---------- */
+.threadBody {
+  line-height: 1.55;
+  font-size: 1rem;
+  color: #333;
+  margin-bottom: 22px;
+}
+
+/* ---------- ACTION BUTTONS ---------- */
+.threadActions {
+  display: flex;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 14px 0;
+  border-top: 1px solid #ececec;
+  border-bottom: 1px solid #ececec;
+}
+
+.actionButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: #fafafa;
+  border: 1px solid #e4e4e4;
+  border-radius: 10px;
+  font-weight: 600;
+  color: #555;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.actionButton:hover {
+  background: #f0f0f0;
+  border-color: #d3d3d3;
+}
+
+.actionButton svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- COMMENTS SECTION ---------- */
+.commentsSection {
+  margin-top: 32px;
+}
+
+.commentsTitle {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin-bottom: 18px;
+  color: #222;
+}
+
+/* ---------- COMMENT ITEM ---------- */
+.comment {
+  background: #f9f9fb;
+  border-radius: 10px;
+  padding: 14px 18px;
+  border: 1px solid #ececec;
+  margin-bottom: 14px;
+}
+
+.commentAuthor {
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+}
+
+.commentBody {
+  color: #444;
+  line-height: 1.55;
+  font-size: 0.95rem;
+}
+
+/* Reply indentation */
+.comment.reply {
+  margin-left: 24px;
+}
+
+/* ---------- FORM STYLES FOR REPLY ---------- */
+.createReplyTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: #111;
 }
