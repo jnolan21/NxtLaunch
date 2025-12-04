@@ -552,10 +552,13 @@ export const resolvers = {
           });
         }
         let userId = validation.checkId(args.userId);
+        
 
         // 2) Generate a unique key (path) for this file in the S3 bucket
         const folder = (fileCategory === "resume") ? "resumes" : "documents";
         const key = `uploads/${userId}/${folder}/${Date.now()}-${fileName}`
+
+        console.log(`Generating S3 upload URL for key: ${key}`);
 
         // 3) Create the command to put the object (file) into S3
         const command = new PutObjectCommand({
@@ -565,9 +568,13 @@ export const resolvers = {
           ACL: "private",                   // File is private by default
         });
 
+        console.log("PutObjectCommand created:", command);
+
         // 4) Generate a signed URL that will expire in 300 seconds = 5 minutes
         // This will let our user upload directly into S3!
         const url = await getSignedUrl(s3, command, {expiresIn: 300});
+
+        console.log(`Generated signed S3 upload URL: ${url}`);
 
         // 5) Return the signed url and key
         return {url, key};
