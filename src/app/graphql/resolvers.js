@@ -580,7 +580,7 @@ export const resolvers = {
         // 2) Generate a unique key (path) for this file in the S3 bucket
         let folder;
         if (fileCategory === "resume") folder = "resumes";
-        else if (fileCategory === "profile") folder = "profilePictures";
+        else if (fileCategory === "profile") folder = "profilePicture";
         else folder = "documents";
         const key = `uploads/${userId}/${folder}/${Date.now()}-${fileName}`
 
@@ -707,11 +707,21 @@ export const resolvers = {
     /** Delete S3 file **/
     deleteUserFile: async (_, args) => {
       // 1) Validate input
-      let userId = validation.checkId(args.userId);
-      let fileName = validation.checkFileName(args.fileName);
-      let fileType = validation.checkString(args.fileType, 'fileType');
-      let key = validation.checkString(args.key, 'key');
-      const field = (fileType === 'resume') ? 'resumes' : 'documents';
+      let userId, fileName, fileType, key;
+      try {
+        userId = validation.checkId(args.userId);
+        fileName = validation.checkFileName(args.fileName);
+        fileType = validation.checkString(args.fileType, 'fileType');
+        key = validation.checkString(args.key, 'key');
+      } catch (e) {
+        throw new GraphQLError(`Error in deleteUserFile resolver: ${e.message}`, {
+          extensions: {code: "BAD_USER_INPUT"}
+        });
+      }
+      let field;
+      if (fileCategory === "resume") field = "resumes";
+      else if (fileCategory === "profile") field = "profilePicture";
+      else field = "documents";
 
       try {
         // 2) Delete file from S3
@@ -742,6 +752,45 @@ export const resolvers = {
         return true;
       } catch (e) {
         throw new GraphQLError(`Error deleting file in 'deleteUserFile' resolver: ${e.message}`,{
+          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        });
+      }
+    },
+
+    /* Delete a User's profile picture */
+    deleteUserProfilePicture: async (_, args) => {
+      let userId, key;
+      // 1) Validate input
+      try {
+        userId = validation.checkId(args.userId);
+        key = validation.checkString(args.key, "key");
+      } catch (e) {
+        throw new GraphQLError(`Invalid input in deleteUserProfilePicture resolver: ${e.message}`, {
+          extensions: {code: "BAD_USER_INPUT"}
+        });
+      }
+
+      try {
+        // 2) Delete the profile picture file from S3
+        await s3.send(new DeleteObjectCommand({
+          Bucket: process.env.S3_BUCKET,
+          Key: key
+        }));
+
+        // 3) Set the 'profilePicture' in DynamoDB to null
+        const res = await dynamo.send(new UpdateCommand({
+          TableName: "Users",
+          Key: {userId},
+          UpdateExpression: "REMOVE profilePicture",
+          ReturnValues: "ALL_NEW"
+        }));
+
+        // 4) Update Redis cache User
+        delete res.Attributes.password;
+        await redis.setex(`userId:${userId}`, 86400, JSON.stringify(res.Attributes));
+        return true;
+      } catch (e) {
+        throw new GraphQLError(`Error in deleteUserProfilePicture resolver: ${e.message}`, {
           extensions: {code: "INTERNAL_SERVER_ERROR"}
         });
       }

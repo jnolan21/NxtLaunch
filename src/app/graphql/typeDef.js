@@ -188,6 +188,11 @@ export const typeDefs = `#graphql
             authorId: ID!
         ): DiscussionPost!
 
+        deleteUserProfilePicture(
+            userId: ID!
+            key: String!
+        ): Boolean!
+
         setUserProfilePicture(
             userId: ID!
             key: String!

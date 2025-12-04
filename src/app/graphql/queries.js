@@ -350,7 +350,13 @@ const GET_DISCUSSION_BY_ID = gql`
   }
 `;
 
-export const SET_USER_PROFILE_PICTURE = gql`
+const DELETE_USER_PROFILE_PICTURE = gql`
+    mutation DeleteUserProfilePicture($userId: ID!, $key: String!) {
+        deleteUserProfilePicture(userId: $userId, key: $key)
+    }
+`;
+
+const SET_USER_PROFILE_PICTURE = gql`
     mutation SetUserProfilePicture($userId: ID!, $key: String!) {
         setUserProfilePicture(userId: $userId, key: $key) {
             userId
@@ -406,7 +412,7 @@ let exported = {
   DELETE_APPLICATION_LISTING,
   SET_USER_PROFILE_PICTURE,
   GET_REPLIES_BY_DISCUSSION_ID,
-  
+  DELETE_USER_PROFILE_PICTURE
 };
 
 export default exported;
