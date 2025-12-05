@@ -576,6 +576,46 @@ const exportedMethods = {
             finalLinks.push({label, url});
         }
         return finalLinks;
+    },
+    checkPhone(phone, id) {
+        if (id !== undefined) id = checkId(id.toString());
+        if (phone === undefined) {
+            throw new GraphQLError('Phone cannot be blank.', {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        if (typeof phone !== 'string') {
+            throw new GraphQLError('Phone must be a string.', {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        phone = phone.trim();
+        if (phone.length === 0) {
+            throw new GraphQLError('Phone cannot be an empty string.', {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        if (phone.length != 12) {
+            throw new GraphQLError('Phone must be 12 characters long.', {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        // Validate format: '###-###-####'
+        for (let i = 0; i < phone.length; i++) {
+            // Checking for '-' character
+            if ((i === 3 || i === 7)) {
+                if (!(phone[i] === '-')) {
+                    throw new GraphQLError('Invalid phone format: ###-###-####', {
+                        extensions: {code: 'BAD_USER_INPUT'}
+                    });
+                }
+            } else if (!('0' <= phone[i] && phone[i] <= '9')) {
+                throw new GraphQLError('Invalid phone format: ###-###-####', {
+                    extensions: {code: 'BAD_USER_INPUT'}
+                });
+            }
+        }
+        return phone;
     }
 };
 

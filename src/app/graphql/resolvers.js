@@ -402,7 +402,8 @@ export const resolvers = {
         desiredRoles: [],
         interests: [],
         links: [],
-        profilePicture: null
+        profilePicture: null,
+        phone: null
       };
 
       try {
@@ -1016,7 +1017,7 @@ export const resolvers = {
 
   /* Edit user information */
   editUserProfile: async (_, args) => {
-    let userId, email, username, firstName, lastName, school, major, location, graduationDate, bio, company, desiredRoles, interests, links;
+    let userId, email, username, firstName, lastName, school, major, location, graduationDate, bio, company, desiredRoles, interests, links, phone;
     // 1) Validate input
     let errors = [];
     let updates = {}; // fields to update
@@ -1125,6 +1126,14 @@ export const resolvers = {
       if (args.links) {
         links = validation.checkLinks(args.links);
         updates['links'] = links;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.phone) {
+        phone = validation.checkPhone(args.phone);
+        updates['phone'] = phone;
       }
     } catch (e) {
       errors.push(e.message);
