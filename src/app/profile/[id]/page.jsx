@@ -386,7 +386,31 @@ function ProfilePage() {
                         )}
                     </div>
                 </div>
+                
 
+                {/* GENERAL INFO */}
+                <div className="bg-white shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">
+                    <div className="relative flex-1">
+                        {/* EDIT BUTTON (top right) */}
+                        <button className="absolute top-0 right-0 p-2 rounded-full hover:bg-gray-200 transition">
+                            <Image src={edit} alt="Edit Profile" width={30} height={30}/>
+                        </button>
+
+                        <h2 className="text-xl font-semibold mb-4">General Information:</h2>
+                        {/* User phone number */}
+                        {user.phone && (
+                            <p className="text-gray-600">Phone: {user.phone}</p>
+                        )}
+                        {/* User degree */}
+                        {user.major && (
+                            <p className="text-gray-600">Degree/Major: {user.major}</p>
+                        )}
+                        {/* User graduation date */}
+                        {user.graduationDate && (
+                            <p className="text-gray-600">Graduation Date: {user.graduationDate}</p>
+                        )}
+                    </div>
+                </div>
 
                 {/* FILE UPLOAD SECTION */}
                 <div className="mb-8 bg-white shadow-md rounded-lg p-6">
@@ -495,6 +519,14 @@ function ProfilePage() {
                             setCropImage(null);
                             await uploadProfilePicture(croppedFile);
                         }}
+                    />
+                )}
+
+                {/* Edit profile modal */}
+                {showEditModal && (
+                    <EditProfileModal
+                        user={user}
+                        setShowModal={setShowEditModal}
                     />
                 )}
 
