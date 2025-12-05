@@ -449,6 +449,17 @@
   cursor: pointer;
 }
 
+/* ERROR MESSAGE STYING */
+.inputError {
+  border: 2px solid #e63946 !important;
+  background-color: #ffe5e5 !important;
+}
+
+.errorText {
+  color: #e63946;
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
 
 
 
