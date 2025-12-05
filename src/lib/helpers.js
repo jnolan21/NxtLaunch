@@ -484,6 +484,35 @@ const exportedMethods = {
 
         return final;
     },
+
+    checkPhone(phone, id) {
+        if (id !== undefined) id = checkId(id.toString());
+        if (phone === undefined) {
+            throw new Error('Phone cannot be blank.');
+        }
+        if (typeof phone !== 'string') {
+            throw new Error('Phone must be a string.');
+        }
+        phone = phone.trim();
+        if (phone.length === 0) {
+            throw new Error('Phone cannot be an empty string.');
+        }
+        if (phone.length != 12) {
+            throw new Error('Phone must be 12 characters long.');
+        }
+        // Validate format: '###-###-####'
+        for (let i = 0; i < phone.length; i++) {
+            // Checking for '-' character
+            if ((i === 3 || i === 7)) {
+                if (!(phone[i] === '-')) {
+                    throw new Error('Invalid phone format: ###-###-####');
+                }
+            } else if (!('0' <= phone[i] && phone[i] <= '9')) {
+                throw new Error('Invalid phone format: ###-###-####');
+            }
+        }
+        return phone;
+    }
 };
 
 export default exportedMethods;

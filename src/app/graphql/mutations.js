@@ -73,6 +73,7 @@ const EDIT_USER_PROFILE = gql`
     $desiredRoles: [String]
     $interests: [String]
     $links: [LinkInput]
+    $phone: String
   ) {
     editUserProfile(
       userId: $userId
@@ -89,6 +90,7 @@ const EDIT_USER_PROFILE = gql`
       desiredRoles: $desiredRoles
       interests: $interests
       links: $links
+      phone: $phone
     ) {
       userId
       email
@@ -112,6 +114,7 @@ const EDIT_USER_PROFILE = gql`
         label
         url
       }
+      phone
       applications {
         appId
         company
