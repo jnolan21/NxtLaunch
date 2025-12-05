@@ -86,6 +86,7 @@ const GET_USER_PROFILE = gql`
       isVerified
       resumes
       documents
+      profilePicture
     }
   }
 `;

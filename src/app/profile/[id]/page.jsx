@@ -28,6 +28,7 @@ function ProfilePage() {
     const [getViewUrl] = useMutation(queries.GET_VIEW_URL);
     const [deleteUserFile] = useMutation(queries.DELETE_USER_FILE);
     const [updateProfilePicture] = useMutation(queries.SET_USER_PROFILE_PICTURE);
+    const [deleteUserProfilePicture] = useMutation(queries.DELETE_USER_PROFILE_PICTURE);
    
     // File + uploading states
     const [file, setFile] = useState(null); // Stores the selected files from input
@@ -45,6 +46,7 @@ function ProfilePage() {
 
     // Extract the user's data from the GraphQL query
     const user = data?.user;
+    console.log("Loaded user:", user);
 
     // Fetch the user's applications from DynamoDB
     const {data: applicationData, loading: applicationsLoading} = useQuery(queries.GET_USER_APPLICATIONS, {
@@ -186,7 +188,18 @@ function ProfilePage() {
         setUploading(true);
     
         try {
-            // 1) Get a signed S3 upload link from the server
+            // 1) Delete the old profile picture
+            if (user.profilePicture) {
+                await deleteUserProfilePicture({
+                    variables: {
+                        userId: user.userId,
+                        fileType: 'profile',
+                        key: user.profilePicture
+                    }
+                })
+            }
+
+            // 2) Get a signed S3 upload link from the server
             const {data} = await getUploadUrl({
                 variables: {
                     fileName: selectedFile.name,
@@ -197,7 +210,7 @@ function ProfilePage() {
             })
             const {url, key} = data.getUploadUrl;
 
-            // 2) Upload the cropped file directly to S3
+            // 3) Upload the cropped file directly to S3
             await fetch(url, {
                 method: "PUT",
                 headers: {"Content-Type": selectedFile.type},
@@ -397,6 +410,7 @@ function ProfilePage() {
                     image={cropImage}
                     onCancel={() => setCropImage(null)}
                     onSave={async (croppedFile) => {
+                        if (!croppedFile) return;
                         setCropImage(null);
                         await uploadProfilePicture(croppedFile);
                     }}
