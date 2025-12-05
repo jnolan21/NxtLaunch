@@ -27,7 +27,6 @@ export const typeDefs = `#graphql
     }
 
     type User {
-        PK: String!
         userId: ID!
         email: String!
         username: String!
@@ -53,7 +52,6 @@ export const typeDefs = `#graphql
     }
 
     type Company {
-        PK: String!
         companyId: ID!
         companyName: String!
         industry: String!
@@ -64,6 +62,7 @@ export const typeDefs = `#graphql
         isVerified: Boolean!
         documents: JSON
         profilePicture: String
+
         applications: [CompanyApplication!]!
     }
 

@@ -5,7 +5,6 @@ const LOGIN_APPLICANT = gql`
     loginApplicant(email: $email, password: $password) {
       token
       user {
-        PK
         userId
         email
         username
@@ -133,7 +132,6 @@ export const REGISTER_COMPANY = gql`
       password: $password
       confirmPassword: $confirmPassword
     ) {
-      PK
       companyId
       companyName
       industry
@@ -151,7 +149,6 @@ export const LOGIN_COMPANY = gql`
     loginCompany(email: $email, password: $password) {
       token
       company {
-        PK
         companyId
         companyName
         industry

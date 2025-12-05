@@ -450,7 +450,6 @@ export const resolvers = {
       const userId = uuid();
       const hashedPassword = await bcrypt.hash(password, 10);
       const newUser = {
-        PK: "APPLICANT",
         userId,
         email,
         username,
@@ -630,7 +629,6 @@ export const resolvers = {
       const hashedPassword = await bcrypt.hash(password, 10);
 
       const newCompany = {
-        PK: "COMPANY",
         companyId,
         companyName,
         industry,
