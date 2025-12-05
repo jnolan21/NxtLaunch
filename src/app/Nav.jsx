@@ -36,25 +36,12 @@ function Nav () {
         )
         // Now, dynamically make the '/profile' link, link to '/profile/:id' based on the user
         .map(link => {
-            if (link.link === "/profile" && user) {
+            if (link.link === '/profile' && user) {
                 // Just change the link dynamically
                 return {... link, link: `/profile/${user.userId}`};
             }
             return link;
         });
-    }
-
-    const visibleLinks = getVisibleLinks();
-
-    // Helper to make the 'NavLink' effect appear for the selected link
-    const isSelectedLink = (link) => {
-        // Check if the "/profile/:id" link is selected
-        if (link.startsWith("/profile")) {
-            if (pathName.startsWith("/profile")) return "active";
-            else return "";
-        }
-        // Check which other links are selected
-        return pathName === link ? "active" : "";
     }
 
 
@@ -70,6 +57,21 @@ function Nav () {
                 priority
             />
         );
+    }
+
+    const visibleLinks = getVisibleLinks();
+
+    // Helper to make the 'NavLink' effect appear for the selected link
+    const isSelectedLink = (link) => {
+        // Check if the "/profile/:id" link is selected - only select it if it's this user's page
+        if (user && link.startsWith("/profile")) {
+            const urlId = link.split('/').pop();
+            const usersProfilePath = `/profile/${user.userId}`;
+            if (user.userId === urlId && pathName.startsWith(usersProfilePath)) return "active";
+            else return "";
+        }
+        // Check which other links are selected
+        return pathName === link ? "active" : "";
     }
 
     return (
