@@ -719,8 +719,8 @@ export const resolvers = {
         });
       }
       let field;
-      if (fileCategory === "resume") field = "resumes";
-      else if (fileCategory === "profile") field = "profilePicture";
+      if (fileType === "resume") field = "resumes";
+      else if (fileType === "profile") field = "profilePicture";
       else field = "documents";
 
       try {
