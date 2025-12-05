@@ -1,8 +1,11 @@
 "use client";
 
 import { React, useState, useEffect } from 'react';
+import styles from './components/styling.module.css'
 import Link from 'next/link';
 import defaultProfilePic from '../../../../public/default_profile_pic2.jpg'
+import edit from '../../../../public/edit.jpg'
+import close from '../../../../public/close.png'
 import { useQuery, useMutation } from "@apollo/client/react";
 import queries from "@/app/graphql/queries";
 import { useRouter } from "next/navigation";
@@ -12,6 +15,8 @@ import Image from "next/image";
 import ApplicationsTable from './components/ApplicationsTable';
 import ProfilePicModal from './components/ProfilePicModal';
 import ProfileCropModal from './components/ProfileCropModal'
+import ViewProfilePicModal from './components/ViewProfilePicModal'
+import EditProfileModal from './components/EditProfileModal'
 
 function ProfilePage() {
     const router = useRouter();
@@ -30,6 +35,11 @@ function ProfilePage() {
     const [updateProfilePicture] = useMutation(queries.SET_USER_PROFILE_PICTURE);
     const [deleteUserProfilePicture] = useMutation(queries.DELETE_USER_PROFILE_PICTURE);
    
+    // Update profile states
+    const [profileComplete, setProfileComplete] = useState(true);
+    const [profileCompleteIgnored, setProfileCompleteIgnored] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+
     // File + uploading states
     const [file, setFile] = useState(null); // Stores the selected files from input
     const [fileErrorMessage, setFileErrorMessage] = useState("");
@@ -83,6 +93,24 @@ function ProfilePage() {
         loadPic();
     }, [user]);
 
+    // Determine if the user's profile is complete
+    useEffect(() => {
+        if (user && (!user.email || !user.phone || !user.firstName || !user.lastName || !user.school || !user.major || !user.location || !user.graduationDate || !user.bio || !user.company || !user.desiredRoles || !user.interest || !user.links)) {
+            setProfileComplete(false);
+        }
+    }, [user]);
+    /* USER FIELDS added
+        - school
+        - major
+        - location
+        - graduation date
+        - bio
+        - company
+        - desired roles
+        - interests
+        - links (like GitHub, website, etc.)
+    */
+
     // Show the loading and error outputs
     if (loading) {
         return (
@@ -110,7 +138,6 @@ function ProfilePage() {
 
     // Check if the current user owns this profile
     const isOwner = auth.user?.userId === id;
-    console.log('isOwner:', isOwner)
 
     // Upload documents (resumes / documents)
     async function handleFileUpload() {
@@ -267,13 +294,25 @@ function ProfilePage() {
     }
 
 
-    /* OWNERS PROFILE VIEW */
+    /****************************************************************************************/
+    /********************************** THIS USER'S PAGE ************************************/
+    /****************************************************************************************/
     if (isOwner) {
         return (
             <div className="profile-page max-w-4xl mx-auto p-6">
+                {/* Alert for users with incomplete profiles */}
+                {!profileCompleteIgnored && !profileComplete && (
+                    <div className="bg-blue-50 border border-blue-300 text-blue-800 rounded-lg p-4 mb-6 flex justify-between items-center">
+                        <span>Your profile is incomplete. Add missing information here.</span>
+                        <button className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700"
+                            onClick={() => setShowEditModal(true)}
+                        >Complete Profile</button>
+                        <Image src={close} alt="Exit" width={28} height={28} className={styles.closeIcon} onClick={() => setProfileCompleteIgnored(true)} />
+                    </div>
+                )}
 
                 {/* USER HEADER (includes: name, username, email, joined date) */}
-                <div className="bg-white shadow-md rounded-lg p-6 mb-8 flex items-center gap-6">
+                <div className="bg-white shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">
 
                     {/* PROFILE PICTURE */}
                     <div className="relative group w-[150px] h-[150px]"
@@ -289,6 +328,13 @@ function ProfilePage() {
                                 // Get the file the user inputted
                                 const selectedFile = e.target.files[0];
                                 if (!selectedFile) return;
+
+                                // Make sure the file is a JPEG, PNG, or WEBP
+                                if (!["image/jpeg", "image/png", "image/webp"].includes(selectedFile.type)) {
+                                    alert("Profile pictures must be JPG, PNG, or WebP. HEIC is not supported.");
+                                    return;
+                                }
+
                                 // Convert to preview URL
                                 const url = URL.createObjectURL(selectedFile);
                                 // Close the image modal
@@ -300,11 +346,44 @@ function ProfilePage() {
                     </div>
                     
                     {/* USER INFO */}
-                    <div>
+                    <div className="relative flex-1">
+                        {/* EDIT BUTTON (top right) */}
+                        <button className="absolute top-0 right-0 p-2 rounded-full hover:bg-gray-200 transition">
+                            <Image src={edit} alt="Edit Profile" width={30} height={30}/>
+                        </button>
+
                         <h1 className="text-3xl font-bold mb-2">Welcome, {user.firstName} {user.lastName}!</h1>
                         <p className="text-gray-600">Username: @{user.username}</p>
-                        <p className="text-gray-600">Email: {user.email}</p>
+                        {/* User bio */}
+                        {user.bio && (
+                            <p className="text-gray-600">Bio: {user.bio}</p>
+                        )}
                         <p className="text-gray-600">Joined: {new Date(user.createdAt).toLocaleDateString()}</p>
+                    </div>
+                </div>
+
+                {/* CONTACT INFO */}
+                <div className="bg-white shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">
+                    <div className="relative flex-1">
+                        {/* EDIT BUTTON (top right) */}
+                        <button className="absolute top-0 right-0 p-2 rounded-full hover:bg-gray-200 transition">
+                            <Image src={edit} alt="Edit Profile" width={30} height={30}/>
+                        </button>
+
+                        <h2 className="text-xl font-semibold mb-4">Contact Information:</h2>
+                        <p className="text-gray-600">Email: {user.email}</p>
+                        {/* User phone number */}
+                        {user.phone && (
+                            <p className="text-gray-600">Phone: {user.phone}</p>
+                        )}
+                        {/* User degree */}
+                        {user.major && (
+                            <p className="text-gray-600">Degree/Major: {user.major}</p>
+                        )}
+                        {/* User graduation date */}
+                        {user.graduationDate && (
+                            <p className="text-gray-600">Graduation Date: {user.graduationDate}</p>
+                        )}
                     </div>
                 </div>
 
@@ -314,10 +393,10 @@ function ProfilePage() {
                     <h2 className="text-xl font-semibold mb-4">Upload Resume / Document</h2>
                     <div>
                         {/* Input to pick a file */}
-                        <input type="file" onChange={(e) => setFile(e.target.files[0])} className="border border-gray-300 p-3 rounded-md" />
+                        <input type="file" onChange={(e) => setFile(e.target.files[0])} className="border border-black-300 p-3 rounded-md mb-2" />
 
                         {/* Select a file type */}
-                        <select value={fileCategory} onChange={(e) => setFileCategory(e.target.value)}>
+                        <select value={fileCategory} onChange={(e) => setFileCategory(e.target.value)} className="border ms-2">
                             <option value="document">Document</option>
                             <option value="resume">Resume</option>
                         </select>
@@ -422,15 +501,19 @@ function ProfilePage() {
             </div>
         );
     } else {
-        /* NOT THIS USER'S PAGE */
+        /****************************************************************************************/
+        /******************************** NOT THIS USER'S PAGE **********************************/
+        /****************************************************************************************/
         return (
             <div className="profile-page max-w-4xl mx-auto p-6">
 
                 {/* USER HEADER (includes: name, username, email, joined date) */}
-                <div className="bg-white shadow-md rounded-lg p-6 mb-8 flex items-center gap-6">
+                <div className="bg-white shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">
 
                     {/* PROFILE PICTURE */}
-                    <div className="relative group w-[150px] h-[150px]">
+                    <div className="relative group w-[150px] h-[150px]"
+                        onClick={() => setShowProfilePicModal(true)}
+                    >
                         <Image src={profilePicUrl || defaultProfilePic} alt="Profile Picture" width={150} height={150}
                             className="rounded-full object-cover border-4 border-gray-200 shadow-md"
                         />
@@ -438,7 +521,7 @@ function ProfilePage() {
                     
                     {/* USER INFO */}
                     <div>
-                        <h1 className="text-3xl font-bold mb-2">Welcome, {user.firstName} {user.lastName}!</h1>
+                        <h1 className="text-3xl font-bold mb-2">{user.firstName} {user.lastName}&apos;s Profile</h1>
                         <p className="text-gray-600">Username: @{user.username}</p>
                         <p className="text-gray-600">Email: {user.email}</p>
                         <p className="text-gray-600">Joined: {new Date(user.createdAt).toLocaleDateString()}</p>
@@ -494,6 +577,23 @@ function ProfilePage() {
                         ))}
                     </ul>
                 </div>
+
+                {/* Display profile pic modal */}
+                {showProfilePicModal && (
+                    <ViewProfilePicModal
+                        profilePicUrl={profilePicUrl}
+                        setShowModal={setShowProfilePicModal}
+                        user={user}
+                    />
+                )}
+
+                {/* Display edit profile modal */}
+                {showEditModal && (
+                    <EditProfileModal
+                        user={user}
+                        setShowModal={setShowEditModal}
+                    />
+                )}
 
             </div>
         );

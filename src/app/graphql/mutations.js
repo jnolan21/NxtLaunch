@@ -57,11 +57,63 @@ const CREATE_REPLY = gql`
   }
 `;
 
+const EDIT_USER_PROFILE = gql`
+  mutation EditUserProfile(
+    $userId: ID!
+    $email: String
+    $username: String
+    $firstName: String
+    $lastName: String
+    $school: String
+    $major: String
+    $location: String
+    $graduationDate: String
+    $bio: String
+    $company: String
+    $desiredRoles: [String]
+    $interests: [String]
+    $links: [LinkInput]
+  ) {
+    editUserProfile(
+      userId: $userId
+      email: $email
+      username: $username
+      firstName: $firstName
+      lastName: $lastName
+      school: $school
+      major: $major
+      location: $location
+      graduationDate: $graduationDate
+      bio: $bio
+      company: $company
+      desiredRoles: $desiredRoles
+      interests: $interests
+      links: $links
+    ) {
+      userId
+      email
+      username
+      firstName
+      lastName
+      school
+      major
+      location
+      graduationDate
+      bio
+      company
+      desiredRoles
+      interests
+      links
+    }
+  }
+`;
+
 
 
 let exported = {  
     CREATE_DISCUSSION,
-    CREATE_REPLY
+    CREATE_REPLY,
+    EDIT_USER_PROFILE
 };
 
 export default exported;

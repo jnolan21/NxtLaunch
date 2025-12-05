@@ -31,6 +31,15 @@ export const typeDefs = `#graphql
         documents: JSON
         applications: [Application!]!
         profilePicture: String
+        school: String
+        major: String
+        location: String
+        graduationDate: String
+        bio: String
+        company: String
+        desiredRoles: [String]
+        interests: [String]
+        links: [Link]
     }
 
     type Application {
@@ -105,6 +114,16 @@ export const typeDefs = `#graphql
         pay: String
         createdAt: String!
         updatedAt: String!
+    }
+    
+    type Link {
+        label: String!
+        url: String!
+    }
+    
+    input LinkInput {
+        label: String!
+        url: String!
     }
 
     type Mutation {
@@ -205,6 +224,23 @@ export const typeDefs = `#graphql
             parentId: ID
             depth: Int
         ): Reply!
+
+        editUserProfile(
+            userId: ID!
+            email: String
+            username: String
+            firstName: String
+            lastName: String
+            school: String
+            major: String
+            location: String
+            graduationDate: String
+            bio: String
+            company: String
+            desiredRoles: [String]
+            interests: [String]
+            links: [LinkInput]
+        ): User!
 
     }
 
