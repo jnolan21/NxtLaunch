@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react'
+import {useState, useRef} from 'react'
 import {useMutation} from "@apollo/client/react"
 import mutations from "@/app/graphql/mutations";
 import queries from "@/app/graphql/queries";
@@ -11,10 +11,26 @@ import close from '../../../../../public/close.png'
 import styles from './styling.module.css'
 import helpers from '@/lib/helpers.js'
 
+/* Sources:
+    - https://react.dev/reference/react/useRef
+    - https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView
+*/
+
 function EditProfileModal(props){
     // Convert 'links' object of objects = {label: link} into array of objects [{'label':'link'}, ...]
-    const links = props.user?.links || {};
-    const initialLinks = Object.entries(links).map(([label, url]) => ({label, url}));
+    function normalizeLinks(rawLinks) {
+        if (!rawLinks) return [];
+
+        // Already correct format
+        if (Array.isArray(rawLinks)) return rawLinks;
+
+        // Object-of-objects stored in DB → convert to array
+        if (typeof rawLinks === "object") return Object.values(rawLinks);
+
+        return [];
+    }
+    const initialLinks = normalizeLinks(props.user?.links);
+
     const [formData, setFormData] = useState({
         username: props.user?.username || "",
         email: props.user?.email || "",
@@ -30,6 +46,21 @@ function EditProfileModal(props){
         interests: props.user?.interests || [],
         links: initialLinks,
     });
+    const inputRefs = { // Used to 'jump' to the first error in the form
+        username: useRef(null),
+        email: useRef(null),
+        firstName: useRef(null),
+        lastName: useRef(null),
+        bio: useRef(null),
+        school: useRef(null),
+        major: useRef(null),
+        location: useRef(null),
+        graduationDate: useRef(null),
+        company: useRef(null),
+        desiredRoles: useRef(null),
+        interests: useRef(null),
+        links: useRef(null)
+    };
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState({});
     const [editUserProfile] = useMutation(mutations.EDIT_USER_PROFILE);
@@ -97,7 +128,7 @@ function EditProfileModal(props){
         try {
             if (formData.desiredRoles) desiredRoles = helpers.checkDesiredRoles(formData.desiredRoles);
         } catch (e) {
-            validationErrors['desiredRol'] = e.message;
+            validationErrors['desiredRoles'] = e.message;
         }
         try {
             if (formData.interests) interests = helpers.checkInterests(formData.interests);
@@ -113,15 +144,22 @@ function EditProfileModal(props){
         }
 
         if (Object.entries(validationErrors).length > 0) {
-            console.error(`Invalid edit form. ${Object.entries(validationErrors).length} error(s).`)
-            console.log(`Form errors:`, validationErrors)
             setErrors(validationErrors);
+
+            // Find the first (aka nearest to top of form) input with an error
+            const first = Object.keys(validationErrors)[0];
+            
+            // Cleanly scroll up to it on the form and focus on the input
+            if (inputRefs[first]?.current) {
+                inputRefs[first].current.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+                inputRefs[first].current.focus();
+            }
             setLoading(false);
             return;
         }
-        let linkObject = Object.fromEntries(
-            links.map(item => [item.label, item.url])
-        );
 
         // 2) Send data to backend for editing
         try {
@@ -159,6 +197,11 @@ function EditProfileModal(props){
         }
 
     }
+
+    // Helper function to decide whether to display error for a given field
+    function fieldError(field) {
+        return errors[field] ? styles.inputError : "";
+    }
     
 
     if (loading) {
@@ -190,100 +233,157 @@ function EditProfileModal(props){
                             {/* USERNAME */}
                             <label className={styles.label}>Username: </label>
                             <input 
-                                type="text" 
+                                type="text"
+                                ref={inputRefs.username}
                                 value={formData.username} 
                                 onChange={(e) => setFormData(prev => ({...prev, username: e.target.value}))}
                                 required
-                                className={styles.input}
+                                className={`${styles.input} ${fieldError("username")}`}
                             />
+                            {errors.username && (
+                                <p className={styles.errorText}>{errors.username}</p>
+                            )}
+
                             {/* EMAIL */}
                             <label className={styles.label}>Email: </label>
                             <input 
-                                type="email" 
+                                type="email"
+                                ref={inputRefs.email} 
                                 value={formData.email} 
                                 onChange={(e) => setFormData(prev => ({...prev, email: e.target.value}))}
                                 required
-                                className={styles.input}
+                                className={`${styles.input} ${fieldError("email")}`}
                             />
+                            {errors.email && (
+                                <p className={styles.errorText}>{errors.email}</p>
+                            )}
+
                             {/* FIRST NAME */}
                             <label className={styles.label}>First Name: </label>
                             <input 
                                 type="text" 
+                                ref={inputRefs.firstName}
                                 value={formData.firstName} 
                                 onChange={(e) => setFormData(prev => ({...prev, firstName: e.target.value}))}
                                 required
-                                className={styles.input}
+                                className={`${styles.input} ${fieldError("firstName")}`}
                             />
+                            {errors.firstName && (
+                                <p className={styles.errorText}>{errors.firstName}</p>
+                            )}
+
                             {/* LAST NAME */}
                             <label className={styles.label}>Last Name: </label>
                             <input 
                                 type="text" 
+                                ref={inputRefs.lastName}
                                 value={formData.lastName} 
                                 onChange={(e) => setFormData(prev => ({...prev, lastName: e.target.value}))}
                                 required
-                                className={styles.input}
+                                className={`${styles.input} ${fieldError("lastName")}`}
                             />
+                            {errors.lastName && (
+                                <p className={styles.errorText}>{errors.lastName}</p>
+                            )}
+
                             {/* BIO */}
                             <label className={styles.label}>Bio: </label>
                             <textarea 
-                                type="text" 
+                                type="text"
+                                ref={inputRefs.bio} 
                                 value={formData.bio} 
                                 onChange={(e) => setFormData(prev => ({...prev, bio: e.target.value}))}
-                                className={styles.input}
+                                className={`${styles.input} ${fieldError("bio")}`}
                             />
+                            {errors.bio && (
+                                <p className={styles.errorText}>{errors.bio}</p>
+                            )}
+
                             {/* SCHOOL */}
                             <label className={styles.label}>School: </label>
                             <input 
                                 type="text" 
+                                ref={inputRefs.school}
                                 value={formData.school} 
                                 onChange={(e) => setFormData(prev => ({...prev, school: e.target.value}))}
-                                className={styles.input}
+                                className={`${styles.input} ${fieldError("school")}`}
                             />
+                            {errors.school && (
+                                <p className={styles.errorText}>{errors.school}</p>
+                            )}
+
                             {/* MAJOR */}
                             <label className={styles.label}>Major: </label>
                             <input 
                                 type="text" 
+                                ref={inputRefs.major}
                                 value={formData.major} 
                                 onChange={(e) => setFormData(prev => ({...prev, major: e.target.value}))}
-                                className={styles.input}
+                                className={`${styles.input} ${fieldError("major")}`}
                             />
+                            {errors.major && (
+                                <p className={styles.errorText}>{errors.major}</p>
+                            )}
+
                             {/* LOCATION */}
                             <label className={styles.label}>Location: </label>
                             <input 
                                 type="text" 
+                                ref={inputRefs.location}
                                 value={formData.location} 
                                 onChange={(e) => setFormData(prev => ({...prev, location: e.target.value}))}
-                                className={styles.input}
+                                className={`${styles.input} ${fieldError("location")}`}
                             />
+                            {errors.location && (
+                                <p className={styles.errorText}>{errors.location}</p>
+                            )}
+
                             {/* GRADUATION DATE */}
                             <label className={styles.label}>Graduation Year: </label>
                             <input 
-                                type="text" 
+                                type="text"
+                                ref={inputRefs.graduationDate}
                                 value={formData.graduationDate} 
                                 onChange={(e) => setFormData(prev => ({...prev, graduationDate: e.target.value}))}
-                                className={styles.input}
+                                className={`${styles.input} ${fieldError("graduationDate")}`}
                             />
+                            {errors.graduationDate && (
+                                <p className={styles.errorText}>{errors.graduationDate}</p>
+                            )}
+
                             {/* COMPANY */}
                             <label className={styles.label}>Company: </label>
                             <input 
-                                type="text" 
+                                type="text"
+                                ref={inputRefs.company} 
                                 value={formData.company} 
                                 onChange={(e) => setFormData(prev => ({...prev, company: e.target.value}))}
-                                className={styles.input}
+                                className={`${styles.input} ${fieldError("company")}`}
                             />
+                            {errors.company && (
+                                <p className={styles.errorText}>{errors.company}</p>
+                            )}
+
                             {/* DESIRED ROLES */}
                             <label className={styles.label}>Desired Roles: </label>
                             <input
-                                type="text" 
+                                type="text"
+                                ref={inputRefs.desiredRoles}
                                 value={formData.desiredRoles} 
                                 onChange={(e) => setFormData(prev => ({...prev, desiredRoles: e.target.value}))}
-                                className={styles.input}
+                                className={`${styles.input} ${fieldError("desiredRoles")}`}
                             />
+                            {errors.desiredRoles && (
+                                <p className={styles.errorText}>{errors.desiredRoles}</p>
+                            )}
 
                             <label className={styles.label}>Interests (max 10):</label>
+                            {errors.interests && (
+                                <p className={styles.errorText}>{errors.interests}</p>
+                            )}
                             {/* ADD INTERESTS */}
                             {formData.interests.length < 10 && (
-                                <div className={styles.addLinkRow}>
+                                <div className={styles.addLinkRow} ref={inputRefs.interests}>
                                     <Image src={add} alt="Add Link" width={22} height={22} className={styles.addLinkIcon}
                                         onClick={() => {
                                             setFormData(prev => ({...prev, interests: [...prev.interests, ""]}));
@@ -330,10 +430,14 @@ function EditProfileModal(props){
                                 <hr className={styles.linkDivider} />
                             )}
 
+
                             <label className={styles.label}>Links (max 5):</label>
+                            {errors.links && (
+                                <p className={styles.errorText}>{errors.links}</p>
+                            )}
                             {/* ADD LINK */}
                             {Object.entries(formData.links).length < 5 && (
-                                <div className={styles.addLinkRow}>
+                                <div className={styles.addLinkRow} ref={inputRefs.links}>
                                     <Image src={add} alt="Add Link" width={22} height={22} className={styles.addLinkIcon}
                                         onClick={() => {
                                             setFormData(prev => ({...prev, links: [...prev.links, {label: "", url: ""}]}));
@@ -402,13 +506,6 @@ function EditProfileModal(props){
                         </div>
                     </form>
                 </div>
-
-                {/* ERRORS */}
-                <ul>
-                {errors.length > 0 && errors.map((error, i) => (
-                    <li key={i} className={styles.errorText}>{error}</li>
-                ))}
-                </ul>
 
             </div>
         </div>
