@@ -364,7 +364,7 @@ function EditProfileModal(props){
                                 <p className={styles.errorText}>{errors.company}</p>
                             )}
 
-                            {/* DESIRED ROLES */}
+                            {/* DESIRED ROLES
                             <label className={styles.label}>Desired Roles: </label>
                             <input
                                 type="text"
@@ -375,6 +375,62 @@ function EditProfileModal(props){
                             />
                             {errors.desiredRoles && (
                                 <p className={styles.errorText}>{errors.desiredRoles}</p>
+                            )}
+                            */}
+
+                            <label className={styles.label}>Desired Roles (max 10):</label>
+                            {errors.desiredRoles && (
+                                <p className={styles.errorText}>{errors.desiredRoles}</p>
+                            )}
+
+                            {/* ADD DESIRED ROLES */}
+                            {formData.desiredRoles.length < 10 && (
+                                <div className={styles.addLinkRow} ref={inputRefs.desiredRoles}>
+                                    <Image src={add} alt="Add Link" width={22} height={22} className={styles.addLinkIcon}
+                                        onClick={() => {
+                                            setFormData(prev => ({...prev, desiredRoles: [...prev.desiredRoles, ""]}));
+                                        }}
+                                    />
+                                    <span className={styles.addText}>Add Desired Role</span>
+                                </div>
+                            )}
+                            {/* NO DESIRED ROLES YET */}
+                            {formData.desiredRoles.length === 0 && (
+                                <p className="mb-4">No desired roles added yet.</p>
+                            )}
+
+                            {/* DESIRED ROLES LIST */}
+                            {formData.desiredRoles.length > 0 && formData.desiredRoles.map((role, i) => (
+                                <div key={i} className={styles.linkRow}>
+                                    {/* ROLE FIELD */}
+                                    <div className={styles.linkField}>
+                                        <label className={styles.smallLabel}>Role:</label>
+                                        <input
+                                            type="text" 
+                                            value={role} 
+                                            onChange={(e) => {
+                                                const newDesiredRoles = [...formData.desiredRoles];
+                                                newDesiredRoles[i] = e.target.value;
+                                                setFormData(prev => ({...prev, desiredRoles: newDesiredRoles}));
+                                            }}
+                                            required
+                                            className={styles.input}
+                                        />
+                                    </div>
+
+                                    {/* REMOVE BUTTON */}
+                                    <Image src={remove} alt="Remove Role" width={22} height={22} className={styles.removeLinkIcon}
+                                        onClick={() => {
+                                            const updatedDesiredRoles = formData.desiredRoles.filter((_, index) => index !== i);
+                                            setFormData(prev => ({...prev, desiredRoles: updatedDesiredRoles}));
+                                        }}
+                                    />
+                                </div>
+                            ))}
+                            
+                            {/* ADD DIVIDER BELOW ALL DESIRED ROLES ROWS */}
+                            {formData.desiredRoles.length > 0 && (
+                                <hr className={styles.linkDivider} />
                             )}
 
                             <label className={styles.label}>Interests (max 10):</label>
