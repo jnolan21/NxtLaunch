@@ -8,14 +8,26 @@ const LOGIN_APPLICANT = gql`
         PK
         userId
         email
+        username
         firstName
         lastName
-        username
         createdAt
         isVerified
         resumes
         documents
         profilePicture
+        school
+        major
+        location
+        graduationDate
+        bio
+        company
+        desiredRoles
+        interests
+        links {
+          label
+          url
+        }
       }
     }
   }
@@ -38,14 +50,28 @@ const REGISTER_APPLICANT = gql`
       password: $password
       confirmPassword: $confirmPassword
     ) {
-      PK
-      userId
-      email
-      firstName
-      lastName
-      username
-      createdAt
-      isVerified
+        userId
+        email
+        username
+        firstName
+        lastName
+        createdAt
+        isVerified
+        resumes
+        documents
+        profilePicture
+        school
+        major
+        location
+        graduationDate
+        bio
+        company
+        desiredRoles
+        interests
+        links {
+          label
+          url
+        }
     }
   }
 `;
@@ -63,13 +89,26 @@ const ME_QUERY = gql`
     me {
       userId
       email
+      username
       firstName
       lastName
-      username
       createdAt
       isVerified
       resumes
       documents
+      profilePicture
+      school
+      major
+      location
+      graduationDate
+      bio
+      company
+      desiredRoles
+      interests
+      links {
+        label
+        url
+      }
     }
   }
 `;
@@ -147,14 +186,26 @@ const GET_USER_PROFILE = gql`
     user(id: $id) {
       userId
       email
+      username
       firstName
       lastName
-      username
       createdAt
       isVerified
       resumes
       documents
       profilePicture
+      school
+      major
+      location
+      graduationDate
+      bio
+      company
+      desiredRoles
+      interests
+      links {
+        label
+        url
+      }
     }
   }
 `;

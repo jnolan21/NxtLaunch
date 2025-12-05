@@ -98,52 +98,8 @@ export const resolvers = {
           // Add user to cache
           await redis.setex(`userId:${userId}`, 86400, JSON.stringify(user));
         }
-
-
-        // 4) Get all applications from the cache, or from DynamoDB
-        // Promise all concurrency source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all
-        /*
-        let applications = await Promise.all(
-          (user.applications ?? []).map(async (appId) => {
-            try {
-              // A) Check for the application in Redis cache
-              const cachedApp = await redis.get(`appId:${appId}`);
-              if (cachedApp) return JSON.parse(cachedApp);
-
-              // B) Fetch the application from DynamoDB
-              const res = await dynamo.send(new GetCommand({
-                TableName: 'applications',
-                Key: {appId}
-              }));
-              const app = res.Item;
-              if (app) {
-                // C) Store the application in Redis cache
-                await redis.setex(`appId:${app.appId}`, 86400, JSON.stringify(app));
-                return app;
-              } else {
-                console.warn(`Application ${appId} not found in DynamoDB`);
-                return null;
-              }
-            } catch (e) {
-              console.error(`Error fetching application ${appId}: ${e.message}`);
-              return null;
-            }
-          })
-        );
-        // Filter out any nulls that resulted from failed DynamoDB calls
-        applications = applications.filter(app => app !== null);
-        */
-        return {
-          userId: user.userId,
-          email: user.email,
-          username: user.username,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          createdAt: user.createdAt,
-          isVerified: user.isVerified,
-          resumes: user.resumes,
-          documents: user.documents
-        };
+        delete user.password;
+        return user;
       } catch (e) {
         console.error("Error in 'me' resolver:", e);
         return null;
@@ -502,10 +458,21 @@ export const resolvers = {
         lastName,
         password: hashedPassword,
         createdAt: new Date().toISOString(),
+        updatedAt: null,
         isVerified: true,
         resumes: {},
         documents: {},
-        applications: []
+        applications: [],
+        school: null,
+        major: null,
+        location: null,
+        graduationDate: null,
+        bio: null,
+        company: null,
+        desiredRoles: [],
+        interests: [],
+        links: [],
+        profilePicture: null
       };
 
       try {

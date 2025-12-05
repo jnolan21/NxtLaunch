@@ -95,6 +95,8 @@ const EDIT_USER_PROFILE = gql`
       username
       firstName
       lastName
+      createdAt
+      isVerified
       school
       major
       location
@@ -103,7 +105,21 @@ const EDIT_USER_PROFILE = gql`
       company
       desiredRoles
       interests
-      links
+      profilePicture
+      resumes
+      documents
+      links {
+        label
+        url
+      }
+      applications {
+        appId
+        company
+        position
+        status
+        created_at
+        updated_at
+      }
     }
   }
 `;
