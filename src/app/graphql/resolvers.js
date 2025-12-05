@@ -1045,8 +1045,181 @@ export const resolvers = {
             extensions: { code: "INTERNAL_SERVER_ERROR" }
           });
         }
-     
+  },
 
+  /* Edit user information */
+  editUserProfile: async (_, args) => {
+    let userId, email, username, firstName, lastName, school, major, location, graduationDate, bio, company, desiredRoles, interests, links;
+    // 1) Validate input
+    let errors = [];
+    let updates = {}; // fields to update
+    try {
+      userId = validation.checkId(args.userId);
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if(args.email) {
+        email = validation.checkEmail(args.email);
+        updates['email'] = email;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.username) {
+        username = validation.checkUsername(args.username);
+        updates['username'] = username;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.firstName) {
+        firstName = validation.checkName(args.firstName);
+        updates['firstName'] = firstName;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.lastName) {
+        lastName = validation.checkName(args.lastName);
+        updates['lastName'] = lastName;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.school) {
+        school = validation.checkSchool(args.school);
+        updates['school'] = school;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.major) {
+        major = validation.checkMajor(args.major);
+        updates['major'] = major;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.location) {
+        location = validation.checkLocation(args.location);
+        updates['location'] = location;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.graduationDate) {
+        graduationDate = validation.checkGraduationDate(args.graduationDate);
+        updates['graduationDate'] = graduationDate;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.bio) {
+        bio = validation.checkBio(args.bio);
+        updates['bio'] = bio;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.company) {
+        company = validation.checkCompany(args.company);
+        updates['company'] = company;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.desiredRoles) {
+        desiredRoles = validation.checkDesiredRoles(args.desiredRoles);
+        updates['desiredRoles'] = desiredRoles;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.interests) {
+        interests = validation.checkInterests(args.interests);
+        updates['interests'] = interests;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+    try {
+      if (args.links) {
+        links = validation.checkLinks(args.links);
+        updates['links'] = links;
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+
+    if (errors.length > 0) {
+      throw new GraphQLError(`Invalid input:\n${errors.join("\n")}`, {
+        extensions: {code: "BAD_USER_INPUT"}
+      });
+    }
+
+    // 2) Ensure at least one field was given to update
+    if (Object.keys(updates).length === 0) {
+      throw new GraphQLError(`No valid fields were provided to update.`, {
+        extensions: {code: "BAD_USER_INPUT"}
+      });
+    }
+    updates["updatedAt"] = new Date().toISOString(); // Update the user's 'updated_At' field
+    
+    // 3) Update the user in DynamoDB
+    let expressionAttributeNames = {};
+    let expressionAttributeValues = {};
+    const partsOfTheUpdate = [];
+    // Loop through each updated key:value, and add the key:key to 'names' and key:val to 'values'
+    for (const key in updates) {
+      expressionAttributeNames[`#${key}`] = key;
+      expressionAttributeValues[`:${key}`] = updates[key];
+      partsOfTheUpdate.push(`#${key} = :${key}`);
+    }
+    // Now, join the parts of the update into one, comma-separated list to SET each key:value pair in Dynamo
+    const updateExpression = `SET ${partsOfTheUpdate.join(", ")}`
+
+    // DynamoDB call to update
+    let updatedUser;
+    try {
+      const res = await dynamo.send(
+        new UpdateCommand({
+          TableName: "Users",
+          Key: {userId},
+          UpdateExpression: updateExpression,
+          ExpressionAttributeNames: expressionAttributeNames,
+          ExpressionAttributeValues: expressionAttributeValues,
+          ReturnValues: "ALL_NEW"
+        })
+      );
+      updatedUser = res.Attributes;
+      delete updatedUser.password;
+    } catch (e) {
+    throw new GraphQLError(`Error updating user in resolver: ${e.message}`, {
+      extensions: {code: "INTERNAL_SERVER_ERROR"}
+    });
+    }
+
+    // 4) Update Redis cache
+    try {
+      await redis.setex(`userId:${userId}`, 86400, JSON.stringify(updatedUser));
+      return updatedUser;
+    } catch (e) {
+      throw new GraphQLError(`Redis error in edit user resolver: ${e.message}`, {
+        extensions: {code: "INTERNAL_SERVER_ERROR"}
+      });
+    }
   }
 },
   /* User relation to applications */

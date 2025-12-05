@@ -255,6 +255,7 @@ const exportedMethods = {
                 extensions: {code: 'BAD_USER_INPUT'}
             });
         }
+        return date;
     },
 
     // Verifies a 'fileName' for S3
@@ -356,7 +357,7 @@ const exportedMethods = {
     // Verifies that the 'key' is a valid field of an item in 'applications' table
     checkApplicationField(key) {
         // 1) Make sure it's a valid string
-        key = checkSring(key, 'application key');
+        key = this.checkString(key, 'application key');
 
         // 2) Make sure it's a valid field for an application
         if (!(key === 'company') && !(key === 'position') && !(key === 'updated_at') && !(key === 'status') && !(key === 'created_at')) {
@@ -373,7 +374,7 @@ const exportedMethods = {
         // Check the value based on the key
         if (key === 'company' || key === 'position') {
             // 'company' and 'position' must be a string <= 64 characters
-            value = checkString(value, `new ${key} value ${value}`);
+            value = this.checkString(value, `new ${key} value`);
             if (value.length > 64) {
                 throw new GraphQLError(`Value for the field '${key}' of application must be <= 64 characters.`, {
                     extensions: {code: "BAD_USER_INPUT"}
@@ -381,11 +382,11 @@ const exportedMethods = {
             }
         } else if (key === 'created_at' || key === 'updated_at') {
             // must be a valid date in the past, or today
-            value = checkString(value);
-            value = checkDate(value);
+            value = this.checkString(value, "Value");
+            value = this.checkDate(value);
         } else if (key === 'status') {
             // must be a 'Offer', 'Applied', or 'Rejected'
-            value = checkString(value);
+            value = this.checkString(value, "Value");
             if (!(value === 'Offer') && !(value === 'Applied') && !(value === 'Rejected')) {
                 throw new GraphQLError(`Application status can be: Applied, Offer, or Rejected`, {
                     extensions: {code: "BAD_USER_INPUT"}
@@ -393,9 +394,9 @@ const exportedMethods = {
             }
         } else {
             // Invalid key value pair
-            throw new GraphQLError(`Invalid key:value pair for an application -> ${key}:${value}`), {
+            throw new GraphQLError(`Invalid key:value pair for an application -> ${key}:${value}`, {
                 extensions: {code: "BAD_USER_INPUT"}
-            }
+            });
         }
 
         return value;
@@ -419,6 +420,163 @@ const exportedMethods = {
         }
         return title;
     },
+    checkSchool(school) {
+        school = this.checkString(school, "School");
+        if (school.length > 100) {
+            throw new GraphQLError("School cannot be greater than 100 characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return school;
+    },
+    checkMajor(major) {
+        major = this.checkString(major, 'Major');
+        if (major.length > 100) {
+            throw new GraphQLError("Major cannot be greater than 100 characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return major;
+    },
+    checkLocation(location) {
+        location = this.checkString(location, "Location");
+        const regex = /^[a-zA-Z0-9 ,.-]+$/;
+        if (!regex.test(location)) {
+            throw new GraphQLError("Location can only include letters, numbers, spaces, commas, periods, and hyphens.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        if (location.length > 100) {
+            throw new GraphQLError("Location cannot be greater than 100 characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return location;
+    },
+    checkGraduationDate(date) {
+        // Just store the year they graduated
+        if (date === undefined || date === null) {
+            throw new GraphQLError("Graduation date is required.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        date = date.trim();
+        const gradYear = Number(date);
+        const currentYear = new Date().getFullYear();
+        if (date.length != 4) {
+            throw new GraphQLError("Graduation date must be a 4-digit year.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        if (gradYear < 1950 || gradYear > currentYear + 10) {
+            throw new GraphQLError(`Graduation year must be between 1950 and ${currentYear + 10}.`, {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return date;
+    },
+    checkBio(bio) {
+        bio = this.checkString(bio, "Bio");
+        if (bio.length > 500) {
+            throw new GraphQLError("Bio cannot be greater than 500 characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        // Protect again HTML injection code
+        // https://stackoverflow.com/questions/20855482/preventing-html-and-script-injections-in-javascript
+        const htmlInjection = /<[^>]*>|<\/[^>]*>/;
+        if (htmlInjection.test(bio)) {
+            throw new GraphQLError("Bio cannot contain <script> tags or HTML.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return bio;
+    },
+    checkCompany(company) {
+        company = this.checkString(company, "Company");
+        if (company.length > 100) {
+            throw new GraphQLError("Company cannot be greater than 100 characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return company;
+    },
+    checkDesiredRoles(roles) {
+        if (!Array.isArray(roles)) {
+            throw new GraphQLError("Desired roles must be an array of strings.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        let finalRoles = [];
+        for (let role of roles) {
+            role = this.checkString(role, "Each desired role");
+            if (role.length > 100) {
+                throw new GraphQLError("Each desired role cannot be greater than 100 characters.", {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+            finalRoles.push(role);
+        }
+        return finalRoles;
+    },
+    checkInterests(interests) {
+        if (!Array.isArray(interests)) {
+            throw new GraphQLError("Interests must be an array of strings.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        let finalInterests = [];
+        for (let interest of interests) {
+            interest = this.checkString(interest, "Each interest");
+            if (interest.length > 100) {
+                throw new GraphQLError("Each interest cannot be greater than 100 characters.", {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+            finalInterests.push(interest);
+        }
+        return finalInterests;
+    },
+    checkLinks(links) {
+        if (!Array.isArray(links)) {
+            throw new GraphQLError("Links must be an array of strings.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        let finalLinks = [];
+        // Regex source: https://stackoverflow.com/questions/8667070/javascript-regular-expression-to-validate-url
+        const regex = /^(https?:\/\/)([\w-]+\.)+[\w-]{2,}(\/[\w\-._~:/?#[\]@!$&'()*+,;=]*)?$/i;
+        for (let link of links) {
+            if (typeof link !== 'object' || link === null) {
+                throw new GraphQLError("Each link must be an object with {label: url}.", {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+            // link = {label: url}
+            let {label, url} = link;
+            // Check label
+            label = this.checkString(label, "Link label");
+            if (label.length > 100) {
+                throw new GraphQLError("Label cannot be greater than 100 characters.", {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+            // Check URL
+            url = this.checkString(url, "Link URL");
+            if (!regex.test(url)) {
+                throw new GraphQLError(`Invalid URL link format for URL: ${url}`, {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+            if (url.length > 300) {
+                throw new GraphQLError("Each URL cannot be greater than 300 characters.", {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+            finalLinks.push({label, url});
+        }
+        return finalLinks;
+    }
 };
 
 export default exportedMethods;
