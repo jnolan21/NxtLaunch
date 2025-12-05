@@ -28,6 +28,7 @@ const LOGIN_APPLICANT = gql`
           label
           url
         }
+        phone
       }
     }
   }
@@ -72,6 +73,7 @@ const REGISTER_APPLICANT = gql`
           label
           url
         }
+        phone
     }
   }
 `;
@@ -206,6 +208,7 @@ const GET_USER_PROFILE = gql`
         label
         url
       }
+      phone
     }
   }
 `;

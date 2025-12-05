@@ -49,6 +49,7 @@ export const typeDefs = `#graphql
         desiredRoles: [String]
         interests: [String]
         links: [Link]
+        phone: String
     }
 
     type Company {
@@ -295,6 +296,7 @@ export const typeDefs = `#graphql
             desiredRoles: [String]
             interests: [String]
             links: [LinkInput]
+            phone: String
         ): User!
 
     }

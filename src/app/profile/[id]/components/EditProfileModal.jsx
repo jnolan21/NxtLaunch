@@ -36,6 +36,7 @@ function EditProfileModal(props){
         email: props.user?.email || "",
         firstName: props.user?.firstName || "",
         lastName: props.user?.lastName || "",
+        phone: props.user?.phone || "",
         bio: props.user?.bio || "",
         school: props.user?.school || "",
         major: props.user?.major || "",
@@ -51,6 +52,7 @@ function EditProfileModal(props){
         email: useRef(null),
         firstName: useRef(null),
         lastName: useRef(null),
+        phone: useRef(null),
         bio: useRef(null),
         school: useRef(null),
         major: useRef(null),
@@ -74,7 +76,7 @@ function EditProfileModal(props){
         
         // 1) Validate all fields
         let validationErrors = {};
-        let username, email, firstName, lastName, bio, school, major, location, graduationDate, company, desiredRoles, interests, links;
+        let username, email, firstName, lastName, phone, bio, school, major, location, graduationDate, company, desiredRoles, interests, links;
         try {
             username = helpers.checkUsername(formData.username);
         } catch (e) {
@@ -94,6 +96,11 @@ function EditProfileModal(props){
             lastName = helpers.checkName(formData.lastName);
         } catch (e) {
             validationErrors['lastName'] = e.message;
+        }
+        try {
+            phone = helpers.checkPhone(formData.phone);
+        } catch (e) {
+            validationErrors['phone'] = e.message;
         }
         try {
             if (formData.bio) bio = helpers.checkBio(formData.bio);
@@ -178,7 +185,8 @@ function EditProfileModal(props){
                     company,
                     desiredRoles,
                     interests,
-                    links
+                    links,
+                    phone
                 },
                 update(cache, {data: {editUserProfile}}) {
                     cache.writeQuery({
@@ -285,6 +293,20 @@ function EditProfileModal(props){
                             {errors.lastName && (
                                 <p className={styles.errorText}>{errors.lastName}</p>
                             )}
+                
+                            {/* PHONE */}
+                            <label className={styles.label}>Phone: </label>
+                            <input 
+                                type="text" 
+                                ref={inputRefs.phone}
+                                value={formData.phone} 
+                                onChange={(e) => setFormData(prev => ({...prev, phone: e.target.value}))}
+                                required
+                                className={`${styles.input} ${fieldError("phone")}`}
+                            />
+                            {errors.phone && (
+                                <p className={styles.errorText}>{errors.phone}</p>
+                            )}
 
                             {/* BIO */}
                             <label className={styles.label}>Bio: </label>
@@ -364,28 +386,15 @@ function EditProfileModal(props){
                                 <p className={styles.errorText}>{errors.company}</p>
                             )}
 
-                            {/* DESIRED ROLES
-                            <label className={styles.label}>Desired Roles: </label>
-                            <input
-                                type="text"
-                                ref={inputRefs.desiredRoles}
-                                value={formData.desiredRoles} 
-                                onChange={(e) => setFormData(prev => ({...prev, desiredRoles: e.target.value}))}
-                                className={`${styles.input} ${fieldError("desiredRoles")}`}
-                            />
-                            {errors.desiredRoles && (
-                                <p className={styles.errorText}>{errors.desiredRoles}</p>
-                            )}
-                            */}
-
-                            <label className={styles.label}>Desired Roles (max 10):</label>
+                            <label className={styles.label} ref={inputRefs.desiredRoles}>
+                                Desired Roles (max 10):</label>
                             {errors.desiredRoles && (
                                 <p className={styles.errorText}>{errors.desiredRoles}</p>
                             )}
 
                             {/* ADD DESIRED ROLES */}
                             {formData.desiredRoles.length < 10 && (
-                                <div className={styles.addLinkRow} ref={inputRefs.desiredRoles}>
+                                <div className={styles.addLinkRow}>
                                     <Image src={add} alt="Add Link" width={22} height={22} className={styles.addLinkIcon}
                                         onClick={() => {
                                             setFormData(prev => ({...prev, desiredRoles: [...prev.desiredRoles, ""]}));
@@ -433,13 +442,14 @@ function EditProfileModal(props){
                                 <hr className={styles.linkDivider} />
                             )}
 
-                            <label className={styles.label}>Interests (max 10):</label>
+                            <label className={styles.label} ref={inputRefs.interests}>
+                                Interests (max 10):</label>
                             {errors.interests && (
                                 <p className={styles.errorText}>{errors.interests}</p>
                             )}
                             {/* ADD INTERESTS */}
                             {formData.interests.length < 10 && (
-                                <div className={styles.addLinkRow} ref={inputRefs.interests}>
+                                <div className={styles.addLinkRow}>
                                     <Image src={add} alt="Add Link" width={22} height={22} className={styles.addLinkIcon}
                                         onClick={() => {
                                             setFormData(prev => ({...prev, interests: [...prev.interests, ""]}));
@@ -487,13 +497,14 @@ function EditProfileModal(props){
                             )}
 
 
-                            <label className={styles.label}>Links (max 5):</label>
+                            <label className={styles.label} ref={inputRefs.links}>
+                                Links (max 5):</label>
                             {errors.links && (
                                 <p className={styles.errorText}>{errors.links}</p>
                             )}
                             {/* ADD LINK */}
                             {Object.entries(formData.links).length < 5 && (
-                                <div className={styles.addLinkRow} ref={inputRefs.links}>
+                                <div className={styles.addLinkRow}>
                                     <Image src={add} alt="Add Link" width={22} height={22} className={styles.addLinkIcon}
                                         onClick={() => {
                                             setFormData(prev => ({...prev, links: [...prev.links, {label: "", url: ""}]}));

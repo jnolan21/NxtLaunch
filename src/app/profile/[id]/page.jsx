@@ -95,9 +95,10 @@ function ProfilePage() {
 
     // Determine if the user's profile is complete
     useEffect(() => {
-        if (user && (!user.email || !user.phone || !user.firstName || !user.lastName || !user.school || !user.major || !user.location || !user.graduationDate || !user.bio || !user.company || !user.desiredRoles || !user.interest || !user.links)) {
-            setProfileComplete(false);
-        }
+        if (!user) return;
+        setProfileComplete(
+            user.email && user.phone && user.firstName && user.lastName && user.school && user.major && user.location && user.graduationDate && user.bio && user.company && Array.isArray(user.desiredRoles) && user.desiredRoles.length > 0 && Array.isArray(user.interests) && user.interests.length > 0 && Array.isArray(user.links) && user.links.length > 0 
+        );
     }, [user]);
     /* USER FIELDS added
         - school
@@ -318,9 +319,16 @@ function ProfilePage() {
                     <div className="relative group w-[150px] h-[150px]"
                         onClick={() => setShowProfilePicModal(true)}
                     >
-                        <Image src={profilePicUrl || defaultProfilePic} alt="Profile Picture" width={150} height={150}
-                            className="rounded-full object-cover border-4 border-gray-200 shadow-md"
-                        />
+                        {loadingProfilePic && (
+                            <Image src="/loading.gif" alt="Profile Picture" width={150} height={150}
+                                className="rounded-full object-cover border-4 border-gray-200 shadow-md"
+                            />
+                        )}
+                        {!loadingProfilePic && (
+                            <Image src={profilePicUrl || defaultProfilePic} alt="Profile Picture" width={150} height={150}
+                                className="rounded-full object-cover border-4 border-gray-200 shadow-md"
+                            />
+                        )}
 
                         {/* Hidden Upload Input that gets triggered when the "Update Picture" button is clicked */}
                         <input id="profilePicInput" type="file" accept="image/*" className="hidden"
@@ -348,7 +356,7 @@ function ProfilePage() {
                     {/*********************************** USER MAIN INFO ***********************************/}
                     <div className="relative flex-1">
                         {/* EDIT BUTTON (top right) */}
-                        <button className="absolute top-0 right-0 p-2 rounded-full hover:bg-gray-200 transition">
+                        <button className="absolute top-0 right-0 p-2 rounded-full hover:bg-gray-200 transition" onClick={() => setShowEditModal(true)}>
                             <Image src={edit} alt="Edit Profile" width={30} height={30}/>
                         </button>
 
@@ -385,11 +393,6 @@ function ProfilePage() {
                             {user.desiredRoles && user.desiredRoles.length > 0 && (
                                 <p><span className="font-medium">Desired Roles:</span> {user.desiredRoles.join(", ")}</p>
                             )}
-
-                            {/* EDIT BUTTON (top right) */}
-                            <button className="absolute top-0 right-0 p-2 rounded-full hover:bg-gray-200 transition">
-                                <Image src={edit} alt="Edit Profile" width={30} height={30}/>
-                            </button>
                         </div>
                     </div>
                 )}
