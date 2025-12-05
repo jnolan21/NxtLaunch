@@ -47,6 +47,7 @@ function ProfilePage() {
     // Extract the user's data from the GraphQL query
     const user = data?.user;
     console.log("Loaded user:", user);
+    console.log('user page id: ', id)
 
     // Fetch the user's applications from DynamoDB
     const {data: applicationData, loading: applicationsLoading} = useQuery(queries.GET_USER_APPLICATIONS, {
@@ -109,6 +110,7 @@ function ProfilePage() {
 
     // Check if the current user owns this profile
     const isOwner = auth.user?.userId === id;
+    console.log('isOwner:', isOwner)
 
     // Upload documents (resumes / documents)
     async function handleFileUpload() {
@@ -265,48 +267,49 @@ function ProfilePage() {
     }
 
 
-    return (
-        <div className="profile-page max-w-4xl mx-auto p-6">
+    /* OWNERS PROFILE VIEW */
+    if (isOwner) {
+        return (
+            <div className="profile-page max-w-4xl mx-auto p-6">
 
-            {/* USER HEADER (includes: name, username, email, joined date) */}
-            <div className="bg-white shadow-md rounded-lg p-6 mb-8 flex items-center gap-6">
+                {/* USER HEADER (includes: name, username, email, joined date) */}
+                <div className="bg-white shadow-md rounded-lg p-6 mb-8 flex items-center gap-6">
 
-                {/* PROFILE PICTURE */}
-                <div className="relative group w-[150px] h-[150px]"
-                    onClick={() => setShowProfilePicModal(true)}
-                >
-                    <Image src={profilePicUrl || defaultProfilePic} alt="Profile Picture" width={150} height={150}
-                        className="rounded-full object-cover border-4 border-gray-200 shadow-md"
-                    />
+                    {/* PROFILE PICTURE */}
+                    <div className="relative group w-[150px] h-[150px]"
+                        onClick={() => setShowProfilePicModal(true)}
+                    >
+                        <Image src={profilePicUrl || defaultProfilePic} alt="Profile Picture" width={150} height={150}
+                            className="rounded-full object-cover border-4 border-gray-200 shadow-md"
+                        />
 
-                    {/* Hidden Upload Input that gets triggered when the "Update Picture" button is clicked */}
-                    <input id="profilePicInput" type="file" accept="image/*" className="hidden"
-                        onChange={async (e) => {
-                            // Get the file the user inputted
-                            const selectedFile = e.target.files[0];
-                            if (!selectedFile) return;
-                            // Convert to preview URL
-                            const url = URL.createObjectURL(selectedFile);
-                            // Close the image modal
-                            setShowProfilePicModal(false);
-                            // Open the crop modal
-                            setCropImage(url);
-                        }}
-                    />
+                        {/* Hidden Upload Input that gets triggered when the "Update Picture" button is clicked */}
+                        <input id="profilePicInput" type="file" accept="image/*" className="hidden"
+                            onChange={async (e) => {
+                                // Get the file the user inputted
+                                const selectedFile = e.target.files[0];
+                                if (!selectedFile) return;
+                                // Convert to preview URL
+                                const url = URL.createObjectURL(selectedFile);
+                                // Close the image modal
+                                setShowProfilePicModal(false);
+                                // Open the crop modal
+                                setCropImage(url);
+                            }}
+                        />
+                    </div>
+                    
+                    {/* USER INFO */}
+                    <div>
+                        <h1 className="text-3xl font-bold mb-2">Welcome, {user.firstName} {user.lastName}!</h1>
+                        <p className="text-gray-600">Username: @{user.username}</p>
+                        <p className="text-gray-600">Email: {user.email}</p>
+                        <p className="text-gray-600">Joined: {new Date(user.createdAt).toLocaleDateString()}</p>
+                    </div>
                 </div>
-                
-                {/* USER INFO */}
-                <div>
-                    <h1 className="text-3xl font-bold mb-2">Welcome, {user.firstName} {user.lastName}!</h1>
-                    <p className="text-gray-600">Username: @{user.username}</p>
-                    <p className="text-gray-600">Email: {user.email}</p>
-                    <p className="text-gray-600">Joined: {new Date(user.createdAt).toLocaleDateString()}</p>
-                </div>
-            </div>
 
 
-            {/* FILE UPLOAD SECTION FOR PROFILE OWNER ONLY */}
-            {isOwner && (
+                {/* FILE UPLOAD SECTION */}
                 <div className="mb-8 bg-white shadow-md rounded-lg p-6">
                     <h2 className="text-xl font-semibold mb-4">Upload Resume / Document</h2>
                     <div>
@@ -333,92 +336,168 @@ function ProfilePage() {
                         </button>
                     </div>
                 </div>
-            )}
 
-            {/* Display the user's resume(s) */}
-            <div className="bg-white shadow-md rounded-lg p-6 mb-8">
-                <h2 className="text-xl font-semibold mb-4">Resumes</h2>
-                <ul className="space-y-3">
-                    {/* No resumes uploaded */}
-                    {Object.entries(user.resumes || {}).length === 0 && (
-                        <p className="text-gray-500">No resumes uploaded.</p>
-                    )}
-                    {/* Display resumes */}
-                    {Object.entries(user.resumes || {}).map(([name, resume]) => (
-                        <li
-                        key={name}
-                        className="flex justify-between items-center border p-3 rounded-md shadow-sm">
-                            <div className="flex justify-between items-center">
-                                <span className="font-medium" style={{ padding: '0.5em' }}>{name}</span>
-                                <div className="flex gap-4">
-                                    {/* View resume button */}
-                                    <button onClick={() => viewFile(resume)} className="text-blue-600 underline mr-4">View</button>
-                                    {/* Delete resume button */}
-                                    <button onClick={() => deleteFile(name, resume, "resume")} className="text-red-600 underline">Delete</button>
+                {/* Display the user's resume(s) */}
+                <div className="bg-white shadow-md rounded-lg p-6 mb-8">
+                    <h2 className="text-xl font-semibold mb-4">Resumes</h2>
+                    <ul className="space-y-3">
+                        {/* No resumes uploaded */}
+                        {Object.entries(user.resumes || {}).length === 0 && (
+                            <p className="text-gray-500">No resumes uploaded.</p>
+                        )}
+                        {/* Display resumes */}
+                        {Object.entries(user.resumes || {}).map(([name, resume]) => (
+                            <li
+                            key={name}
+                            className="flex justify-between items-center border p-3 rounded-md shadow-sm">
+                                <div className="flex justify-between items-center">
+                                    <span className="font-medium" style={{ padding: '0.5em' }}>{name}</span>
+                                    <div className="flex gap-4">
+                                        {/* View resume button */}
+                                        <button onClick={() => viewFile(resume)} className="text-blue-600 underline mr-4">View</button>
+                                        {/* Delete resume button */}
+                                        <button onClick={() => deleteFile(name, resume, "resume")} className="text-red-600 underline">Delete</button>
+                                    </div>
                                 </div>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-            </div>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
 
-            {/* Display the user's document(s) */}
-            <div className="bg-white shadow-md rounded-lg p-6 mb-8">
-                {/* Display the user's other documents */}
-                <h2 className="text-xl font-semibold mb-4">Documents</h2>
-                <ul className="space-y-3">
-                    {Object.entries(user.documents || {}).length === 0 && (
-                        <p className="text-gray-500">No documents uploaded.</p>
-                    )}
-                    {/* Display documents */}
-                    {Object.entries(user.documents || {}).map(([name, doc]) => (
-                        <li
-                        key={name}
-                        className="flex justify-between items-center border p-3 rounded-md shadow-sm">
-                            <div className="flex justify-between items-center">
-                                <span className="font-medium" style={{ padding: '0.5em' }}>{name}</span>
-                                <div className="flex gap-4">
-                                    {/* View resume button */}
-                                    <button onClick={() => viewFile(doc)} className="text-blue-600 underline mr-4">View</button>
-                                    {/* Delete resume button */}
-                                    <button onClick={() => deleteFile(name, doc, "document")} className="text-red-600 underline">Delete</button>
+                {/* Display the user's document(s) */}
+                <div className="bg-white shadow-md rounded-lg p-6 mb-8">
+                    {/* Display the user's other documents */}
+                    <h2 className="text-xl font-semibold mb-4">Documents</h2>
+                    <ul className="space-y-3">
+                        {Object.entries(user.documents || {}).length === 0 && (
+                            <p className="text-gray-500">No documents uploaded.</p>
+                        )}
+                        {/* Display documents */}
+                        {Object.entries(user.documents || {}).map(([name, doc]) => (
+                            <li
+                            key={name}
+                            className="flex justify-between items-center border p-3 rounded-md shadow-sm">
+                                <div className="flex justify-between items-center">
+                                    <span className="font-medium" style={{ padding: '0.5em' }}>{name}</span>
+                                    <div className="flex gap-4">
+                                        {/* View resume button */}
+                                        <button onClick={() => viewFile(doc)} className="text-blue-600 underline mr-4">View</button>
+                                        {/* Delete resume button */}
+                                        <button onClick={() => deleteFile(name, doc, "document")} className="text-red-600 underline">Delete</button>
+                                    </div>
                                 </div>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+
+                {/* Display the user's applications */}
+                <ApplicationsTable user={user} applications={applicationData?.getUserApplications || []} />
+                
+                {/* Display profile pic modal */}
+                {showProfilePicModal && (
+                    <ProfilePicModal
+                        deleteFile={deleteFile}
+                        profilePicUrl={profilePicUrl}
+                        setShowModal={setShowProfilePicModal}
+                        user={user}
+                        onUpdateClicked={openProfilePictureSelection}
+                    />
+                )}
+
+                {/* Crop modal */}
+                {cropImage && (
+                    <ProfileCropModal
+                        image={cropImage}
+                        onCancel={() => setCropImage(null)}
+                        onSave={async (croppedFile) => {
+                            if (!croppedFile) return;
+                            setCropImage(null);
+                            await uploadProfilePicture(croppedFile);
+                        }}
+                    />
+                )}
+
             </div>
+        );
+    } else {
+        /* NOT THIS USER'S PAGE */
+        return (
+            <div className="profile-page max-w-4xl mx-auto p-6">
 
+                {/* USER HEADER (includes: name, username, email, joined date) */}
+                <div className="bg-white shadow-md rounded-lg p-6 mb-8 flex items-center gap-6">
 
-            {/* Display the user's applications */}
-            <ApplicationsTable user={user} applications={applicationData?.getUserApplications || []} />
-            
-            {/* Display profile pic modal */}
-            {showProfilePicModal && (
-                <ProfilePicModal
-                    deleteFile={deleteFile}
-                    profilePicUrl={profilePicUrl}
-                    setShowModal={setShowProfilePicModal}
-                    user={user}
-                    onUpdateClicked={openProfilePictureSelection}
-                />
-            )}
+                    {/* PROFILE PICTURE */}
+                    <div className="relative group w-[150px] h-[150px]">
+                        <Image src={profilePicUrl || defaultProfilePic} alt="Profile Picture" width={150} height={150}
+                            className="rounded-full object-cover border-4 border-gray-200 shadow-md"
+                        />
+                    </div>
+                    
+                    {/* USER INFO */}
+                    <div>
+                        <h1 className="text-3xl font-bold mb-2">Welcome, {user.firstName} {user.lastName}!</h1>
+                        <p className="text-gray-600">Username: @{user.username}</p>
+                        <p className="text-gray-600">Email: {user.email}</p>
+                        <p className="text-gray-600">Joined: {new Date(user.createdAt).toLocaleDateString()}</p>
+                    </div>
+                </div>
 
-            {/* Crop modal */}
-            {cropImage && (
-                <ProfileCropModal
-                    image={cropImage}
-                    onCancel={() => setCropImage(null)}
-                    onSave={async (croppedFile) => {
-                        if (!croppedFile) return;
-                        setCropImage(null);
-                        await uploadProfilePicture(croppedFile);
-                    }}
-                />
-            )}
+                {/* Display the user's resume(s) */}
+                <div className="bg-white shadow-md rounded-lg p-6 mb-8">
+                    <h2 className="text-xl font-semibold mb-4">Resumes</h2>
+                    <ul className="space-y-3">
+                        {/* No resumes uploaded */}
+                        {Object.entries(user.resumes || {}).length === 0 && (
+                            <p className="text-gray-500">No resumes uploaded.</p>
+                        )}
+                        {/* Display resumes */}
+                        {Object.entries(user.resumes || {}).map(([name, resume]) => (
+                            <li
+                            key={name}
+                            className="flex justify-between items-center border p-3 rounded-md shadow-sm">
+                                <div className="flex justify-between items-center">
+                                    <span className="font-medium" style={{ padding: '0.5em' }}>{name}</span>
+                                    <div className="flex gap-4">
+                                        {/* View resume button */}
+                                        <button onClick={() => viewFile(resume)} className="text-blue-600 underline mr-4">View</button>
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
 
-        </div>
-    );
+                {/* Display the user's document(s) */}
+                <div className="bg-white shadow-md rounded-lg p-6 mb-8">
+                    {/* Display the user's other documents */}
+                    <h2 className="text-xl font-semibold mb-4">Documents</h2>
+                    <ul className="space-y-3">
+                        {Object.entries(user.documents || {}).length === 0 && (
+                            <p className="text-gray-500">No documents uploaded.</p>
+                        )}
+                        {/* Display documents */}
+                        {Object.entries(user.documents || {}).map(([name, doc]) => (
+                            <li
+                            key={name}
+                            className="flex justify-between items-center border p-3 rounded-md shadow-sm">
+                                <div className="flex justify-between items-center">
+                                    <span className="font-medium" style={{ padding: '0.5em' }}>{name}</span>
+                                    <div className="flex gap-4">
+                                        {/* View resume button */}
+                                        <button onClick={() => viewFile(doc)} className="text-blue-600 underline mr-4">View</button>
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+            </div>
+        );
+    }
 }
 
 export default ProfilePage;

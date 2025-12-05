@@ -62,8 +62,11 @@ function DiscussionHub() {
             <p className={styles.discussionContent}>{discussion.content.slice(0, 50)}{discussion.content.length > 50 ? '...' : ''}</p>
 
             <p className={styles.subtitle}>
-              By User: {discussion.author.firstName}{" "}
-              {discussion.author.lastName} | Posted on:
+              By User:{" "}
+              <Link href={`/profile/${discussion.author.userId}`} className={styles.viewLink}>
+              {discussion.author.firstName}{" "}{discussion.author.lastName}
+              </Link>
+              {" "}| Posted on:{" "}
               {new Date(discussion.createdAt).toLocaleDateString()}
             </p>
 

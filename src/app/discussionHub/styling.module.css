@@ -223,6 +223,12 @@
   color: #222;
 }
 
+.authorName {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #111;
+}
+
 .threadMeta .dot {
   font-size: 6px;
   margin-top: 4px;

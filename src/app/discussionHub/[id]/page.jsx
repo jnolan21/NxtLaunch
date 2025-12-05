@@ -7,6 +7,7 @@ import queries from "@/app/graphql/queries";
 import mutation from "@/app/graphql/mutations";
 import styles from "../styling.module.css";
 import { useAuth } from "@/context/AuthContext";
+import Link from "next/link";
 
 function DiscussionById() {
   const { id } = useParams();
@@ -26,10 +27,10 @@ console.log(data);
   return (
     <div className={styles.threadContainer}>
       <div className={styles.threadMeta}>
-        <span className={styles.author}>
+        <Link href={`/profile/${data.getDiscussionById.author.userId}`} className={`${styles.authorName} hover:underline text-blue-600`}>
           {data.getDiscussionById.author.firstName}{" "}
           {data.getDiscussionById.author.lastName}
-        </span>
+        </Link>
         <span className={styles.dot}>•</span>
         <span className={styles.time}>
           Updated {new Date(data.getDiscussionById.updatedAt).toLocaleString()}
@@ -53,9 +54,9 @@ console.log(data);
             repliesData.getRepliesByDiscussionId.map((reply) => (
                 <div key={reply.replyId} className={styles.threadItem}>
                     <div className={styles.threadMeta}>
-                        <span className={styles.author}>
+                        <Link href={`/profile/${reply.author.userId}`} className="hover:underline text-blue-600">
                             {reply.author.firstName} {reply.author.lastName}
-                        </span>
+                        </Link>
                         <span className={styles.dot}>•</span>
                         <span className={styles.time}>
                             {new Date(reply.updatedAt).toLocaleString()}
