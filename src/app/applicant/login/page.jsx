@@ -15,11 +15,11 @@ function LoginPage() {
     const [password, setPassword] = useState("");
     const [message, setMessage] = useState("");
     // Apollo client login mutation
-    const [login , {loading}] = useMutation(mutations.LOGIN, {
+    const [login , {loading}] = useMutation(mutations.LOGIN_APPLICANT, {
         // Runs when mutation returns successfully
         onCompleted: (data) => {
             // GraphQL login mutation will return `{user, token}`
-            const {user, token} = data.login;
+            const {user, token} = data.loginApplicant;
             if (!user) {
                 setMessage("Invalid login credentials.");
                 return;
@@ -66,7 +66,7 @@ function LoginPage() {
   return (
     <div className="login-page">
         <form onSubmit={handleSubmit} className="login-form">
-            <h1 className="login-title">Login</h1>
+            <h1 className="login-title">Applicant Login</h1>
             <label>Email:</label>
             <input 
                 type="email" 
@@ -87,7 +87,7 @@ function LoginPage() {
             </button>
 
             {message && <p className="login-message">{message}</p>}
-            <p className="signup-link">Dont have an account? <Link href="/signup">Sign up</Link></p>
+            <p className="signup-link">Dont have an account? <Link href="/applicant/signup">Sign up</Link></p>
         </form>
     </div>
   );

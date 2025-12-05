@@ -149,6 +149,77 @@ export const resolvers = {
         return null;
       }
     },
+    company: async (_, { id }) => {
+      const companyId = validation.checkId(id);
+
+      const res = await dynamo.send(
+        new GetCommand({
+          TableName: "Companies",
+          Key: { companyId }
+        })
+      );
+
+      if (!res.Item) {
+        throw new GraphQLError("Company not found", {
+          extensions: { code: "NOT_FOUND" }
+        });
+      }
+
+      return res.Item;
+    },
+    meCompany: async (_, __, { req }) => {
+      try {
+        if (!req || !req.headers) return null;
+
+        // Get cookie
+        const cookie = req.headers.get("cookie") || "";
+        const token = cookie.split("auth_token=")[1]?.split(";")[0];
+        if (!token) return null;
+
+        // Decode token
+        let decodedJWT;
+        try {
+          decodedJWT = jwt.verify(token, process.env.JWT_SECRET);
+        } catch {
+          return null;
+        }
+
+        // Check if token belongs to a COMPANY
+        if (decodedJWT.role !== "COMPANY") return null;
+
+        const companyId = decodedJWT.companyId;
+
+        // Try Redis
+        let cached = await redis.get(`companyId:${companyId}`);
+        if (cached) return JSON.parse(cached);
+
+        // Otherwise fetch from DynamoDB
+        const res = await dynamo.send(
+          new GetCommand({
+            TableName: "Companies",
+            Key: { companyId }
+          })
+        );
+
+        if (!res.Item) return null;
+
+        const company = res.Item;
+
+        await redis.set(
+          `companyId:${companyId}`,
+          JSON.stringify(company),
+          "EX",
+          86400
+        );
+
+        return company;
+      } catch (err) {
+        console.error("Error in meCompany:", err);
+        return null;
+      }
+    },
+
+
     // Get all 'applications' from supabase for a given user
    /*getUserApplications: async (_, args) => {
       // 1) Validate input
@@ -238,32 +309,32 @@ export const resolvers = {
       return returnApplications;
     }*/
 
-  getUserApplications: async (_,args) => {
-    console.log("here")
-    const userId = validation.checkId(args.userId)
-    try{
-      const res = await dynamo.send(
-        new QueryCommand({
-          TableName: "applications",
-          IndexName: 'userId-index',
-          KeyConditionExpression: "userId = :u",
-          ExpressionAttributeValues: {
-            ":u":userId
-          }
-        })
-      )
-      console.log(res)
+    getUserApplications: async (_,args) => {
+      console.log("here")
+      const userId = validation.checkId(args.userId)
+      try{
+        const res = await dynamo.send(
+          new QueryCommand({
+            TableName: "applications",
+            IndexName: 'userId-index',
+            KeyConditionExpression: "userId = :u",
+            ExpressionAttributeValues: {
+              ":u":userId
+            }
+          })
+        )
+        console.log(res)
 
-      const applications = res.Items || []
-      //redis
-      return applications
-    }catch (e) {
-      console.log("Error in getUserApplications: ", e)
-      throw new GraphQLError(`Error fetching applications: ${e.message}`, {
-        extensions: { code: "INTERNAL_SERVER_ERROR" }
-      });
-    }
-  },
+        const applications = res.Items || []
+        //redis
+        return applications
+      }catch (e) {
+        console.log("Error in getUserApplications: ", e)
+        throw new GraphQLError(`Error fetching applications: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+        });
+      }
+    },
 
     // get all application listings 
     getApplicationListings: async () => {
@@ -310,7 +381,6 @@ export const resolvers = {
       });
       }
     },
-
 
     /* Discussion queries */
     getAllDiscussions: async () => {
@@ -373,7 +443,6 @@ export const resolvers = {
         });
       }
     },
-
   },
 
 
@@ -381,7 +450,7 @@ export const resolvers = {
   //MUTATIONS
   Mutation: {
     // Register a user
-    register: async (_, args) => {
+    registerApplicant: async (_, args) => {
       // Valid input
       let email = validation.checkEmail(args.email);
       let username = validation.checkUsername(args.username);
@@ -402,7 +471,7 @@ export const resolvers = {
           new QueryCommand({
               TableName: 'Users',
               IndexName: "email-index",
-              KeyConditionExpression: "email = :email",
+              KeyConditionExpression: "email = :email ",
               ExpressionAttributeValues: {
                   ":email": email
               },
@@ -425,6 +494,7 @@ export const resolvers = {
       const userId = uuid();
       const hashedPassword = await bcrypt.hash(password, 10);
       const newUser = {
+        PK: "APPLICANT",
         userId,
         email,
         username,
@@ -454,7 +524,7 @@ export const resolvers = {
       }
     },
     // Attempt to log the user in
-    login: async (_, {email, password}) => {
+    loginApplicant: async (_, {email, password}) => {
       // Valid input
       email = validation.checkEmail(email);
       password = validation.checkPassword(password);
@@ -508,6 +578,7 @@ export const resolvers = {
           isVerified: user.isVerified,
           resumes: user.resumes,
           documents: user.documents,
+          role: "APPLICANT",
         },
         process.env.JWT_SECRET,
         {expiresIn: "7d"}
@@ -542,6 +613,157 @@ export const resolvers = {
 
       // Return the user and JWT
       return {user: {...user}, token};
+    },
+    registerCompany: async (_, args) => {
+      let { companyName, industry, website, email, location, password, confirmPassword } = args;
+
+      // Validate inputs
+      email = validation.checkEmail(email);
+      companyName = validation.checkString(companyName, "companyName");
+      industry = validation.checkString(industry, "industry");
+      website = validation.checkString(website, "website");
+      location = validation.checkString(location, "location");
+      password = validation.checkPassword(password);
+      confirmPassword = validation.checkPassword(confirmPassword);
+
+      if (password !== confirmPassword) {
+        throw new GraphQLError("Passwords do not match.", {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      // Ensure email is not taken
+      try {
+        const results = await dynamo.send(
+          new QueryCommand({
+            TableName: "Companies",
+            IndexName: "email-index",
+            KeyConditionExpression: "email = :email",
+            ExpressionAttributeValues: {
+              ":email": email,
+            },
+            Limit: 1,
+          })
+        );
+
+        if (results.Items?.[0]) {
+          throw new GraphQLError(`Company already exists with email: ${email}`, {
+            extensions: { code: "BAD_USER_INPUT" },
+          });
+        }
+      } catch (e) {
+        throw new GraphQLError(`Register company error: ${e.message}`, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      // Create new company record
+      const companyId = uuid();
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      const newCompany = {
+        PK: "COMPANY",
+        companyId,
+        companyName,
+        industry,
+        website,
+        email,
+        location,
+        password: hashedPassword,
+        createdAt: new Date().toISOString(),
+        isVerified: true,
+        documents: {},
+        profilePicture: null,
+        applications: [],
+      };
+
+      try {
+        await dynamo.send(
+          new PutCommand({
+            TableName: "Companies",
+            Item: newCompany,
+          })
+        );
+
+        delete newCompany.password;
+        return newCompany;
+      } catch (e) {
+        throw new GraphQLError(`Could not register company: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+    loginCompany: async (_, { email, password }) => {
+      email = validation.checkEmail(email);
+      password = validation.checkPassword(password);
+
+      // Fetch company by email
+      let company;
+      try {
+        const results = await dynamo.send(
+          new QueryCommand({
+            TableName: "Companies",
+            IndexName: "email-index",
+            KeyConditionExpression: "email = :email",
+            ExpressionAttributeValues: {
+              ":email": email,
+            },
+            Limit: 1,
+          })
+        );
+
+        company = results.Items?.[0];
+
+        if (!company) {
+          throw new GraphQLError("Invalid company login credentials.", {
+            extensions: { code: "UNAUTHORIZED" },
+          });
+        }
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+
+      // Validate password
+      const passwordsMatch = await bcrypt.compare(password, company.password);
+      if (!passwordsMatch) {
+        throw new GraphQLError("Invalid login credentials.", {
+          extensions: { code: "UNAUTHORIZED" },
+        });
+      }
+
+      // Create JWT
+      const token = jwt.sign(
+        {
+          companyId: company.companyId,
+          email: company.email,
+          companyName: company.companyName,
+          role: "COMPANY"     
+        },
+        process.env.JWT_SECRET,
+        { expiresIn: "7d" }
+      );
+
+      // Cache company session
+      const sessionKey = `companyId:${company.companyId}`;
+
+      const sessionValue = {
+        companyId: company.companyId,
+        companyName: company.companyName,
+        email: company.email,
+        industry: company.industry,
+        website: company.website,
+        location: company.location,
+        createdAt: company.createdAt,
+        isVerified: company.isVerified,
+      };
+
+      await redis.set(sessionKey, JSON.stringify(sessionValue), "EX", 86400);
+
+      delete company.password;
+
+      return { company, token };
     },
     // Log the user out - clear the cookie
     logout: async () => {
@@ -1221,7 +1443,7 @@ export const resolvers = {
       });
     }
   }
-},
+  },
   /* User relation to applications */
   User: {
     applications: async (parent) => {
@@ -1241,8 +1463,7 @@ export const resolvers = {
       // 3) Return the applications for this user
       return results.Items || [];
     }
-  }
-  ,
+  },
 
 
   DiscussionPost: {
@@ -1279,9 +1500,3 @@ export const resolvers = {
   },
 
 }
-
-
-  
-
-
-
