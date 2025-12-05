@@ -26,6 +26,7 @@ export const typeDefs = `#graphql
         firstName: String!
         lastName: String!
         createdAt: String!
+        updatedAt: String
         isVerified: Boolean!
         resumes: JSON
         documents: JSON
