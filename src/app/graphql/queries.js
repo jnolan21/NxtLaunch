@@ -144,7 +144,7 @@ const REGISTER_COMPANY = gql`
   }
 `;
 
-export const LOGIN_COMPANY = gql`
+const LOGIN_COMPANY = gql`
   mutation LoginCompany($email: String!, $password: String!) {
     loginCompany(email: $email, password: $password) {
       token
@@ -171,14 +171,13 @@ const ME_COMPANY = gql`
       website
       industry
       location
+      bio
       createdAt
       isVerified
       profilePicture
     }
   }
 `;
-
-
 
 const GET_USER_PROFILE = gql`
   query GetUserProfile($id: ID!) {
@@ -209,6 +208,33 @@ const GET_USER_PROFILE = gql`
     }
   }
 `;
+ const GET_COMPANY_PROFILE = gql`
+  query GetCompanyProfile($id: ID!) {
+    company(id: $id) {
+      companyId
+      companyName
+      industry
+      website
+      email
+      location
+      bio
+      createdAt
+      documents
+      profilePicture
+      # applications {
+      #   listingId
+      #   companyId
+      #   companyName
+      #   position
+      #   description
+      #   deadline
+      #   pay
+      #   createdAt
+      #   updatedAt
+      # }
+    }
+  }
+`;
 
 // Get S3 upload signed url and key
 const GET_UPLOAD_URL = gql`
@@ -229,6 +255,25 @@ const GET_UPLOAD_URL = gql`
     }
   }
 `;
+const GET_COMPANY_UPLOAD_URL = gql`
+  mutation GetCompanyUploadUrl(
+    $fileName: String!
+    $fileMimeType: String!
+    $fileCategory: String!
+    $companyId: String!
+  ) {
+    getCompanyUploadUrl(
+      fileName: $fileName
+      fileMimeType: $fileMimeType
+      fileCategory: $fileCategory
+      companyId: $companyId
+    ) {
+      url
+      key
+    }
+  }
+`;
+
 // Get S3 delete signed url and key
 const GET_DELETE_URL = gql`
   mutation GetDeleteUrl($key: String!) {
@@ -257,6 +302,25 @@ const ADD_USER_FILE = gql`
     }
   }
 `;
+const ADD_COMPANY_FILE = gql`
+  mutation AddCompanyFile(
+    $companyId: ID!
+    $fileName: String!
+    $fileUrl: String!
+    $fileType: String!
+  ) {
+    addCompanyFile(
+      companyId: $companyId
+      fileName: $fileName
+      fileUrl: $fileUrl
+      fileType: $fileType
+    ) {
+      companyId
+      documents
+    }
+  }
+`;
+
 // Delete file from S3 and Dynamo
 const DELETE_USER_FILE = gql`
   mutation DeleteUserFile(
@@ -273,6 +337,22 @@ const DELETE_USER_FILE = gql`
     )
   }
 `;
+const DELETE_COMPANY_FILE = gql`
+  mutation DeleteCompanyFile(
+    $companyId: ID!
+    $fileName: String!
+    $fileType: String!
+    $key: String!
+  ) {
+    deleteCompanyFile(
+      companyId: $companyId
+      fileName: $fileName
+      fileType: $fileType
+      key: $key
+    )
+  }
+`;
+
 // Get the S3 url to view the resume/document
 const GET_VIEW_URL = gql`
   mutation GetViewUrl($key: String!) {
@@ -476,6 +556,12 @@ const DELETE_USER_PROFILE_PICTURE = gql`
         deleteUserProfilePicture(userId: $userId, key: $key)
     }
 `;
+const DELETE_COMPANY_PROFILE_PICTURE = gql`
+  mutation DeleteCompanyProfilePicture($companyId: ID!, $key: String!) {
+    deleteCompanyProfilePicture(companyId: $companyId, key: $key)
+  }
+`;
+
 
 const SET_USER_PROFILE_PICTURE = gql`
     mutation SetUserProfilePicture($userId: ID!, $key: String!) {
@@ -485,10 +571,14 @@ const SET_USER_PROFILE_PICTURE = gql`
         }
     }
 `;
-
-
-
-
+const SET_COMPANY_PROFILE_PICTURE = gql`
+  mutation SetCompanyProfilePicture($companyId: ID!, $key: String!) {
+    setCompanyProfilePicture(companyId: $companyId, key: $key) {
+      companyId
+      profilePicture
+    }
+  }
+`;
 
 
 const GET_REPLIES_BY_DISCUSSION_ID = gql`
@@ -519,10 +609,14 @@ let exported = {
   ME_QUERY,
   ME_COMPANY,
   GET_USER_PROFILE,
+  GET_COMPANY_PROFILE,
   GET_UPLOAD_URL,
+  GET_COMPANY_UPLOAD_URL,
   GET_DELETE_URL,
   ADD_USER_FILE,
+  ADD_COMPANY_FILE,
   DELETE_USER_FILE,
+  DELETE_COMPANY_FILE,
   GET_VIEW_URL,
   CREATE_APPLICATION,
   GET_USER_APPLICATIONS,
@@ -535,8 +629,10 @@ let exported = {
   UPDATE_APPLICATION_LISTING,
   DELETE_APPLICATION_LISTING,
   SET_USER_PROFILE_PICTURE,
+  SET_COMPANY_PROFILE_PICTURE,
   GET_REPLIES_BY_DISCUSSION_ID,
-  DELETE_USER_PROFILE_PICTURE
+  DELETE_USER_PROFILE_PICTURE,
+  DELETE_COMPANY_PROFILE_PICTURE
 };
 
 export default exported;

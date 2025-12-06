@@ -290,7 +290,6 @@ export const resolvers = {
         });
       }
     },
-
     // get all application listings 
     getApplicationListings: async () => {
       try{
@@ -313,7 +312,6 @@ export const resolvers = {
         })
       }
     },
-
     //get a specific application listing
     getApplicationListing: async (_, {listingId}) => {
       try{
@@ -336,7 +334,6 @@ export const resolvers = {
       });
       }
     },
-
     /* Discussion queries */
     getAllDiscussions: async () => {
       try {
@@ -357,7 +354,6 @@ export const resolvers = {
         });
       }
     },
-
     getDiscussionById: async (_, {id}) => {
       try {
         validation.checkId(id);
@@ -379,7 +375,6 @@ export const resolvers = {
         });
       }
     },
-
     getRepliesByDiscussionId: async (_, {discussionId}) => {
       try {
         validation.checkId(discussionId);
@@ -399,8 +394,6 @@ export const resolvers = {
       }
     },
   },
-
-
 
   //MUTATIONS
   Mutation: {
@@ -588,7 +581,7 @@ export const resolvers = {
       companyName = validation.checkString(companyName, "companyName");
       industry = validation.checkString(industry, "industry");
       website = validation.checkString(website, "website");
-      location = validation.checkString(location, "location");
+      location = validation.checkLocation(location);
       password = validation.checkPassword(password);
       confirmPassword = validation.checkPassword(confirmPassword);
 
@@ -639,7 +632,8 @@ export const resolvers = {
         isVerified: true,
         documents: {},
         profilePicture: null,
-        applications: [],
+        bio: null,
+        applications: []
       };
       console.log('trying to send')
       try {
@@ -799,6 +793,42 @@ export const resolvers = {
         })
       }
     },
+    getCompanyUploadUrl: async (_, args) => {
+      try {
+        let fileName = validation.checkFileName(args.fileName);
+        let fileMimeType = validation.checkFileType(args.fileMimeType);
+        let fileCategory = validation.checkString(args.fileCategory, "fileCategory");
+        let companyId = validation.checkId(args.companyId);
+
+        if (!validation.fileNameMatchesType(fileName, fileMimeType)) {
+          throw new GraphQLError(
+            `File extension does not match MIME type: ${fileName} (${fileMimeType})`,
+            { extensions: { code: "BAD_USER_INPUT" } }
+          );
+        }
+
+        let folder;
+        if (fileCategory === "profile") folder = "companyProfilePicture";
+        else folder = "companyDocuments";
+
+        const key = `uploads/company/${companyId}/${folder}/${Date.now()}-${fileName}`;
+
+        const command = new PutObjectCommand({
+          Bucket: process.env.S3_BUCKET,
+          Key: key,
+          ContentType: fileMimeType,
+          ACL: "private"
+        });
+
+        const url = await getSignedUrl(s3, command, { expiresIn: 300 });
+
+        return { url, key };
+      } catch (e) {
+        throw new GraphQLError(`getCompanyUploadUrl error: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+        });
+      }
+    },
     
     /** Get S3 URL for deleting a file **/
     getDeleteUrl: async (_, args) => {
@@ -866,6 +896,40 @@ export const resolvers = {
       } catch (e) {
         throw new GraphQLError(`addUserFile resolver error: ${e.message}`, {
           extensions: {code: "INTERNAL_SERVER_ERROR"}
+        });
+      }
+    },
+    addCompanyFile: async (_, args) => {
+      let companyId = validation.checkId(args.companyId);
+      let fileName = validation.checkFileName(args.fileName);
+      let fileUrl = validation.checkString(args.fileUrl, "fileUrl");
+      let fileType = validation.checkString(args.fileType, "fileType");
+
+      const field = "documents";
+
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Companies",
+            Key: { companyId },
+            UpdateExpression: `SET ${field}.#name = :url`,
+            ExpressionAttributeNames: { "#name": fileName },
+            ExpressionAttributeValues: { ":url": fileUrl },
+            ReturnValues: "ALL_NEW"
+          })
+        );
+
+        await redis.set(
+          `companyId:${companyId}`,
+          JSON.stringify(res.Attributes),
+          "EX",
+          86400
+        );
+
+        return res.Attributes;
+      } catch (e) {
+        throw new GraphQLError(`addCompanyFile error: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
         });
       }
     },
@@ -944,6 +1008,48 @@ export const resolvers = {
         });
       }
     },
+    deleteCompanyFile: async (_, args) => {
+      let companyId = validation.checkId(args.companyId);
+      let fileName = validation.checkFileName(args.fileName);
+      let fileType = validation.checkString(args.fileType, "fileType");
+      let key = validation.checkString(args.key, "key");
+
+      let field = "documents";
+
+      try {
+        // Delete from S3
+        await s3.send(
+          new DeleteObjectCommand({
+            Bucket: process.env.S3_BUCKET,
+            Key: key
+          })
+        );
+
+        // Remove from DynamoDB
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Companies",
+            Key: { companyId },
+            UpdateExpression: `REMOVE ${field}.#name`,
+            ExpressionAttributeNames: { "#name": fileName },
+            ReturnValues: "ALL_NEW"
+          })
+        );
+
+        await redis.set(
+          `companyId:${companyId}`,
+          JSON.stringify(res.Attributes),
+          "EX",
+          86400
+        );
+
+        return true;
+      } catch (e) {
+        throw new GraphQLError(`deleteCompanyFile error: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+        });
+      }
+    },
 
     /* Delete a User's profile picture */
     deleteUserProfilePicture: async (_, args) => {
@@ -983,6 +1089,42 @@ export const resolvers = {
         });
       }
     },
+    deleteCompanyProfilePicture: async (_, args) => {
+      let companyId = validation.checkId(args.companyId);
+      let key = validation.checkString(args.key, "key");
+
+      try {
+        await s3.send(
+          new DeleteObjectCommand({
+            Bucket: process.env.S3_BUCKET,
+            Key: key
+          })
+        );
+
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Companies",
+            Key: { companyId },
+            UpdateExpression: "REMOVE profilePicture",
+            ReturnValues: "ALL_NEW"
+          })
+        );
+
+        await redis.set(
+          `companyId:${companyId}`,
+          JSON.stringify(res.Attributes),
+          "EX",
+          86400
+        );
+
+        return true;
+      } catch (e) {
+        throw new GraphQLError(`deleteCompanyProfilePicture error: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+        });
+      }
+    },
+
 
     /* Set a User's profile picture */
     setUserProfilePicture: async (_, args) => {
@@ -1019,6 +1161,36 @@ export const resolvers = {
         });
       }
     },
+    setCompanyProfilePicture: async (_, args) => {
+      let companyId = validation.checkId(args.companyId);
+      let key = validation.checkString(args.key, "key");
+
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Companies",
+            Key: { companyId },
+            UpdateExpression: "SET profilePicture = :key",
+            ExpressionAttributeValues: { ":key": key },
+            ReturnValues: "ALL_NEW"
+          })
+        );
+
+        await redis.set(
+          `companyId:${companyId}`,
+          JSON.stringify(res.Attributes),
+          "EX",
+          86400
+        );
+
+        return res.Attributes;
+      } catch (e) {
+        throw new GraphQLError(`setCompanyProfilePicture error: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+        });
+      }
+    },
+
 
     /** Create a new application **/
     createApplication: async (_, args) => {
@@ -1233,190 +1405,330 @@ export const resolvers = {
             extensions: { code: "INTERNAL_SERVER_ERROR" }
           });
         }
-  },
+    },
 
-  /* Edit user information */
-  editUserProfile: async (_, args) => {
-    let userId, email, username, firstName, lastName, school, major, location, graduationDate, bio, company, desiredRoles, interests, links, phone;
-    // 1) Validate input
-    let errors = [];
-    let updates = {}; // fields to update
-    try {
-      userId = validation.checkId(args.userId);
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if(args.email) {
-        email = validation.checkEmail(args.email);
-        updates['email'] = email;
+    /* Edit user information */
+    editUserProfile: async (_, args) => {
+      let userId, email, username, firstName, lastName, school, major, location, graduationDate, bio, company, desiredRoles, interests, links, phone;
+      // 1) Validate input
+      let errors = [];
+      let updates = {}; // fields to update
+      try {
+        userId = validation.checkId(args.userId);
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.username) {
-        username = validation.checkUsername(args.username);
-        updates['username'] = username;
+      try {
+        if(args.email) {
+          email = validation.checkEmail(args.email);
+          updates['email'] = email;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.firstName) {
-        firstName = validation.checkName(args.firstName);
-        updates['firstName'] = firstName;
+      try {
+        if (args.username) {
+          username = validation.checkUsername(args.username);
+          updates['username'] = username;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.lastName) {
-        lastName = validation.checkName(args.lastName);
-        updates['lastName'] = lastName;
+      try {
+        if (args.firstName) {
+          firstName = validation.checkName(args.firstName);
+          updates['firstName'] = firstName;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.school) {
-        school = validation.checkSchool(args.school);
-        updates['school'] = school;
+      try {
+        if (args.lastName) {
+          lastName = validation.checkName(args.lastName);
+          updates['lastName'] = lastName;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.major) {
-        major = validation.checkMajor(args.major);
-        updates['major'] = major;
+      try {
+        if (args.school) {
+          school = validation.checkSchool(args.school);
+          updates['school'] = school;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.location) {
-        location = validation.checkLocation(args.location);
-        updates['location'] = location;
+      try {
+        if (args.major) {
+          major = validation.checkMajor(args.major);
+          updates['major'] = major;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.graduationDate) {
-        graduationDate = validation.checkGraduationDate(args.graduationDate);
-        updates['graduationDate'] = graduationDate;
+      try {
+        if (args.location) {
+          location = validation.checkLocation(args.location);
+          updates['location'] = location;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.bio) {
-        bio = validation.checkBio(args.bio);
-        updates['bio'] = bio;
+      try {
+        if (args.graduationDate) {
+          graduationDate = validation.checkGraduationDate(args.graduationDate);
+          updates['graduationDate'] = graduationDate;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.company) {
-        company = validation.checkCompany(args.company);
-        updates['company'] = company;
+      try {
+        if (args.bio) {
+          bio = validation.checkBio(args.bio);
+          updates['bio'] = bio;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.desiredRoles) {
-        desiredRoles = validation.checkDesiredRoles(args.desiredRoles);
-        updates['desiredRoles'] = desiredRoles;
+      try {
+        if (args.company) {
+          company = validation.checkCompany(args.company);
+          updates['company'] = company;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.interests) {
-        interests = validation.checkInterests(args.interests);
-        updates['interests'] = interests;
+      try {
+        if (args.desiredRoles) {
+          desiredRoles = validation.checkDesiredRoles(args.desiredRoles);
+          updates['desiredRoles'] = desiredRoles;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.links) {
-        links = validation.checkLinks(args.links);
-        updates['links'] = links;
+      try {
+        if (args.interests) {
+          interests = validation.checkInterests(args.interests);
+          updates['interests'] = interests;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
-    try {
-      if (args.phone) {
-        phone = validation.checkPhone(args.phone);
-        updates['phone'] = phone;
+      try {
+        if (args.links) {
+          links = validation.checkLinks(args.links);
+          updates['links'] = links;
+        }
+      } catch (e) {
+        errors.push(e.message);
       }
-    } catch (e) {
-      errors.push(e.message);
-    }
+      try {
+        if (args.phone) {
+          phone = validation.checkPhone(args.phone);
+          updates['phone'] = phone;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
 
-    if (errors.length > 0) {
-      throw new GraphQLError(`Invalid input:\n${errors.join("\n")}`, {
-        extensions: {code: "BAD_USER_INPUT"}
-      });
-    }
+      if (errors.length > 0) {
+        throw new GraphQLError(`Invalid input:\n${errors.join("\n")}`, {
+          extensions: {code: "BAD_USER_INPUT"}
+        });
+      }
 
-    // 2) Ensure at least one field was given to update
-    if (Object.keys(updates).length === 0) {
-      throw new GraphQLError(`No valid fields were provided to update.`, {
-        extensions: {code: "BAD_USER_INPUT"}
-      });
-    }
-    updates["updatedAt"] = new Date().toISOString(); // Update the user's 'updated_At' field
-    
-    // 3) Update the user in DynamoDB
-    let expressionAttributeNames = {};
-    let expressionAttributeValues = {};
-    const partsOfTheUpdate = [];
-    // Loop through each updated key:value, and add the key:key to 'names' and key:val to 'values'
-    for (const key in updates) {
-      expressionAttributeNames[`#${key}`] = key;
-      expressionAttributeValues[`:${key}`] = updates[key];
-      partsOfTheUpdate.push(`#${key} = :${key}`);
-    }
-    // Now, join the parts of the update into one, comma-separated list to SET each key:value pair in Dynamo
-    const updateExpression = `SET ${partsOfTheUpdate.join(", ")}`
+      // 2) Ensure at least one field was given to update
+      if (Object.keys(updates).length === 0) {
+        throw new GraphQLError(`No valid fields were provided to update.`, {
+          extensions: {code: "BAD_USER_INPUT"}
+        });
+      }
+      updates["updatedAt"] = new Date().toISOString(); // Update the user's 'updated_At' field
+      
+      // 3) Update the user in DynamoDB
+      let expressionAttributeNames = {};
+      let expressionAttributeValues = {};
+      const partsOfTheUpdate = [];
+      // Loop through each updated key:value, and add the key:key to 'names' and key:val to 'values'
+      for (const key in updates) {
+        expressionAttributeNames[`#${key}`] = key;
+        expressionAttributeValues[`:${key}`] = updates[key];
+        partsOfTheUpdate.push(`#${key} = :${key}`);
+      }
+      // Now, join the parts of the update into one, comma-separated list to SET each key:value pair in Dynamo
+      const updateExpression = `SET ${partsOfTheUpdate.join(", ")}`
 
-    // DynamoDB call to update
-    let updatedUser;
-    try {
-      const res = await dynamo.send(
-        new UpdateCommand({
-          TableName: "Users",
-          Key: {userId},
-          UpdateExpression: updateExpression,
-          ExpressionAttributeNames: expressionAttributeNames,
-          ExpressionAttributeValues: expressionAttributeValues,
-          ReturnValues: "ALL_NEW"
-        })
-      );
-      updatedUser = res.Attributes;
-      delete updatedUser.password;
-    } catch (e) {
-    throw new GraphQLError(`Error updating user in resolver: ${e.message}`, {
-      extensions: {code: "INTERNAL_SERVER_ERROR"}
-    });
-    }
-
-    // 4) Update Redis cache
-    try {
-      await redis.setex(`userId:${userId}`, 86400, JSON.stringify(updatedUser));
-      return updatedUser;
-    } catch (e) {
-      throw new GraphQLError(`Redis error in edit user resolver: ${e.message}`, {
+      // DynamoDB call to update
+      let updatedUser;
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Users",
+            Key: {userId},
+            UpdateExpression: updateExpression,
+            ExpressionAttributeNames: expressionAttributeNames,
+            ExpressionAttributeValues: expressionAttributeValues,
+            ReturnValues: "ALL_NEW"
+          })
+        );
+        updatedUser = res.Attributes;
+        delete updatedUser.password;
+      } catch (e) {
+      throw new GraphQLError(`Error updating user in resolver: ${e.message}`, {
         extensions: {code: "INTERNAL_SERVER_ERROR"}
       });
+      }
+
+      // 4) Update Redis cache
+      try {
+        await redis.setex(`userId:${userId}`, 86400, JSON.stringify(updatedUser));
+        return updatedUser;
+      } catch (e) {
+        throw new GraphQLError(`Redis error in edit user resolver: ${e.message}`, {
+          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        });
+      }
+    },
+    editCompanyProfile: async (_, args) => {
+      let companyId, companyName, industry, website, email, location, bio;
+
+      let errors = [];
+      let updates = {}; // fields to update
+
+      // 1) Validate companyId
+      try {
+        companyId = validation.checkId(args.companyId);
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 2) Validate companyName
+      try {
+        if (args.companyName) {
+          companyName = validation.checkCompany(args.companyName);
+          updates["companyName"] = companyName;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 3) Validate industry
+      try {
+        if (args.industry) {
+          industry = validation.checkName(args.industry);
+          updates["industry"] = industry;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 4) Validate website
+      try {
+        if (args.website) {
+          website = validation.checkName(args.website);
+          updates["website"] = website;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 5) Validate email
+      try {
+        if (args.email) {
+          email = validation.checkEmail(args.email);
+          updates["email"] = email;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 6) Validate location
+      try {
+        if (args.location) {
+          location = validation.checkLocation(args.location);
+          updates["location"] = location;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 7) Validate bio
+      try {
+        if (args.bio) {
+          bio = validation.checkBio(args.bio);
+          updates["bio"] = bio;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // Throw collected errors
+      if (errors.length > 0) {
+        throw new GraphQLError(`Invalid input:\n${errors.join("\n")}`, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      // Ensure at least one field was provided
+      if (Object.keys(updates).length === 0) {
+        throw new GraphQLError(`No valid fields provided to update.`, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      updates["updatedAt"] = new Date().toISOString();
+
+      // Build DynamoDB update expressions
+      let expressionAttributeNames = {};
+      let expressionAttributeValues = {};
+      let partsOfUpdate = [];
+
+      for (const key in updates) {
+        expressionAttributeNames[`#${key}`] = key;
+        expressionAttributeValues[`:${key}`] = updates[key];
+        partsOfUpdate.push(`#${key} = :${key}`);
+      }
+
+      const updateExpression = `SET ${partsOfUpdate.join(", ")}`;
+
+      // 8) Update DynamoDB
+      let updatedCompany;
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Companies",
+            Key: { companyId },
+            UpdateExpression: updateExpression,
+            ExpressionAttributeNames: expressionAttributeNames,
+            ExpressionAttributeValues: expressionAttributeValues,
+            ReturnValues: "ALL_NEW",
+          })
+        );
+
+        updatedCompany = res.Attributes;
+        delete updatedCompany.password;
+      } catch (e) {
+        throw new GraphQLError(`Error updating company: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+
+      // 9) Update Redis cache
+      try {
+        await redis.setex(
+          `companyId:${companyId}`,
+          86400,
+          JSON.stringify(updatedCompany)
+        );
+        return updatedCompany;
+      } catch (e) {
+        throw new GraphQLError(`Redis error in edit company resolver: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
     }
-  }
+
+
   },
   /* User relation to applications */
   User: {
