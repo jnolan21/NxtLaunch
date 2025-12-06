@@ -106,6 +106,7 @@ export const resolvers = {
       }
     },
     company: async (_, { id }) => {
+     
       const companyId = validation.checkId(id);
 
       const res = await dynamo.send(
@@ -266,7 +267,6 @@ export const resolvers = {
     }*/
 
     getUserApplications: async (_,args) => {
-      console.log("here")
       const userId = validation.checkId(args.userId)
       try{
         const res = await dynamo.send(
@@ -279,7 +279,6 @@ export const resolvers = {
             }
           })
         )
-        console.log(res)
 
         const applications = res.Items || []
         //redis
@@ -583,7 +582,7 @@ export const resolvers = {
     },
     registerCompany: async (_, args) => {
       let { companyName, industry, website, email, location, password, confirmPassword } = args;
-
+      
       // Validate inputs
       email = validation.checkEmail(email);
       companyName = validation.checkString(companyName, "companyName");
@@ -629,6 +628,7 @@ export const resolvers = {
       const hashedPassword = await bcrypt.hash(password, 10);
 
       const newCompany = {
+        PK: companyId,
         companyId,
         companyName,
         industry,
@@ -642,7 +642,7 @@ export const resolvers = {
         profilePicture: null,
         applications: [],
       };
-
+      console.log('trying to send')
       try {
         await dynamo.send(
           new PutCommand({

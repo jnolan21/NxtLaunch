@@ -113,7 +113,7 @@ const ME_QUERY = gql`
     }
   }
 `;
-export const REGISTER_COMPANY = gql`
+const REGISTER_COMPANY = gql`
   mutation RegisterCompany(
     $companyName: String!
     $industry: String!

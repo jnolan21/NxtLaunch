@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "nxtlaunch-uploads-eli.s3.us-east-2.amazonaws.com"
+        hostname: "nxtlaunch-user-files-2.s3.us-east-2.amazonaws.com"
       }
     ]
   }
