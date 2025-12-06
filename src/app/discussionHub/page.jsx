@@ -7,6 +7,7 @@ import queries from "@/app/graphql/queries";
 import mutation from "@/app/graphql/mutations";
 import styles from "./styling.module.css";
 import { useAuth } from "@/context/AuthContext";
+import CreateDiscussion from "./components/createDiscussion";
 
 function DiscussionHub() {
   const { data, loading, error } = useQuery(queries.GET_ALL_DISCUSSIONS);
@@ -85,71 +86,3 @@ function DiscussionHub() {
 
 export default DiscussionHub;
 
-function CreateDiscussion( { closeModal } ) {
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-
-  const { data: userData, loading: userLoading } = useQuery(queries.ME_QUERY);
-
-  const [runCreateDiscussion, { data, loading, error }] = useMutation(
-    mutation.CREATE_DISCUSSION,
-    {
-      refetchQueries: [{ query: queries.GET_ALL_DISCUSSIONS }],
-      awaitRefetchQueries: true,
-      onCompleted: () => {
-        setTitle("");
-        setContent("");
-        closeModal();
-      }
-    }
-  );
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    await runCreateDiscussion({
-      variables: {
-        title,
-        content,
-        authorId: userData?.me?.userId,
-      },
-    });
-  };
-
-  return (
-    <div>
-      <h2 className={styles.title}>Create a Discussion</h2>
-
-      <form className={styles.formGroup} onSubmit={handleSubmit}>
-        <label className={styles.formLabel} htmlFor="title">
-          Title:
-          <input
-            className={styles.formGroupInput}
-            type="text"
-            id="title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </label>
-
-        <label className={styles.formLabel} htmlFor="content">
-          Content:
-          <textarea
-            className={styles.formGroupInput}
-            id="content"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-          />
-        </label>
-
-        <button
-          type="submit"
-          className={styles.buttonPrimary}
-          disabled={loading}
-        >
-          Create Discussion
-        </button>
-      </form>
-    </div>
-  );
-}
