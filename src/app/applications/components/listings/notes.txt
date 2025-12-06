@@ -11,3 +11,6 @@
 
 //change from applicaitons to postings, put create applciaiton on profile page
 //fix alications not showing on profile 
+
+
+//companies and users cannot share emails?

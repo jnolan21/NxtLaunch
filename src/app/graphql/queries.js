@@ -1,8 +1,8 @@
 import { gql } from "@apollo/client";
 
-const LOGIN = gql`
-  mutation Login($email: String!, $password: String!) {
-    login(email: $email, password: $password) {
+const LOGIN_APPLICANT = gql`
+  mutation LoginApplicant($email: String!, $password: String!) {
+    loginApplicant(email: $email, password: $password) {
       token
       user {
         userId
@@ -33,8 +33,8 @@ const LOGIN = gql`
   }
 `;
 
-const REGISTER = gql`
-  mutation Register(
+const REGISTER_APPLICANT = gql`
+  mutation RegisterApplicant(
     $email: String!
     $username: String!
     $firstName: String!
@@ -42,7 +42,7 @@ const REGISTER = gql`
     $password: String!
     $confirmPassword: String!
   ) {
-    register(
+    registerApplicant(
       email: $email
       username: $username
       firstName: $firstName
@@ -113,6 +113,72 @@ const ME_QUERY = gql`
     }
   }
 `;
+const REGISTER_COMPANY = gql`
+  mutation RegisterCompany(
+    $companyName: String!
+    $industry: String!
+    $website: String!
+    $email: String!
+    $location: String!
+    $password: String!
+    $confirmPassword: String!
+  ) {
+    registerCompany(
+      companyName: $companyName
+      industry: $industry
+      website: $website
+      email: $email
+      location: $location
+      password: $password
+      confirmPassword: $confirmPassword
+    ) {
+      companyId
+      companyName
+      industry
+      website
+      email
+      location
+      createdAt
+      isVerified
+    }
+  }
+`;
+
+export const LOGIN_COMPANY = gql`
+  mutation LoginCompany($email: String!, $password: String!) {
+    loginCompany(email: $email, password: $password) {
+      token
+      company {
+        companyId
+        companyName
+        industry
+        website
+        email
+        location
+        createdAt
+        isVerified
+      }
+    }
+  }
+`;
+
+const ME_COMPANY = gql`
+  query MeCompany {
+    meCompany {
+      companyId
+      companyName
+      email
+      website
+      industry
+      location
+      createdAt
+      isVerified
+      profilePicture
+    }
+  }
+`;
+
+
 
 const GET_USER_PROFILE = gql`
   query GetUserProfile($id: ID!) {
@@ -233,6 +299,7 @@ const CREATE_APPLICATION = gql`
     }
   }
 `;
+
 // Get all 'applications' entries for a user
 const GET_USER_APPLICATIONS = gql`
   query GetUserApplications($userId: ID!) {
@@ -444,10 +511,13 @@ const GET_REPLIES_BY_DISCUSSION_ID = gql`
 `;
 
 let exported = {
-  LOGIN,
-  REGISTER,
+  LOGIN_APPLICANT,
+  REGISTER_APPLICANT,
+  LOGIN_COMPANY,
+  REGISTER_COMPANY,
   LOGOUT,
   ME_QUERY,
+  ME_COMPANY,
   GET_USER_PROFILE,
   GET_UPLOAD_URL,
   GET_DELETE_URL,

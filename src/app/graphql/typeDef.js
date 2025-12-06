@@ -1,11 +1,18 @@
 
 export const typeDefs = `#graphql
     type Query {
+
         user(id: ID!): User
         me: User
-        getUserApplications(
-            userId: ID!
-        ): [Application]
+
+        company(id: ID!): Company
+        meCompany: Company
+
+        getCompanyApplications(companyId: ID!): [CompanyApplication!]!
+        getCompanyApplication(applicationId: ID!): CompanyApplication
+
+        getUserApplications(userId: ID!): [Application]
+
         getApplicationListings: [ApplicationListing!]!
         getApplicationListing(listingId: ID!): ApplicationListing
 
@@ -44,6 +51,32 @@ export const typeDefs = `#graphql
         phone: String
     }
 
+    type Company {
+        companyId: ID!
+        companyName: String!
+        industry: String!
+        website: String!
+        email: String!
+        location: String!
+        createdAt: String!
+        isVerified: Boolean!
+        documents: JSON
+        profilePicture: String
+
+        applications: [CompanyApplication!]!
+    }
+
+    type CompanyApplication {
+        applicationId: ID!
+        companyId: ID!
+        position: String!
+        description: String
+        created_at: String!
+        updated_at: String!
+
+        applicants: [User!]!   
+    }
+
     type Application {
         appId: ID!
         userId: ID!
@@ -79,8 +112,13 @@ export const typeDefs = `#graphql
 
     scalar JSON
 
-    type AuthPayload {
+    type ApplicantAuthPayload {
         user: User!
+        token: String!
+    }
+
+    type CompanyAuthPayload {
+        company: Company!
         token: String!
     }
     
@@ -129,7 +167,7 @@ export const typeDefs = `#graphql
     }
 
     type Mutation {
-        register(
+        registerApplicant(
             email: String!
             username: String!
             firstName: String!
@@ -138,10 +176,25 @@ export const typeDefs = `#graphql
             confirmPassword: String!
         ): User
 
-        login(
+        loginApplicant(
             email: String!
             password: String!
-        ): AuthPayload!
+        ): ApplicantAuthPayload!
+
+        registerCompany(
+            companyName: String!
+            industry: String!
+            website: String!
+            email: String!
+            location: String!
+            password: String!
+            confirmPassword: String!
+        ): Company
+
+        loginCompany(
+            email: String!
+            password: String!
+        ): CompanyAuthPayload!
 
         logout: Boolean!
 

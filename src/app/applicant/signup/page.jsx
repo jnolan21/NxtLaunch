@@ -6,7 +6,7 @@ import { useMutation } from "@apollo/client/react";
 import mutations from "@/app/graphql/queries";
 import { useRouter } from "next/navigation";
 
-function SignupPage() {
+function ApplicantSignup() {
     const router = useRouter();
     const [formData, setFormData] = useState({
         email: "",
@@ -19,13 +19,13 @@ function SignupPage() {
     const [message, setMessage] = useState("");
 
     // Apollo GraphQL mutation hook
-    const [register, {loading}] = useMutation(mutations.REGISTER, {
+    const [register, {loading}] = useMutation(mutations.REGISTER_APPLICANT, {
         // Successful registration
         onCompleted: (data) => {
-            const user = data?.register;
+            const user = data?.registerApplicant;
             if (user) {
                 setMessage(`Signup successful! Welcome, ${user.firstName} ${user.lastName}`);
-                router.push("/login");
+                router.push("/applicant/login");
             }
         },
         // Registration unsuccessful
@@ -55,7 +55,7 @@ function SignupPage() {
   return (
     <div className="login-page">
         <form onSubmit={handleSubmit} className="login-form">
-            <h1 className="login-title">Sign up</h1>
+            <h1 className="login-title">Applicant Sign up</h1>
             <label>Email:</label>
             <input 
                 type="email" 
@@ -108,10 +108,10 @@ function SignupPage() {
             </button>
 
             {message && <p className="login-message">{message}</p>}
-            <p className="signup-link">Already have an account? <Link href="/login">Log in</Link></p>
+            <p className="signup-link">Already have an account? <Link href="/applicant/login">Log in</Link></p>
         </form>
     </div>
   );
 }
 
-export default SignupPage;
+export default ApplicantSignup;
