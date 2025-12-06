@@ -628,7 +628,6 @@ export const resolvers = {
       const hashedPassword = await bcrypt.hash(password, 10);
 
       const newCompany = {
-        PK: companyId,
         companyId,
         companyName,
         industry,
@@ -647,6 +646,7 @@ export const resolvers = {
         await dynamo.send(
           new PutCommand({
             TableName: "Companies",
+            Key: {companyId},
             Item: newCompany,
           })
         );
