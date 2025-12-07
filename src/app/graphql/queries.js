@@ -255,6 +255,7 @@ const GET_UPLOAD_URL = gql`
     }
   }
 `;
+
 const GET_COMPANY_UPLOAD_URL = gql`
   mutation GetCompanyUploadUrl(
     $fileName: String!
