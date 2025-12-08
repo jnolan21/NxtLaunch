@@ -37,8 +37,6 @@ function ProfilePage() {
     const [deleteCompanyProfilePicture] = useMutation(queries.DELETE_COMPANY_PROFILE_PICTURE);
    
     // Update profile states
-    const [profileComplete, setProfileComplete] = useState(true);
-    const [profileCompleteIgnored, setProfileCompleteIgnored] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
 
     // File + uploading states
@@ -467,6 +465,8 @@ function ProfilePage() {
                 {/*********************************** Display the user's applications ***********************************/}
                 {/* <ApplicationsTable user={user} applications={applicationData?.getUserApplications || []} />
                  */}
+
+                
                 {/* Display profile pic modal */}
                 {showProfilePicModal && (
                     <ProfilePicModal
