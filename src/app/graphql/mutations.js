@@ -162,6 +162,38 @@ const EDIT_USER_PROFILE = gql`
     }
   }
 `;
+const EDIT_COMPANY_PROFILE = gql`
+  mutation EditCompanyProfile(
+    $companyId: ID!
+    $companyName: String
+    $industry: String
+    $website: String
+    $email: String
+    $location: String
+    $bio: String
+  ) {
+    editCompanyProfile(
+      companyId: $companyId
+      companyName: $companyName
+      industry: $industry
+      website: $website
+      email: $email
+      location: $location
+      bio: $bio
+    ) {
+        companyId
+        companyName
+        industry
+        website
+        email
+        location
+        bio
+        createdAt
+        documents
+        profilePicture
+    }
+  }
+`;
 
 const UNLIKE_DISCUSSION = gql`
   mutation UnlikeDiscussion(
@@ -204,6 +236,7 @@ let exported = {
     UNLIKE_DISCUSSION,
     UNLIKE_REPLY,
     INCREMENT_DISCUSSION_VIEWS,
+    EDIT_COMPANY_PROFILE
 };
 
 export default exported;

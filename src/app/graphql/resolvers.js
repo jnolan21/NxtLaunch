@@ -82,7 +82,11 @@ export const resolvers = {
         } catch {
           return null;
         }
+        if (decodedJWT.companyId) {
+          return null;
+        }
         const userId = decodedJWT.userId;
+        if (!userId) return null;
 
         // 3) Get user from cache or DynamoDB
         let user;
@@ -144,7 +148,7 @@ export const resolvers = {
         }
 
         // Check if token belongs to a COMPANY
-        if (decodedJWT.role !== "COMPANY") return null;
+        if (!decodedJWT.companyId) return null;
 
         const companyId = decodedJWT.companyId;
 
