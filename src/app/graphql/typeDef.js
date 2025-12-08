@@ -1,4 +1,3 @@
-
 export const typeDefs = `#graphql
     type Query {
 
@@ -21,6 +20,9 @@ export const typeDefs = `#graphql
         getRepliesByDiscussionId(
             discussionId: ID!
         ): [Reply!]!
+
+        getLikesByDiscussionId(discussionId: ID!): [Like!]!
+        getLikesByReplyId(discussionId: ID!, replyId: ID!): [Like!]!
     }
 
     type User {
@@ -79,8 +81,14 @@ export const typeDefs = `#graphql
         title: String!
         content: String!
         author: User!
+        company: Company
         createdAt: String!
         updatedAt: String!
+        likeCount: Int!
+        replyCount: Int!
+        tags: [String!]!
+        views: Int!
+        likedByUser: Boolean!
     }
 
     type Reply {
@@ -92,7 +100,17 @@ export const typeDefs = `#graphql
         parentId: ID
         createdAt: String!
         updatedAt: String!
+        likeCount: Int!
+        likedByUser: Boolean!
     }
+
+    type Like {
+        userId: ID!
+        discussionId: ID!
+        replyId: ID
+        createdAt: String!
+    }
+
 
     
 
@@ -269,6 +287,8 @@ export const typeDefs = `#graphql
             title: String!
             content: String!
             authorId: ID!
+            companyId: ID
+            tags: [String!]
         ): DiscussionPost!
 
         deleteUserProfilePicture(
@@ -326,6 +346,28 @@ export const typeDefs = `#graphql
             location: String
             bio: String
         ): Company!
+
+        createDiscussionLike(
+            discussionId: ID!, 
+            userId: ID!
+        ): Like!
+        createReplyLike(
+            discussionId: ID!, 
+            replyId: ID!, 
+            userId: ID!
+        ): Like!
+        unlikeDiscussion(
+            discussionId: ID!, 
+            userId: ID!
+        ): Boolean!
+        unlikeReply(
+            discussionId: ID!, 
+            replyId: ID!, 
+            userId: ID!
+        ): Boolean!
+        incrementDiscussionViews(
+            discussionId: ID!
+        ): Boolean!
     }
 
 `;

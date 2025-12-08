@@ -8,6 +8,7 @@ import styles from "../styling.module.css";
 function CreateDiscussion( { closeModal } ) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [tags, setTags] = useState([]);
 
   const { data: userData, loading: userLoading } = useQuery(queries.ME_QUERY);
 
@@ -32,6 +33,7 @@ function CreateDiscussion( { closeModal } ) {
         title,
         content,
         authorId: userData?.me?.userId,
+        tags,
       },
     });
   };
@@ -59,6 +61,17 @@ function CreateDiscussion( { closeModal } ) {
             id="content"
             value={content}
             onChange={(e) => setContent(e.target.value)}
+          />
+        </label>
+
+        <label className={styles.formLabel} htmlFor="tags">
+          Tags (comma separated):
+          <input
+            className={styles.formGroupInput}
+            type="text"
+            id="tags"
+            value={tags.join(", ")}
+            onChange={(e) => setTags(e.target.value.split(",").map(tag => tag.trim()))}
           />
         </label>
 

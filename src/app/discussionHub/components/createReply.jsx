@@ -55,7 +55,6 @@ function CreateReply({ discussionId, parentId, onReplyCreated }) {
         </div>
       )}
 
-      {/* --- EXPANDED COMMENT BOX --- */}
       {expanded && (
         <form onSubmit={handleSubmit} className={styles.replyExpanded}>
           <textarea

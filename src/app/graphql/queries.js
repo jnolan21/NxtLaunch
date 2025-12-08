@@ -528,8 +528,16 @@ const GET_ALL_DISCUSSIONS = gql`
         firstName
         lastName
       }
+        company {
+        companyId
+        companyName
+      }
       createdAt
       updatedAt
+        likeCount
+        replyCount
+        tags
+        views
     }
   }
 `;
@@ -540,6 +548,10 @@ const GET_DISCUSSION_BY_ID = gql`
       discussionId
       title
       content
+      company {
+        companyId
+        companyName
+      }
       author {
         userId
         firstName
@@ -547,6 +559,11 @@ const GET_DISCUSSION_BY_ID = gql`
       }
       createdAt
       updatedAt
+        likeCount
+        replyCount
+        tags
+        views
+        likedByUser
     }
   }
 `;
@@ -596,6 +613,29 @@ const GET_REPLIES_BY_DISCUSSION_ID = gql`
       parentId
       createdAt
       updatedAt
+        likeCount
+        likedByUser
+    }
+  }
+`;
+
+const GET_LIKES_BY_DISCUSSION_ID = gql`
+  query GetLikesByDiscussionId($discussionId: ID!) {
+    getLikesByDiscussionId(discussionId: $discussionId) {
+      userId
+      discussionId
+      createdAt
+    }
+  }
+`;
+
+const GET_LIKES_BY_REPLY_ID = gql`
+  query GetLikesByReplyId($discussionId: ID!, $replyId: ID!) {
+    getLikesByReplyId(discussionId: $discussionId, replyId: $replyId) {
+      userId
+      discussionId
+      replyId
+      createdAt
     }
   }
 `;
@@ -632,7 +672,10 @@ let exported = {
   SET_COMPANY_PROFILE_PICTURE,
   GET_REPLIES_BY_DISCUSSION_ID,
   DELETE_USER_PROFILE_PICTURE,
-  DELETE_COMPANY_PROFILE_PICTURE
+  DELETE_COMPANY_PROFILE_PICTURE,
+    GET_LIKES_BY_DISCUSSION_ID,
+    GET_LIKES_BY_REPLY_ID,
+    
 };
 
 export default exported;

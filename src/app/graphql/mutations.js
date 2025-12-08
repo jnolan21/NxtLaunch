@@ -5,11 +5,15 @@ const CREATE_DISCUSSION = gql`
         $title: String!
         $content: String!
         $authorId: ID!
+        $companyId: ID
+        $tags: [String!]
     ) {
         createDiscussion(
             title: $title
             content: $content
             authorId: $authorId
+            companyId: $companyId
+            tags: $tags
         ) {
             discussionId
             title
@@ -19,8 +23,17 @@ const CREATE_DISCUSSION = gql`
                 firstName
                 lastName
             }
+                company {
+                companyId
+                companyName
+            }
             createdAt
             updatedAt
+            likeCount
+            replyCount
+            tags
+            views
+            likedByUser
         }
     }
 `;
@@ -53,6 +66,29 @@ const CREATE_REPLY = gql`
       depth
       createdAt
       updatedAt
+        likeCount
+        likedByUser
+    }
+  }
+`;
+
+const CREATE_DISCUSSION_LIKE = gql`
+  mutation CreateDiscussionLike($discussionId: ID!, $userId: ID!) {
+    createDiscussionLike(discussionId: $discussionId, userId: $userId) {
+      userId
+      discussionId
+      createdAt
+    }
+  }
+`;
+
+const CREATE_REPLY_LIKE = gql`
+  mutation CreateReplyLike($discussionId: ID!, $replyId: ID!, $userId: ID!) {
+    createReplyLike(discussionId: $discussionId, replyId: $replyId, userId: $userId) {
+      userId
+      discussionId
+      replyId
+      createdAt
     }
   }
 `;
@@ -127,12 +163,47 @@ const EDIT_USER_PROFILE = gql`
   }
 `;
 
+const UNLIKE_DISCUSSION = gql`
+  mutation UnlikeDiscussion(
+  $discussionId: ID!, 
+  $userId: ID!) {
+    unlikeDiscussion(
+    discussionId: $discussionId, 
+    userId: $userId
+    )
+  }
+`;
+
+const UNLIKE_REPLY = gql`
+  mutation UnlikeReply(
+  $discussionId: ID!, 
+  $replyId: ID!, 
+  $userId: ID!) {
+    unlikeReply(
+    discussionId: $discussionId, 
+    replyId: $replyId, 
+    userId: $userId
+    )
+  }
+`;
+
+const INCREMENT_DISCUSSION_VIEWS = gql`
+  mutation IncrementDiscussionViews($discussionId: ID!) {
+    incrementDiscussionViews(discussionId: $discussionId)
+  }
+`;
+
 
 
 let exported = {  
     CREATE_DISCUSSION,
     CREATE_REPLY,
-    EDIT_USER_PROFILE
+    EDIT_USER_PROFILE,
+    CREATE_DISCUSSION_LIKE,
+    CREATE_REPLY_LIKE,
+    UNLIKE_DISCUSSION,
+    UNLIKE_REPLY,
+    INCREMENT_DISCUSSION_VIEWS,
 };
 
 export default exported;
