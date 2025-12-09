@@ -12,6 +12,8 @@ function ApplicationsTable({user, applications}) {
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [totalPages, setTotalPages] = useState(1);
 
+    // S
+
 
     // Copy the data from the user's profile into component's local state on mount or change in data
     useEffect(() => {
@@ -28,10 +30,10 @@ function ApplicationsTable({user, applications}) {
 
         // 2) Conver the search input to lower case and trim it
         search = search.toLowerCase().trim();
-        const companyName = app.company.toLowerCase();
-        const jobTitle = app.position.toLowerCase();
-        const date = app.created_at.toLowerCase();
-        const status = app.status.toLowerCase();
+        const companyName = app.company?.toLowerCase();
+        const jobTitle = app.position?.toLowerCase();
+        const date = app.created_at?.toLowerCase();
+        const status = app.status?.toLowerCase();
 
         // 3) Return 'true' if any of the fields of the application contain the search term
         return companyName.includes(search) || jobTitle.includes(search) || date.includes(search) || status.includes(search);
@@ -90,8 +92,12 @@ function ApplicationsTable({user, applications}) {
             )
         );
 
+        // 2) Validate the input
+
         // 2) Send backend frequest to submit the change to DynamoDB 'applications' table
-        //
+        console.log('app:', app)
+        console.log('field:', field);
+        console.log('newValue:', newValue)
     };
 
 
