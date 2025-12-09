@@ -16,6 +16,9 @@ function ApplicationsTable({user, applications}) {
     const [sortField, setSortField] = useState("company");
     const [sortAscending, setSortAscending] = useState(true);
 
+    // Update data error state
+    const [fieldErrors, setFieldErrors] = useState({});
+
     // Copy the data from the user's profile into component's local state on mount or change in data
     useEffect(() => {
         setLocalData(applications);
@@ -120,8 +123,19 @@ function ApplicationsTable({user, applications}) {
             )
         );
 
+        // 2) Validate the input
+        if (field === 'company') {
+            //
+        } else if (field === 'position') {
+            //
+        } else if (field === 'status') {
+            //
+        }
+
         // 2) Send backend frequest to submit the change to DynamoDB 'applications' table
-        //
+        console.log('app:', app)
+        console.log('field:', field);
+        console.log('newValue:', newValue)
     };
 
 

@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useMutation } from "@apollo/client/react";
 import mutations from "@/app/graphql/queries";
 import { useRouter } from "next/navigation";
+import helpers from '@/lib/helpers.js'
+import styles from '../styling.module.css'
 
 function ApplicantSignup() {
     const router = useRouter();
@@ -17,6 +19,7 @@ function ApplicantSignup() {
         confirmPassword: ""
     });
     const [message, setMessage] = useState("");
+    const [errors, setErrors] = useState([]);
 
     // Apollo GraphQL mutation hook
     const [register, {loading}] = useMutation(mutations.REGISTER_APPLICANT, {
@@ -25,12 +28,26 @@ function ApplicantSignup() {
             const user = data?.registerApplicant;
             if (user) {
                 setMessage(`Signup successful! Welcome, ${user.firstName} ${user.lastName}`);
-                router.push("/applicant/login");
+                router.push("/login");
             }
         },
         // Registration unsuccessful
         onError: (e) => {
-            setMessage(e.message);
+            // Get the 'errors'
+            const backendErrorsObject = e?.graphQLErrors?.[0];
+            const validationErrors = backendErrorsObject?.extensions?.errors;
+            // 1) Validation errors array
+            if (Array.isArray(validationErrors)) {
+                setMessage("");
+                setErrors(validationErrors);
+                console.log(`Backend error -`, validationErrors);
+                return;
+            }
+            // 2) Backend error was from Dynamo, so it didn't return 'errors' array
+            const error = backendErrorsObject?.message || e?.message || "Failed to register user.";
+            setErrors([]);
+            setMessage(error);
+            console.log(`Backend error -`, error);
         },
     })
 
@@ -38,16 +55,58 @@ function ApplicantSignup() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setMessage("");
+        setErrors([]);
+
+        // 1) Input validation
+        let tempErrors = [];
+        let email, username, firstName, lastName, password, confirmPassword;
+        console.log(formData)
+        try {
+            email = helpers.checkEmail(formData.email);
+        } catch (e) {
+            tempErrors.push(e.message);
+        }
+        try {
+            username = helpers.checkUsername(formData.username);
+        } catch (e) {
+            tempErrors.push(e.message);
+        }
+        try {
+            firstName = helpers.checkName(formData.firstName);
+        } catch (e) {
+            tempErrors.push(e.message);
+        }
+        try {
+            lastName = helpers.checkName(formData.lastName);
+        } catch (e) {
+            tempErrors.push(e.message);
+        }
+        try {
+            password = helpers.checkPassword(formData.password);
+            confirmPassword = helpers.checkPassword(formData.confirmPassword);
+        } catch (e) {
+            tempErrors.push(e.message);
+        }
+        if (password !== confirmPassword) {
+            tempErrors.push("Passwords do not match.");
+        }
+        console.log(tempErrors)
+
+        if (tempErrors.length > 0) {
+            console.log("Frontend register errors!")
+            setErrors(tempErrors);
+            return;
+        }
 
         // Call the GraphQL mutation
         register({
             variables: {
-                email: formData.email,
-                username: formData.username,
-                firstName: formData.firstName,
-                lastName: formData.lastName,
-                password: formData.password,
-                confirmPassword: formData.confirmPassword,
+                email,
+                username,
+                firstName,
+                lastName,
+                password,
+                confirmPassword
             }
         })
     };
@@ -108,6 +167,14 @@ function ApplicantSignup() {
             </button>
 
             {message && <p className="login-message">{message}</p>}
+
+            {errors.length > 0 && (
+                <ul className={styles.errors}>
+                    {errors.map((error, i) => (
+                        <li key={i} className={styles.errorsItem}>{error}</li>
+                    ))}
+                </ul>
+            )}
             <p className="signup-link">Already have an account? <Link href="/applicant/login">Log in</Link></p>
         </form>
     </div>
