@@ -13,6 +13,9 @@ function DiscussionHub() {
   const { data, loading, error } = useQuery(queries.GET_ALL_DISCUSSIONS);
   const [showModal, setShowModal] = useState(false);
   const { user } = useAuth();
+  const [isVisible, setIsVisible] = useState(25);
+
+  
 
   //const { data: userData, loading: userLoading } = useQuery(queries.GET_USER_PROFILE);
 
@@ -21,6 +24,8 @@ function DiscussionHub() {
 
   // console.log("User Data in Discussion Hub:");
   // console.log(userData);
+
+
 
   return (
     <div className={styles.pageContainer}>
@@ -57,7 +62,7 @@ function DiscussionHub() {
       )}
 
       <div className={styles.discussionList}>
-        {data.getAllDiscussions.map((discussion) => (
+        {data.getAllDiscussions.slice(0, isVisible).map((discussion) => (
           <div key={discussion.discussionId} className={styles.discussionItem}>
             <h2 className={styles.discussionTitle}>{discussion.title}</h2>
             <p className={styles.discussionContent}>{discussion.content.slice(0, 50)}{discussion.content.length > 50 ? '...' : ''}</p>
@@ -80,6 +85,14 @@ function DiscussionHub() {
           </div>
         ))}
       </div>
+      {isVisible < data.getAllDiscussions.length && (
+        <button
+          className={styles.buttonSecondary}
+          onClick={() => setIsVisible(isVisible + 25)}
+        >
+          Load More
+        </button>
+      )}
     </div>
   );
 }

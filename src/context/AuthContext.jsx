@@ -91,6 +91,8 @@ export function AuthProvider({ children }) {
 
     document.cookie = `auth_token=${token}; path=/; SameSite=Strict`;
 
+    await client.clearStore();
+
     setUser({ ...company, role: "COMPANY" });
 
     router.push("/");
@@ -104,6 +106,7 @@ export function AuthProvider({ children }) {
 
     // Clear cookie
     document.cookie = "auth_token=; path=/; max-age=0; SameSite=Strict";
+    await client.clearStore();
 
     setUser(null);
     router.push("/");

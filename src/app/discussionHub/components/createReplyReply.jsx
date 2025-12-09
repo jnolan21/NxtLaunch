@@ -21,7 +21,7 @@ function CreateReplyReply({ discussionId, parentId, onReplyCreated, closeBox }) 
       awaitRefetchQueries: true,
       onCompleted: () => {
         setReplyContent("");
-        setExpanded(false);
+        closeBox();
         onReplyCreated();
       },
     }

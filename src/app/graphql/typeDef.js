@@ -1,4 +1,3 @@
-
 export const typeDefs = `#graphql
     type Query {
 
@@ -7,9 +6,6 @@ export const typeDefs = `#graphql
 
         company(id: ID!): Company
         meCompany: Company
-
-        getCompanyApplications(companyId: ID!): [CompanyApplication!]!
-        getCompanyApplication(applicationId: ID!): CompanyApplication
 
         getUserApplications(userId: ID!): [Application]
 
@@ -24,6 +20,9 @@ export const typeDefs = `#graphql
         getRepliesByDiscussionId(
             discussionId: ID!
         ): [Reply!]!
+
+        getLikesByDiscussionId(discussionId: ID!): [Like!]!
+        getLikesByReplyId(discussionId: ID!, replyId: ID!): [Like!]!
     }
 
     type User {
@@ -58,23 +57,13 @@ export const typeDefs = `#graphql
         website: String!
         email: String!
         location: String!
+        bio: String
         createdAt: String!
         isVerified: Boolean!
         documents: JSON
         profilePicture: String
 
-        applications: [CompanyApplication!]!
-    }
-
-    type CompanyApplication {
-        applicationId: ID!
-        companyId: ID!
-        position: String!
-        description: String
-        created_at: String!
-        updated_at: String!
-
-        applicants: [User!]!   
+        applications: [ApplicationListing!]!
     }
 
     type Application {
@@ -92,8 +81,14 @@ export const typeDefs = `#graphql
         title: String!
         content: String!
         author: User!
+        company: Company
         createdAt: String!
         updatedAt: String!
+        likeCount: Int!
+        replyCount: Int!
+        tags: [String!]!
+        views: Int!
+        likedByUser: Boolean!
     }
 
     type Reply {
@@ -105,7 +100,17 @@ export const typeDefs = `#graphql
         parentId: ID
         createdAt: String!
         updatedAt: String!
+        likeCount: Int!
+        likedByUser: Boolean!
     }
+
+    type Like {
+        userId: ID!
+        discussionId: ID!
+        replyId: ID
+        createdAt: String!
+    }
+
 
     
 
@@ -154,6 +159,8 @@ export const typeDefs = `#graphql
         pay: String
         createdAt: String!
         updatedAt: String!
+
+        applicants: [User!]! 
     }
     
     type Link {
@@ -205,6 +212,13 @@ export const typeDefs = `#graphql
             userId: String!
         ): S3UploadResponse!
 
+        getCompanyUploadUrl(
+            fileName: String!
+            fileMimeType: String!
+            fileCategory: String!
+            companyId: String!
+        ): S3UploadResponse!
+
         getDeleteUrl(key: String!): S3DeleteResponse!
 
         getViewUrl(key: String!): S3ViewResponse!
@@ -215,9 +229,22 @@ export const typeDefs = `#graphql
             fileUrl: String!
             fileType: String! # resume or document
         ): User!
+        addCompanyFile(
+            companyId: ID!
+            fileName: String!
+            fileUrl: String!
+            fileType: String! 
+        ): Company!
 
         deleteUserFile(
             userId: ID!
+            fileName: String!
+            fileType: String!
+            key: String!
+        ): Boolean!
+
+        deleteCompanyFile(
+            companyId: ID!
             fileName: String!
             fileType: String!
             key: String!
@@ -260,6 +287,8 @@ export const typeDefs = `#graphql
             title: String!
             content: String!
             authorId: ID!
+            companyId: ID
+            tags: [String!]
         ): DiscussionPost!
 
         deleteUserProfilePicture(
@@ -267,10 +296,20 @@ export const typeDefs = `#graphql
             key: String!
         ): Boolean!
 
+        deleteCompanyProfilePicture(
+            companyId: ID!
+            key: String!
+        ): Boolean!
+
         setUserProfilePicture(
             userId: ID!
             key: String!
         ): User!
+
+        setCompanyProfilePicture(
+            companyId: ID!
+            key: String!
+        ): Company!
         
         createReply(
             discussionId: ID!
@@ -298,6 +337,37 @@ export const typeDefs = `#graphql
             phone: String
         ): User!
 
+        editCompanyProfile(
+            companyId: ID!
+            companyName: String
+            industry: String
+            website: String
+            email: String
+            location: String
+            bio: String
+        ): Company!
+
+        createDiscussionLike(
+            discussionId: ID!, 
+            userId: ID!
+        ): Like!
+        createReplyLike(
+            discussionId: ID!, 
+            replyId: ID!, 
+            userId: ID!
+        ): Like!
+        unlikeDiscussion(
+            discussionId: ID!, 
+            userId: ID!
+        ): Boolean!
+        unlikeReply(
+            discussionId: ID!, 
+            replyId: ID!, 
+            userId: ID!
+        ): Boolean!
+        incrementDiscussionViews(
+            discussionId: ID!
+        ): Boolean!
     }
 
 `;

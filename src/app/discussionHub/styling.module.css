@@ -482,5 +482,31 @@
 }
 
 
+/* ---------- TAGS ---------- */
+
+.tagsContainer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.tag {
+  background: #eef2ff;             
+  color: #4338ca;                 
+  padding: 4px 10px;
+  border-radius: 12px;            
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid #e0e7ff;      
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.tag:hover {
+  background: #e0e7ff;
+  transform: translateY(-1px);
+}
+
+
 
 
