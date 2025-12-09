@@ -17,20 +17,19 @@ function DiscussionById() {
 
   const [incrementViews] = useMutation(mutations.INCREMENT_DISCUSSION_VIEWS);
 
-    useEffect(() => {
-
-        const incrementDiscussionViews = async () => {
-            if (id) {
-                try {
-                    console.log("Incrementing views for discussion ID:", id);
-                    await incrementViews({ variables: { discussionId: id } });
-                } catch (err) {
-                    console.error("Error incrementing discussion views:", err);
-                }
-            }
-        };
-        incrementDiscussionViews();
-    }, [id]);
+  useEffect(() => {
+    const incrementDiscussionViews = async () => {
+      if (id) {
+        try {
+          console.log("Incrementing views for discussion ID:", id);
+          await incrementViews({ variables: { discussionId: id } });
+        } catch (err) {
+          console.error("Error incrementing discussion views:", err);
+        }
+      }
+    };
+    incrementDiscussionViews();
+  }, [id]);
 
   const {
     data,
@@ -40,7 +39,6 @@ function DiscussionById() {
   } = useQuery(queries.GET_DISCUSSION_BY_ID, {
     variables: { id },
   });
-
 
   const {
     data: repliesData,
@@ -54,14 +52,12 @@ function DiscussionById() {
   const [likedByUser, setLikedByUser] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
 
-
   useEffect(() => {
     if (data?.getDiscussionById) {
       setLikedByUser(data.getDiscussionById.likedByUser);
       setLikeCount(data.getDiscussionById.likeCount);
     }
   }, [data]);
-
 
   const [createDiscussionLike, { loading: likeLoading }] = useMutation(
     mutations.CREATE_DISCUSSION_LIKE
@@ -129,8 +125,6 @@ function DiscussionById() {
     }
   };
 
-  // After a reply is created we still refetch (this is fine; not on every like)
-
 
   return (
     <div className={styles.threadContainer}>
@@ -185,40 +179,51 @@ function DiscussionById() {
         <div className={styles.tagsContainer}>
           {discussion.tags.slice(0, 5).map((tag, idx) => (
             <span key={idx} className={styles.tag}>
-              {tag.slice(0, 10)}{tag.length > 10 ? "..." : ""}
+              {tag.slice(0, 10)}
+              {tag.length > 10 ? "..." : ""}
             </span>
           ))}
         </div>
       )}
 
-      {/* Like bar */}
-      <div className={styles.likeBar}>
-        <button
-          className={likedByUser ? styles.likeButtonActive : styles.likeButton}
-          disabled={!user || likeLoading || unlikeLoading}
-          onClick={handleLikeDiscussion}
-        >
-          {likedByUser ? "♥" : "♡"}
-        </button>
-        <span className={styles.likeCount}>
-          {likeCount} {likeCount === 1 ? "Like" : "Likes"}
-        </span>
-        {!user && (
-          <span className={styles.loginHint}>
-            Log in to like this discussion.
-          </span>
-        )}
-      </div>
+      {user && user.role !== "COMPANY" && (
+        <>
+          <div className={styles.likeBar}>
+            <button
+              className={
+                likedByUser ? styles.likeButtonActive : styles.likeButton
+              }
+              disabled={!user || likeLoading || unlikeLoading}
+              onClick={handleLikeDiscussion}
+            >
+              {likedByUser ? "♥" : "♡"}
+            </button>
+
+            <span className={styles.likeCount}>
+              {likeCount} {likeCount === 1 ? "Like" : "Likes"}
+            </span>
+
+            {!user && (
+              <span className={styles.loginHint}>
+                Log in to like this discussion.
+              </span>
+            )}
+          </div>
+        </>
+      )}
 
       {/* Create top-level reply */}
-      <div className={styles.createReplySection}>
-        <CreateReply
-          discussionId={discussion.discussionId}
-          parentId={discussion.discussionId} // root replies use discussionId as parent
-          depth={0}
-          onReplyCreated={() => {}}
-        />
-      </div>
+      {/* Create top-level reply */}
+      {user && user.role !== "COMPANY" && (
+        <div className={styles.createReplySection}>
+          <CreateReply
+            discussionId={discussion.discussionId}
+            parentId={discussion.discussionId} // root replies use discussionId as parent
+            depth={0}
+            onReplyCreated={() => {}}
+          />
+        </div>
+      )}
 
       {/* Replies */}
       <div className={styles.commentSection}>
@@ -233,11 +238,7 @@ function DiscussionById() {
         <p className={styles.noReplies}>No replies yet. Be the first!</p>
       ) : (
         replyTree.map((reply) => (
-          <ReplyItem
-            key={reply.replyId} 
-            reply={reply} 
-            discussionId={id}
-          />
+          <ReplyItem key={reply.replyId} reply={reply} discussionId={id} />
         ))
       )}
     </div>

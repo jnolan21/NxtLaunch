@@ -79,6 +79,8 @@ function ReplyItem({ reply, discussionId, onReplyCreated }) {
       <div className={styles.threadBody}>{reply.content}</div>
 
       {/* Like + Reply Row */}
+
+      {user && user.role !== "COMPANY" && (
       <div className={styles.replyToolbar}>
         <button
           className={liked ? styles.likeButtonActive : styles.likeButton}
@@ -99,20 +101,20 @@ function ReplyItem({ reply, discussionId, onReplyCreated }) {
           Reply
         </button>
       </div>
-
-      {/* Reply Box */}
-      {showReplyBox && (
-        <CreateReplyReply
-          discussionId={discussionId}
-          parentId={reply.replyId}
-          onReplyCreated={() => {
-            setShowReplyBox(false);
-            if (onReplyCreated) onReplyCreated();
-          }}
-          closeBox={() => setShowReplyBox(false)}
-        />
       )}
-
+        {/* Reply Box */}
+        {showReplyBox && user && user.role !== "COMPANY" && (
+          <CreateReplyReply
+            discussionId={discussionId}
+            parentId={reply.replyId}
+            onReplyCreated={() => {
+              setShowReplyBox(false);
+              if (onReplyCreated) onReplyCreated();
+            }}
+            closeBox={() => setShowReplyBox(false)}
+          />
+        )}
+      
       {/* Render children recursively */}
       {reply.children?.map((child) => (
         <ReplyItem

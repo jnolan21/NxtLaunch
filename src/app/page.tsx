@@ -22,7 +22,6 @@ export default function Home() {
         />
         */}
 
-
         {/* Hero Section */}
         <div className="flex flex-col items-center text-center gap-6 sm:items-start sm:text-left">
           <h1 className="text-4xl font-bold text-black  leading-snug">
