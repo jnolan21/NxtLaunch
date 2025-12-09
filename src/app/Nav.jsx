@@ -13,11 +13,8 @@ function Nav () {
     const links = [
         {link: "/", label: "Home", auth: "any"},
         {link: "/profile", label: "Profile", auth: "auth", dynamic: true},
-        
-        {link: "/company/login", label: "Log In (Company)", auth: "guest"},
-        {link: "/company/signup", label: "Sign Up (Company)", auth: "guest"},
-        {link: "/applicant/login", label: "Log In (Applicant)", auth: "guest"},
-        {link: "/applicant/signup", label: "Sign Up (Applicant)", auth: "guest"},
+        {link: "/signup", label: "Sign Up", auth: "guest"},
+        {link: "/login", label: "Login", auth: "guest"},
         {link: "/applications", label: "Applications", auth: "auth"},
         {link: "/discussionHub", label: "Discussions", auth: "auth"},
     ];
