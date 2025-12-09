@@ -12,40 +12,90 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-    useEffect(() => {
-        async function fetchUser() {
-            try {
-                // Fetch the current user
-                const {data} = await client.query({query: mutations.ME_QUERY})
-                // Set the user state to the user or null for the whole app
-                console.log("AUTHCONTEXT.jsx - user");
-                console.log(data)
-                setUser(data?.me || null);
-            } catch (err) {
-                console.error("Failed to fetch user:", err);
-                setUser(null);
-            } finally {
-                setLoading(false);
-            }
+    /** ----------------------------------------------------
+   * FETCH USER ON PAGE LOAD
+   * Checks:
+   *   1. me       → Applicant
+   *   2. meCompany → Company
+   * ---------------------------------------------------- */
+  useEffect(() => {
+    async function fetchUser() {
+      try {
+        /** 🟦 Try getting the APPLICANT */
+        const { data: applicantData } = await client.query({
+          query: queries.ME_QUERY,
+          fetchPolicy: "no-cache"
+        });
+
+        if (applicantData?.me) {
+          setUser({ ...applicantData.me, role: "APPLICANT" });
+          setLoading(false);
+          return;
         }
+
+        /** 🟪 Try getting the COMPANY */
+        const { data: companyData } = await client.query({
+          query: queries.ME_COMPANY,
+          fetchPolicy: "no-cache"
+        });
+
+        if (companyData?.meCompany) {
+          setUser({ ...companyData.meCompany, role: "COMPANY" });
+          setLoading(false);
+          return;
+        }
+
+        /** None logged in */
+        setUser(null);
+      } catch (err) {
+        console.error("AuthContext fetchUser error:", err);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    }
 
     fetchUser();
   }, []);
 
-  // Login function — your mutation already returns token + user
-  const login = async (email, password) => {
+  /** ----------------------------------------------------
+   * LOGIN FOR APPLICANTS
+   * ---------------------------------------------------- */
+  const loginApplicant = async (email, password) => {
     const { data } = await client.mutate({
-      mutation: queries.LOGIN,
+      mutation: queries.LOGIN_APPLICANT,
       variables: { email, password }
     });
 
-    const { token, user } = data.login;
+    const { token, user } = data.loginApplicant;
 
-    // Store token in cookie
+    // Save token
     document.cookie = `auth_token=${token}; path=/; SameSite=Strict`;
 
-    setUser(user);
-    router.push("/dashboard");
+    // Save user
+    setUser({ ...user, role: "APPLICANT" });
+
+    router.push("/");
+  };
+
+  /** ----------------------------------------------------
+   * LOGIN FOR COMPANIES
+   * ---------------------------------------------------- */
+  const loginCompany = async (email, password) => {
+    const { data } = await client.mutate({
+      mutation: queries.LOGIN_COMPANY,
+      variables: { email, password }
+    });
+
+    const { token, company } = data.loginCompany;
+
+    document.cookie = `auth_token=${token}; path=/; SameSite=Strict`;
+
+    await client.clearStore();
+
+    setUser({ ...company, role: "COMPANY" });
+
+    router.push("/");
   };
 
   // Logout function
@@ -56,13 +106,14 @@ export function AuthProvider({ children }) {
 
     // Clear cookie
     document.cookie = "auth_token=; path=/; max-age=0; SameSite=Strict";
+    await client.clearStore();
 
     setUser(null);
-    router.push("/login");
+    router.push("/");
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, setUser, loading, loginApplicant,loginCompany, logout }}>
       {children}
     </AuthContext.Provider>
   );

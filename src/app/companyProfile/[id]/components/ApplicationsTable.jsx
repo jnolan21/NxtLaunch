@@ -1,0 +1,183 @@
+import {useState, useEffect, useMemo} from 'react'
+import ApplicationTableRow from './ApplicationTableRow';
+
+function ApplicationsTable({user, applications}) {
+    // Copy the users applications for local use/modification in this component
+    const [localData, setLocalData] = useState([]);
+    // Keep track of what the user has entered into the search bar
+    const [globalFilter, setGlobalFilter] = useState("");
+
+    // Pagination state management
+    const [currentPageNumber, setCurrentPageNumber] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useState(10);
+    const [totalPages, setTotalPages] = useState(1);
+
+
+    // Copy the data from the user's profile into component's local state on mount or change in data
+    useEffect(() => {
+        setLocalData(applications);
+    }, [applications]);
+
+
+    // Function to filter the data everytime a user presses a key in the global filter
+    const findGlobalSearchMatches = (app, search) => {
+        // 1) Return 'true' if search bar is empty
+        if (!search) {
+            return true;
+        }
+
+        // 2) Conver the search input to lower case and trim it
+        search = search.toLowerCase().trim();
+        const companyName = app.company.toLowerCase();
+        const jobTitle = app.position.toLowerCase();
+        const date = app.created_at.toLowerCase();
+        const status = app.status.toLowerCase();
+
+        // 3) Return 'true' if any of the fields of the application contain the search term
+        return companyName.includes(search) || jobTitle.includes(search) || date.includes(search) || status.includes(search);
+    }
+
+
+    // List containing the filtered applications, based on the user's search
+    // Only update the filteredData on render when either the data or search term have changed
+    const filteredData = useMemo(() => {
+        return localData.filter(app => findGlobalSearchMatches(app, globalFilter));
+    }, [localData, globalFilter]);
+
+
+    // Reset the current page number based on changing 'filteredData' from searches
+    useEffect(() => {
+        // Calculate the page info based on the newly filtered data
+        setTotalPages(Math.max(1, Math.ceil(filteredData.length / itemsPerPage)));
+        setCurrentPageNumber(filteredData.length === 0 ? 0 : 1);
+    }, [filteredData, itemsPerPage]);
+
+
+    // List which stores the current page applications
+    const currentPageData = useMemo(() => {
+        if (currentPageNumber === 0) return [];
+        const startIndex = (currentPageNumber - 1) * itemsPerPage;
+        return filteredData.slice(startIndex, startIndex + itemsPerPage);
+    }, [filteredData, currentPageNumber, itemsPerPage]);
+
+    // Change the current page
+    const changePage = (event) => {
+        event.preventDefault();
+        const value = event.target.value;
+        if (value === "Next" && currentPageNumber < totalPages) {
+            setCurrentPageNumber(currentPageNumber + 1);
+        } else if (value === "Next 5" && currentPageNumber + 5 <= totalPages) {
+            setCurrentPageNumber(currentPageNumber + 5);
+        } else if (value === "Previous" && currentPageNumber > 1) {
+            setCurrentPageNumber(currentPageNumber - 1);
+        } else if (value === "Previous 5" && currentPageNumber - 5 >= 1) {
+            setCurrentPageNumber(currentPageNumber - 5);
+        }
+    }
+
+
+    // If the user has no applications
+    if (!localData || localData.length === 0) {
+        return <p className="text-center mt-4 text-muted fs-5">No applications yet!</p>;
+    }
+
+
+    const updateAppField = (app, field, newValue) => {
+        // 1) Update the local data to include the change (so user can see it)
+        setLocalData(prev =>
+            prev.map(item =>
+                item.appId === app.appId ? { ...item, [field]: newValue } : item
+            )
+        );
+
+        // 2) Send backend frequest to submit the change to DynamoDB 'applications' table
+        //
+    };
+
+
+    return (
+        <div className="bg-white shadow-md rounded-lg p-6 mb-8">
+            <h2 className="text-xl font-semibold mb-4">Applications</h2>
+
+            {/* Global table search bar */}
+            <input
+                type="text"
+                className="w-full p-2 border border-gray-300 rounded-md mb-4"
+                placeholder="Search by any column..."
+                value={globalFilter}
+                onChange={e => setGlobalFilter(e.target.value)}
+            />
+            <div className="overflow-x-auto">
+                {/* Table with fixed size columns */}
+                <table className="min-w-full border border-gray-200 rounded-lg">
+                    {/* Table headers */}
+                    <thead className="bg-gray-100 text-gray-700">
+                        <tr>
+                            <th className="px-4 py-2 text-left">Company</th>
+                            <th className="px-4 py-2 text-left">Position</th>
+                            <th className="px-4 py-2 text-left">Applied On</th>
+                            <th className="px-4 py-2 text-left">Updated On</th>
+                            <th className="px-4 py-2 text-left">Status</th>
+                        </tr>
+                    </thead>
+
+                    {/* Filtered applications data to populate the table */}
+                    <tbody>
+                        {/* Each app row in the table will display an individual apps information */}
+                        
+                        <ApplicationTableRow
+                            currentPageData={currentPageData}
+                            updateAppField={updateAppField}
+                        />
+                    </tbody>
+                </table>
+
+                {/* Pagination controls */}
+                <div className="flex justify-between items-center mt-4">
+                    {/* Left: Pagination buttons */}
+                    <div className="flex gap-2">
+                        {/*
+                        <button onClick={changePage} value="Previous 5" disabled={currentPageNumber <= 5 || totalPages === 0}>
+                            « 5
+                        </button>
+                        */}
+                        {currentPageNumber > 1 && (
+                        <button onClick={changePage} value="Previous" disabled={currentPageNumber <= 1 || totalPages === 0} className="px-2 py-1 border rounded">
+                            Previous
+                        </button>
+                        )}
+                        <span> Page {currentPageNumber} of {totalPages}</span>
+                        {currentPageNumber < totalPages && (
+                            <button onClick={changePage} value="Next" disabled={currentPageNumber >= totalPages || totalPages === 0} className="px-2 py-1 border rounded">
+                                Next
+                            </button>
+                        )}
+                        {/*
+                        <button onClick={changePage} value="Next 5" disabled={currentPageNumber + 5 > totalPages || totalPages === 0}>
+                            5 »
+                        </button>
+                        */}
+                    </div>
+
+                    {/* Right: Items per page */}
+                    <div className="flex gap-2 items-center">
+                        <span>Per Page:</span>
+                        <select 
+                        id="itemsPerPage" 
+                        value={itemsPerPage} 
+                        onChange={event => setItemsPerPage(Number(event.target.value))} 
+                        className="border rounded px-2 py-1"
+                        >
+                        <option value={5}>5</option>
+                        <option value={10}>10</option>
+                        <option value={25}>25</option>
+                        <option value={50}>50</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default ApplicationsTable;

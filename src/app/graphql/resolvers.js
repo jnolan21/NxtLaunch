@@ -1,33 +1,35 @@
-import {GraphQLError} from 'graphql';
+import { GraphQLError } from "graphql";
 import { dynamo } from "@/config/awsClients";
 import {
-    QueryCommand,
-    GetCommand,
-    PutCommand,
-    DeleteCommand,
-    UpdateCommand,
-    ScanCommand,
-    BatchGetCommand
+  QueryCommand,
+  GetCommand,
+  PutCommand,
+  DeleteCommand,
+  UpdateCommand,
+  ScanCommand,
+  BatchGetCommand,
 } from "@aws-sdk/lib-dynamodb";
-import validation from '@/app/data/validation';
+import validation from "@/app/data/validation";
 import redis from "@/config/redis";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import {v4 as uuid} from 'uuid'; //for generating _id's
+import { v4 as uuid } from "uuid"; //for generating _id's
 // S3 imports
-import {s3} from "@/config/awsClients";
+import { s3 } from "@/config/awsClients";
 import {
   PutObjectCommand,
   DeleteObjectCommand,
-  GetObjectCommand
+  GetObjectCommand,
 } from "@aws-sdk/client-s3";
-import {getSignedUrl} from "@aws-sdk/s3-request-presigner";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { userData, discussionData } from "../data";
+import { create } from "domain";
 
 // DynamoDB table name
 
 export const resolvers = {
   Query: {
-    user: async (_, {id}) => {
+    user: async (_, { id }) => {
       // Get one user
       id = validation.checkId(id);
       // First, check Redis
@@ -41,35 +43,35 @@ export const resolvers = {
         // Query DynamoDB to get the user by the primary key, userId
         const results = await dynamo.send(
           new GetCommand({
-            TableName: 'Users',
-            Key: {userId: id},
+            TableName: "Users",
+            Key: { userId: id },
           })
         );
         let user = results.Item;
         // Throw if user not found
         if (!user) {
-          throw new GraphQLError('User Not Found', {
-            extensions: {code: 'NOT_FOUND'}
+          throw new GraphQLError("User Not Found", {
+            extensions: { code: "NOT_FOUND" },
           });
         }
         delete user.password;
         // Catche the user
-        await redis.set(`userId:${id}`, JSON.stringify(user), 'EX', 86400)
+        await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 300); // 5 minutes
         // Return user
         return user;
       } catch (e) {
         throw new GraphQLError(e.message, {
-          extensions: {code: 'INTERNAL_SERVER_ERROR'}
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
         });
       }
     },
     // Used by AuthContext.jsx to get the current user
-    me: async (_, __, {req}) => {
+    me: async (_, __, { req }) => {
       try {
         if (!req || !req.headers) return null;
 
         // 1) Read cookie
-        const cookie = req.headers.get('cookie') || "";
+        const cookie = req.headers.get("cookie") || "";
         const token = cookie.split("auth_token=")[1]?.split(";")[0];
         if (!token) return null;
 
@@ -80,7 +82,11 @@ export const resolvers = {
         } catch {
           return null;
         }
+        if (decodedJWT.companyId) {
+          return null;
+        }
         const userId = decodedJWT.userId;
+        if (!userId) return null;
 
         // 3) Get user from cache or DynamoDB
         let user;
@@ -88,161 +94,306 @@ export const resolvers = {
         if (cachedUser) {
           user = JSON.parse(cachedUser);
         } else {
-          const res = await dynamo.send(new GetCommand({
-            TableName: "Users",
-            Key: {userId}
-          }));
+          const res = await dynamo.send(
+            new GetCommand({
+              TableName: "Users",
+              Key: { userId },
+            })
+          );
           if (!res.Item) return null;
           user = res.Item;
+          delete user.password;
           // Add user to cache
-          await redis.setex(`userId:${userId}`, 86400, JSON.stringify(user));
+          await redis.setex(`userId:${userId}`, 300, JSON.stringify(user));
         }
-
-
-        // 4) Get all applications from the cache, or from DynamoDB
-        // Promise all concurrency source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all
-        /*
-        let applications = await Promise.all(
-          (user.applications ?? []).map(async (appId) => {
-            try {
-              // A) Check for the application in Redis cache
-              const cachedApp = await redis.get(`appId:${appId}`);
-              if (cachedApp) return JSON.parse(cachedApp);
-
-              // B) Fetch the application from DynamoDB
-              const res = await dynamo.send(new GetCommand({
-                TableName: 'applications',
-                Key: {appId}
-              }));
-              const app = res.Item;
-              if (app) {
-                // C) Store the application in Redis cache
-                await redis.setex(`appId:${app.appId}`, 86400, JSON.stringify(app));
-                return app;
-              } else {
-                console.warn(`Application ${appId} not found in DynamoDB`);
-                return null;
-              }
-            } catch (e) {
-              console.error(`Error fetching application ${appId}: ${e.message}`);
-              return null;
-            }
-          })
-        );
-        // Filter out any nulls that resulted from failed DynamoDB calls
-        applications = applications.filter(app => app !== null);
-        */
-        return {
-          userId: user.userId,
-          email: user.email,
-          username: user.username,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          createdAt: user.createdAt,
-          isVerified: user.isVerified,
-          resumes: user.resumes,
-          documents: user.documents
-        };
+        return user;
       } catch (e) {
         console.error("Error in 'me' resolver:", e);
         return null;
       }
     },
-    // Get all 'applications' from supabase for a given user
-    getUserApplications: async (_, args) => {
-      // 1) Validate input
-      let userId = validation.checkId(args.userId);
-      let user;
+    company: async (_, { id }) => {
+      const companyId = validation.checkId(id);
 
-      // 2) Get the user from cache or from DynamoDB
-      let cachedUser = await redis.get(`userId:${userId}`);
-      if (cachedUser) {
-        user = JSON.parse(cachedUser);
-      } else {
-        const results = await dynamo.send(new GetCommand({
-          TableName: "Users",
-          Key: {userId}
-        }));
-        user = results.Item;
-        // Throw if user not found
-        if (!user) {
-          throw new GraphQLError('User Not Found', {
-            extensions: {code: 'NOT_FOUND'}
-          });
-        }
-        delete user.password;
-        // Catche the user
-        await redis.set(`userId:${userId}`, JSON.stringify(user), 'EX', 86400)
-      }
+      const res = await dynamo.send(
+        new GetCommand({
+          TableName: "Companies",
+          Key: { companyId },
+        })
+      );
 
-      // 3) Get the application IDs from the user
-      const appIds = user?.applications;
-
-      // 2) Check Redis cache for application object
-      const cachedApps = {};
-      const appIdsToFetch = [];
-      for (const appId of appIds) {
-        let key = `appId:${appId}`;
-        const cached = await redis.get(key);
-        if (cached) {
-          // Add a clone of the cached application to my object
-          cachedApps[appId] = {...JSON.parse(cached)};
-        } else {
-          appIdsToFetch.push(appId);
-        }
-      }
-
-      // 2) B) If all applications were in cache, return without fetching
-      if (appIdsToFetch.length === 0) {
-        // Return in sorted order (most recently updated_at first)
-        return Object.values(cachedApps)
-          .sort((app1, app2) => new Date(app2.updated_at) - new Date(app1.updated_at));
-      }
-
-      // 3) Create a BatchGetCommand to effeciently get all application items
-      // source: https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/
-      const keys = appIdsToFetch.map(appId => ({
-        appId,
-        userId
-      }));
-
-      // 3) Get all applications for this user from DynamoDB
-      let appsFromDynamo = [];
-      try {
-        const res = await dynamo.send(
-          new BatchGetCommand({
-            RequestItems: {
-              applications: {Keys: keys}
-            }
-          })
-        );
-
-        appsFromDynamo = res.Responses?.applications || [];
-        console.log("Applications received from DynamoDB:", appsFromDynamo);
-      } catch (e) {
-        console.error(`Error in getUserApplications resolver: ${e.message}`);
-        throw new GraphQLError(`Error fetching user's applications: ${e.message}`, {
-          extensions: {code: "INTERNAL_SERVER_ERROR"}
+      if (!res.Item) {
+        throw new GraphQLError("Company not found", {
+          extensions: { code: "NOT_FOUND" },
         });
       }
 
-      // 4) Cache each application fetched from DynamoDB
-      for (const app of appsFromDynamo) {
-        let key = `appId:${app.appId}`;
-        await redis.setex(key, 86400, JSON.stringify(app));
-        cachedApps[app.appId] = app;
-      }
+      return res.Item;
+    },
+    meCompany: async (_, __, { req }) => {
+      try {
+        if (!req || !req.headers) return null;
 
-      // 5) Merge cahced apps and fetch apps and return
-      const returnApplications = Object.values(cachedApps)
-        .sort((app1, app2) => new Date(app2.updated_at) - new Date(app1.updated_at));
-      console.log("Return applications from getUserApplications", returnApplications);
-      return returnApplications;
+        // Get cookie
+        const cookie = req.headers.get("cookie") || "";
+        const token = cookie.split("auth_token=")[1]?.split(";")[0];
+        if (!token) return null;
+
+        // Decode token
+        let decodedJWT;
+        try {
+          decodedJWT = jwt.verify(token, process.env.JWT_SECRET);
+        } catch {
+          return null;
+        }
+
+        // Check if token belongs to a COMPANY
+        if (!decodedJWT.companyId) return null;
+
+        const companyId = decodedJWT.companyId;
+
+        // Try Redis
+        let cached = await redis.get(`companyId:${companyId}`);
+        if (cached) return JSON.parse(cached);
+
+        // Otherwise fetch from DynamoDB
+        const res = await dynamo.send(
+          new GetCommand({
+            TableName: "Companies",
+            Key: { companyId },
+          })
+        );
+
+        if (!res.Item) return null;
+
+        const company = res.Item;
+
+        await redis.set(
+          `companyId:${companyId}`,
+          JSON.stringify(company),
+          "EX",
+          300
+        ); // 5 minutes
+
+        return company;
+      } catch (err) {
+        console.error("Error in meCompany:", err);
+        return null;
+      }
+    },
+
+    getUserApplications: async (_, args) => {
+      const userId = validation.checkId(args.userId);
+      try {
+        const res = await dynamo.send(
+          new QueryCommand({
+            TableName: "applications",
+            IndexName: "userId-index",
+            KeyConditionExpression: "userId = :u",
+            ExpressionAttributeValues: {
+              ":u": userId,
+            },
+          })
+        );
+
+        const applications = res.Items || [];
+        //redis
+        return applications;
+      } catch (e) {
+        console.log("Error in getUserApplications: ", e);
+        throw new GraphQLError(`Error fetching applications: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+    // get all application listings
+    getApplicationListings: async () => {
+      try {
+        //add redis caching here
+
+        const res = await dynamo.send(
+          new ScanCommand({
+            TableName: "ApplicationListings",
+          })
+        );
+
+        const listings = res.Items || [];
+
+        return listings;
+      } catch (e) {
+        console.log("Error fetching application listings: ", e.message);
+        throw new GraphQLError(
+          `Error fetching application listings: ${e.message}`,
+          {
+            extensions: { code: "INTERNAL_SERVER_ERROR" },
+          }
+        );
+      }
+    },
+    //get a specific application listing
+    getApplicationListing: async (_, { listingId }) => {
+      try {
+        //add redis here
+
+        const res = await dynamo.send(
+          new GetCommand({
+            TableName: "ApplicationListings",
+            Key: { listingId },
+          })
+        );
+        if (!res.Item)
+          throw new GraphQLError("Listing not found", {
+            extensions: { code: "NOT_FOUND" },
+          });
+        //redis
+        return res.Item;
+      } catch (e) {
+        console.log("Error fetching listing:", e.message);
+        throw new GraphQLError(`Error fetching listing: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+    /* Discussion queries */
+    getAllDiscussions: async () => {
+      try {
+        const cached = await redis.get(`allDiscussions`);
+        if (cached) {
+          return JSON.parse(cached);
+        }
+        const discussions = await discussionData.getAllDiscussions();
+
+        await redis.set(
+          `allDiscussions`,
+          JSON.stringify(discussions),
+          "EX",
+          300
+        );
+        return discussions;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+    getDiscussionById: async (_, { id }) => {
+      try {
+        validation.checkId(id);
+
+        let cached = await redis.get(`discussionId:${id}`);
+        if (cached) {
+          console.log("cached discussion:", JSON.parse(cached));
+          return JSON.parse(cached);
+        }
+        console.log("Fetching discussion from data layer, id:", id);
+        const discussion = await discussionData.getDiscussionById(id);
+        console.log("discussion", discussion);
+          
+
+        await redis.set(
+          `discussionId:${id}`,
+          JSON.stringify(discussion),
+          "EX",
+          300
+        );
+        return discussion;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+    getRepliesByDiscussionId: async (_, { discussionId }) => {
+      try {
+        validation.checkId(discussionId);
+
+        let cached = await redis.get(`discussionId:${discussionId}:replies`);
+        if (cached) {
+          return JSON.parse(cached);
+        }
+        const replies = await discussionData.getRepliesByDiscussionId(
+          discussionId
+        );
+        console.log("discussionId:", discussionId);
+        await redis.set(
+          `discussionId:${discussionId}:replies`,
+          JSON.stringify(replies),
+          "EX",
+          300
+        ); // 5 minutes
+        return replies;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+    getLikesByDiscussionId: async (_, { discussionId }) => {
+      try {
+        validation.checkId(discussionId);
+
+        let cached = await redis.get(`discussionId:${discussionId}:likes`);
+        if (cached) {
+          return JSON.parse(cached);
+        }
+
+        const results = await discussionData.getLikesByDiscussionId(
+          discussionId
+        );
+
+        const likes = results.Items || [];
+        await redis.set(
+          `discussionId:${discussionId}:likes`,
+          JSON.stringify(likes),
+          "EX",
+          300
+        );
+        return likes;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+    getLikesByReplyId: async (_, { discussionId, replyId }) => {
+      try {
+        validation.checkId(discussionId);
+        validation.checkId(replyId);
+
+        let cached = await redis.get(`reply:${replyId}:likes`);
+        if (cached) {
+          return JSON.parse(cached);
+        }
+
+        const results = await discussionData.getLikesByReplyId(
+          discussionId,
+          replyId
+        );
+
+        // Filter for specific reply
+        const likes = (results.Items || []).filter(
+          (item) => item.SK && item.SK.includes(`REPLY#${replyId}`)
+        );
+
+        await redis.set(
+          `reply:${replyId}:likes`,
+          JSON.stringify(likes),
+          "EX",
+          300
+        );
+        return likes;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
     },
   },
+
+  //MUTATIONS
   Mutation: {
     // Register a user
-    register: async (_, args) => {
+    registerApplicant: async (_, args) => {
       // Valid input
       let email = validation.checkEmail(args.email);
       let username = validation.checkUsername(args.username);
@@ -253,7 +404,7 @@ export const resolvers = {
 
       if (password !== confirmPassword) {
         throw new GraphQLError("Passwords do not match.", {
-          extensions: {code: "BAD_USER_INPUT"},
+          extensions: { code: "BAD_USER_INPUT" },
         });
       }
 
@@ -261,24 +412,55 @@ export const resolvers = {
       try {
         const results = await dynamo.send(
           new QueryCommand({
-              TableName: 'Users',
-              IndexName: "email-index",
-              KeyConditionExpression: "email = :email",
-              ExpressionAttributeValues: {
-                  ":email": email
-              },
-              Limit: 1,
+            TableName: "Users",
+            IndexName: "email-index",
+            KeyConditionExpression: "email = :email ",
+            ExpressionAttributeValues: {
+              ":email": email,
+            },
+            Limit: 1,
           })
         );
         const foundUser = results.Items?.[0];
         if (foundUser) {
-          throw new GraphQLError(`User already exists with the email: ${email}`, {
-            extensions: {code: "BAD_USER_INPUT"}
-          })
+          throw new GraphQLError(
+            `User already exists with the email: ${email}`,
+            {
+              extensions: { code: "BAD_USER_INPUT" },
+            }
+          );
         }
       } catch (e) {
-        throw new GraphQLError((`Register error: ${e.message}`), {
-          extensions: {code: 'BAD_USER_INPUT'}
+        throw new GraphQLError(`Register error: ${e.message}`, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      // Make sure username is not taken
+      try {
+        const results = await dynamo.send(
+          new QueryCommand({
+            TableName: "Users",
+            IndexName: "username-index",
+            KeyConditionExpression: "username = :username ",
+            ExpressionAttributeValues: {
+              ":username": username,
+            },
+            Limit: 1,
+          })
+        );
+        const foundUser = results.Items?.[0];
+        if (foundUser) {
+          throw new GraphQLError(
+            `User already exists with the username: ${username}`,
+            {
+              extensions: { code: "BAD_USER_INPUT" },
+            }
+          );
+        }
+      } catch (e) {
+        throw new GraphQLError(`Register error: ${e.message}`, {
+          extensions: { code: "BAD_USER_INPUT" },
         });
       }
 
@@ -293,29 +475,41 @@ export const resolvers = {
         lastName,
         password: hashedPassword,
         createdAt: new Date().toISOString(),
+        updatedAt: null,
         isVerified: true,
         resumes: {},
         documents: {},
-        applications: []
+        applications: [],
+        school: null,
+        major: null,
+        location: null,
+        graduationDate: null,
+        bio: null,
+        company: null,
+        desiredRoles: [],
+        interests: [],
+        links: [],
+        profilePicture: null,
+        phone: null,
       };
 
       try {
         await dynamo.send(
           new PutCommand({
-            TableName: 'Users',
+            TableName: "Users",
             Item: newUser,
           })
         );
         delete newUser.password;
         return newUser;
       } catch (e) {
-        throw new GraphQLError((`Could not register user: ${e.message}`), {
-          extensions: {code: 'INTERNAL_SERVER_ERROR'}
+        throw new GraphQLError(`Could not register user: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
         });
       }
     },
     // Attempt to log the user in
-    login: async (_, {email, password}) => {
+    loginApplicant: async (_, { email, password }) => {
       // Valid input
       email = validation.checkEmail(email);
       password = validation.checkPassword(password);
@@ -325,36 +519,36 @@ export const resolvers = {
       try {
         const results = await dynamo.send(
           new QueryCommand({
-              TableName: 'Users',
-              IndexName: "email-index",
-              KeyConditionExpression: "email = :email",
-              ExpressionAttributeValues: {
-                  ":email": email
-              },
-              Limit: 1,
+            TableName: "Users",
+            IndexName: "email-index",
+            KeyConditionExpression: "email = :email",
+            ExpressionAttributeValues: {
+              ":email": email,
+            },
+            Limit: 1,
           })
         );
-        console.log("DYNAMO RES:", results.Items?.[0])
+        console.log("DYNAMO RES:", results.Items?.[0]);
         user = results.Items?.[0];
         if (!user) {
           console.error(`Invalid login credentials.`);
           throw new GraphQLError(`Invalid login credentials.`, {
-            extensions: {code: "UNAUTHORIZED"}
-          })
+            extensions: { code: "UNAUTHORIZED" },
+          });
         }
       } catch (e) {
         console.error(`Error getting user from DynamoDB: ${e.message}`);
         throw new GraphQLError(e.message, {
-          extensions: {code: 'INTERNAL_SERVER_ERROR'}
-        })
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
       }
 
       // Compare passwords
       const passwordsMatch = await bcrypt.compare(password, user.password);
       if (!passwordsMatch) {
         throw new GraphQLError("Invalid login credentials.", {
-          extensions: {code: 'UNAUTHORIZED'}
-        })
+          extensions: { code: "UNAUTHORIZED" },
+        });
       }
 
       // Successful login - generate JWT
@@ -369,40 +563,191 @@ export const resolvers = {
           isVerified: user.isVerified,
           resumes: user.resumes,
           documents: user.documents,
+          role: "APPLICANT",
         },
         process.env.JWT_SECRET,
-        {expiresIn: "7d"}
+        { expiresIn: "7d" }
       );
 
       // Set redis session
       const sessionKey = `userId:${user.userId}`;
-      const sessionValue = {
-        userId: user.userId,
-        email: user.email,
-        username: user.username,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        createdAt: user.createdAt,
-        isVerified: user.isVerified,
-        resumes: user.resumes,
-        documents: user.documents,
-      };
+      const sessionValue = {...user};
+      delete sessionValue.password;
 
       // Add user to redis
-      const userExists = await redis.get(sessionKey);
-      if (!userExists) {
-        try {
-          await redis.set(sessionKey, JSON.stringify(sessionValue), 'EX', 86400); // 24 hour expiration
-        } catch (e) {
-          throw new GraphQLError(`Redis error in login: ${e.message}`, {
-            extensions: {code: "INTERNAL_SERVER_ERROR"}
-          })
-        }
-      }
+      await redis.set(
+        sessionKey,
+        JSON.stringify(sessionValue),
+        "EX",
+        300
+      ); // 5 minutes expiration
       delete user.password;
 
       // Return the user and JWT
-      return {user: {...user}, token};
+      return { user: { ...user }, token };
+    },
+    registerCompany: async (_, args) => {
+      let {
+        companyName,
+        industry,
+        website,
+        email,
+        location,
+        password,
+        confirmPassword,
+      } = args;
+
+      // Validate inputs
+      email = validation.checkEmail(email);
+      companyName = validation.checkString(companyName, "companyName");
+      industry = validation.checkString(industry, "industry");
+      website = validation.checkString(website, "website");
+      location = validation.checkLocation(location);
+      password = validation.checkPassword(password);
+      confirmPassword = validation.checkPassword(confirmPassword);
+
+      if (password !== confirmPassword) {
+        throw new GraphQLError("Passwords do not match.", {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      // Ensure email is not taken
+      try {
+        const results = await dynamo.send(
+          new QueryCommand({
+            TableName: "Companies",
+            IndexName: "email-index",
+            KeyConditionExpression: "email = :email",
+            ExpressionAttributeValues: {
+              ":email": email,
+            },
+            Limit: 1,
+          })
+        );
+
+        if (results.Items?.[0]) {
+          throw new GraphQLError(
+            `Company already exists with email: ${email}`,
+            {
+              extensions: { code: "BAD_USER_INPUT" },
+            }
+          );
+        }
+      } catch (e) {
+        throw new GraphQLError(`Register company error: ${e.message}`, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      // Create new company record
+      const companyId = uuid();
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      const newCompany = {
+        companyId,
+        companyName,
+        industry,
+        website,
+        email,
+        location,
+        password: hashedPassword,
+        createdAt: new Date().toISOString(),
+        isVerified: true,
+        documents: {},
+        profilePicture: null,
+        bio: null,
+        applications: [],
+      };
+      console.log("trying to send");
+      try {
+        await dynamo.send(
+          new PutCommand({
+            TableName: "Companies",
+            Key: { companyId },
+            Item: newCompany,
+          })
+        );
+
+        delete newCompany.password;
+        return newCompany;
+      } catch (e) {
+        throw new GraphQLError(`Could not register company: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+    loginCompany: async (_, { email, password }) => {
+      email = validation.checkEmail(email);
+      password = validation.checkPassword(password);
+
+      // Fetch company by email
+      let company;
+      try {
+        const results = await dynamo.send(
+          new QueryCommand({
+            TableName: "Companies",
+            IndexName: "email-index",
+            KeyConditionExpression: "email = :email",
+            ExpressionAttributeValues: {
+              ":email": email,
+            },
+            Limit: 1,
+          })
+        );
+
+        company = results.Items?.[0];
+
+        if (!company) {
+          throw new GraphQLError("Invalid company login credentials.", {
+            extensions: { code: "UNAUTHORIZED" },
+          });
+        }
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+
+      // Validate password
+      const passwordsMatch = await bcrypt.compare(password, company.password);
+      if (!passwordsMatch) {
+        throw new GraphQLError("Invalid login credentials.", {
+          extensions: { code: "UNAUTHORIZED" },
+        });
+      }
+
+      // Create JWT
+      const token = jwt.sign(
+        {
+          companyId: company.companyId,
+          email: company.email,
+          companyName: company.companyName,
+          role: "COMPANY",
+        },
+        process.env.JWT_SECRET,
+        { expiresIn: "7d" }
+      );
+
+      // Cache company session
+      const sessionKey = `companyId:${company.companyId}`;
+
+      const sessionValue = {
+        companyId: company.companyId,
+        companyName: company.companyName,
+        email: company.email,
+        industry: company.industry,
+        website: company.website,
+        location: company.location,
+        createdAt: company.createdAt,
+        isVerified: company.isVerified,
+      };
+
+      await redis.set(sessionKey, JSON.stringify(sessionValue), "EX", 300); // 5 minutes
+
+      delete company.password;
+
+      return { company, token };
     },
     // Log the user out - clear the cookie
     logout: async () => {
@@ -420,54 +765,107 @@ export const resolvers = {
       */
     },
 
-
     /********************* S3 resolvers below *********************/
-    
+
     /** Get S3 URL for uploading a file **/
-    getUploadUrl: async(_, args) => {
+    getUploadUrl: async (_, args) => {
       try {
         // 1) Validate input
         let fileName = validation.checkFileName(args.fileName);
         let fileMimeType = validation.checkFileType(args.fileMimeType);
-        let fileCategory = validation.checkString(args.fileCategory, "fileCategory");
+        let fileCategory = validation.checkString(
+          args.fileCategory,
+          "fileCategory"
+        );
         if (!validation.fileNameMatchesType(fileName, fileMimeType)) {
-          throw new GraphQLError(`File extension does not match MIME type: ${fileName} (${fileMimeType})`, {
-            extensions: {code: "BAD_USER_INPUT"}
-          });
+          throw new GraphQLError(
+            `File extension does not match MIME type: ${fileName} (${fileMimeType})`,
+            {
+              extensions: { code: "BAD_USER_INPUT" },
+            }
+          );
         }
         let userId = validation.checkId(args.userId);
 
         // 2) Generate a unique key (path) for this file in the S3 bucket
-        const folder = (fileCategory === "resume") ? "resumes" : "documents";
-        const key = `uploads/${userId}/${folder}/${Date.now()}-${fileName}`
+        let folder;
+        if (fileCategory === "resume") folder = "resumes";
+        else if (fileCategory === "profile") folder = "profilePicture";
+        else folder = "documents";
+        const key = `uploads/${userId}/${folder}/${Date.now()}-${fileName}`;
+
+        console.log(`Generating S3 upload URL for key: ${key}`);
 
         // 3) Create the command to put the object (file) into S3
         const command = new PutObjectCommand({
-          Bucket: process.env.S3_BUCKET,    // S3 bucket name
-          Key: key,                              // Path iinside the bucket
-          ContentType: fileMimeType,            // File type
-          ACL: "private",                   // File is private by default
+          Bucket: process.env.S3_BUCKET, // S3 bucket name
+          Key: key, // Path iinside the bucket
+          ContentType: fileMimeType, // File type
+          ACL: "private", // File is private by default
         });
+
+        console.log("PutObjectCommand created:", command);
 
         // 4) Generate a signed URL that will expire in 300 seconds = 5 minutes
         // This will let our user upload directly into S3!
-        const url = await getSignedUrl(s3, command, {expiresIn: 300});
+        const url = await getSignedUrl(s3, command, { expiresIn: 300 });
+
+        console.log(`Generated signed S3 upload URL: ${url}`);
 
         // 5) Return the signed url and key
-        return {url, key};
+        return { url, key };
       } catch (e) {
         console.error(`getUploadUrl resolver error: ${e.message}`);
         throw new GraphQLError(`getUploadUrl resolver error: ${e.message}`, {
-          extensions: {code: "INTERNAL_SERVER_ERROR"}
-        })
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
       }
     },
-    
+    getCompanyUploadUrl: async (_, args) => {
+      try {
+        let fileName = validation.checkFileName(args.fileName);
+        let fileMimeType = validation.checkFileType(args.fileMimeType);
+        let fileCategory = validation.checkString(
+          args.fileCategory,
+          "fileCategory"
+        );
+        let companyId = validation.checkId(args.companyId);
+
+        if (!validation.fileNameMatchesType(fileName, fileMimeType)) {
+          throw new GraphQLError(
+            `File extension does not match MIME type: ${fileName} (${fileMimeType})`,
+            { extensions: { code: "BAD_USER_INPUT" } }
+          );
+        }
+
+        let folder;
+        if (fileCategory === "profile") folder = "companyProfilePicture";
+        else folder = "companyDocuments";
+
+        const key = `uploads/company/${companyId}/${folder}/${Date.now()}-${fileName}`;
+
+        const command = new PutObjectCommand({
+          Bucket: process.env.S3_BUCKET,
+          Key: key,
+          ContentType: fileMimeType,
+          ACL: "private",
+        });
+
+        const url = await getSignedUrl(s3, command, { expiresIn: 300 });
+
+        return { url, key };
+      } catch (e) {
+        throw new GraphQLError(`getCompanyUploadUrl error: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+
     /** Get S3 URL for deleting a file **/
     getDeleteUrl: async (_, args) => {
       try {
         // 1) Validate input
-        let key = validation.checkString(args.key, 'key');
+        let key = validation.checkString(args.key, "key");
 
         // 2) Generate command for deleting the S3 file
         const command = new DeleteObjectCommand({
@@ -476,13 +874,13 @@ export const resolvers = {
         });
 
         // 3) Generate a signed URL for deleting the file
-        const url = await getSignedUrl(s3, command, {expiresIn: 300});
+        const url = await getSignedUrl(s3, command, { expiresIn: 300 });
 
         // 4) Return the signed url
-        return {url};
+        return { url };
       } catch (e) {
         throw new GraphQLError(`Error creating 'delete' S3 URL: ${e.message}`, {
-          extensions: {code: "INTERNAL_SERVER_ERROR"}
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
         });
       }
     },
@@ -492,16 +890,19 @@ export const resolvers = {
       // 1) Validate input
       let userId = validation.checkId(args.userId);
       let fileName = validation.checkFileName(args.fileName);
-      let fileType = validation.checkString(args.fileType, 'file type');
-      let fileUrl = validation.checkString(args.fileUrl, 'file URL');
-      if (fileType.toLowerCase() !== 'resume' && fileType.toLowerCase() !== 'document') {
+      let fileType = validation.checkString(args.fileType, "file type");
+      let fileUrl = validation.checkString(args.fileUrl, "file URL");
+      if (
+        fileType.toLowerCase() !== "resume" &&
+        fileType.toLowerCase() !== "document"
+      ) {
         throw new GraphQLError("File must be a 'resume' or other 'document'.", {
-          extensions: {code: "BAD_USER_INPUT"}
+          extensions: { code: "BAD_USER_INPUT" },
         });
       }
 
       // 2) Determine whether to update user's 'resumes' or 'documents' field
-      const updateField = (fileType === "resume") ? "resumes" : "documents";
+      const updateField = fileType === "resume" ? "resumes" : "documents";
       const updateExpression = `SET ${updateField}.#name = :url`;
 
       // 3) Update the User in DynamoDB
@@ -509,11 +910,11 @@ export const resolvers = {
         const res = await dynamo.send(
           new UpdateCommand({
             TableName: "Users",
-            Key: {userId},
+            Key: { userId },
             UpdateExpression: updateExpression,
-            ExpressionAttributeNames: {"#name": fileName},
-            ExpressionAttributeValues: {":url": fileUrl},
-            ReturnValues: "ALL_NEW"
+            ExpressionAttributeNames: { "#name": fileName },
+            ExpressionAttributeValues: { ":url": fileUrl },
+            ReturnValues: "ALL_NEW",
           })
         );
 
@@ -523,12 +924,46 @@ export const resolvers = {
           `userId:${userId}`,
           JSON.stringify(res.Attributes),
           "EX",
-          86400
-        );
+          300
+        ); // 5 minutes
         return res.Attributes;
       } catch (e) {
         throw new GraphQLError(`addUserFile resolver error: ${e.message}`, {
-          extensions: {code: "INTERNAL_SERVER_ERROR"}
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+    addCompanyFile: async (_, args) => {
+      let companyId = validation.checkId(args.companyId);
+      let fileName = validation.checkFileName(args.fileName);
+      let fileUrl = validation.checkString(args.fileUrl, "fileUrl");
+      let fileType = validation.checkString(args.fileType, "fileType");
+
+      const field = "documents";
+
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Companies",
+            Key: { companyId },
+            UpdateExpression: `SET ${field}.#name = :url`,
+            ExpressionAttributeNames: { "#name": fileName },
+            ExpressionAttributeValues: { ":url": fileUrl },
+            ReturnValues: "ALL_NEW",
+          })
+        );
+
+        await redis.set(
+          `companyId:${companyId}`,
+          JSON.stringify(res.Attributes),
+          "EX",
+          300
+        ); // 5 minutes
+
+        return res.Attributes;
+      } catch (e) {
+        throw new GraphQLError(`addCompanyFile error: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
         });
       }
     },
@@ -537,7 +972,7 @@ export const resolvers = {
     getViewUrl: async (_, args) => {
       try {
         // 1) Validate input
-        let key = validation.checkString(args.key, 'key');
+        let key = validation.checkString(args.key, "key");
 
         // 2) Command to get file from S3
         const command = new GetObjectCommand({
@@ -546,54 +981,291 @@ export const resolvers = {
         });
 
         // Return the signed URL
-        const url = await getSignedUrl(s3, command, {expiresIn: 300});
-        return {url};
+        const url = await getSignedUrl(s3, command, { expiresIn: 300 });
+        return { url };
       } catch (e) {
-        throw new GraphQLError(`Error generating view URL (getViewUrl resolver): ${e.message}`, {
-          extensions: {code: "INTERNAL_SERVER_ERROR"}
-        });
+        throw new GraphQLError(
+          `Error generating view URL (getViewUrl resolver): ${e.message}`,
+          {
+            extensions: { code: "INTERNAL_SERVER_ERROR" },
+          }
+        );
       }
     },
 
     /** Delete S3 file **/
     deleteUserFile: async (_, args) => {
       // 1) Validate input
-      let userId = validation.checkId(args.userId);
-      let fileName = validation.checkFileName(args.fileName);
-      let fileType = validation.checkString(args.fileType, 'fileType');
-      let key = validation.checkString(args.key, 'key');
-      const field = (fileType === 'resume') ? 'resumes' : 'documents';
+      let userId, fileName, fileType, key;
+      try {
+        userId = validation.checkId(args.userId);
+        fileName = validation.checkFileName(args.fileName);
+        fileType = validation.checkString(args.fileType, "fileType");
+        key = validation.checkString(args.key, "key");
+      } catch (e) {
+        throw new GraphQLError(
+          `Error in deleteUserFile resolver: ${e.message}`,
+          {
+            extensions: { code: "BAD_USER_INPUT" },
+          }
+        );
+      }
+      let field;
+      if (fileType === "resume") field = "resumes";
+      else if (fileType === "profile") field = "profilePicture";
+      else field = "documents";
 
       try {
         // 2) Delete file from S3
-        await s3.send(new DeleteObjectCommand({
-          Bucket: process.env.S3_BUCKET,
-          Key: key
-        }));
+        await s3.send(
+          new DeleteObjectCommand({
+            Bucket: process.env.S3_BUCKET,
+            Key: key,
+          })
+        );
 
         // 3) Delete the file from the user in DynamoDB
         const res = await dynamo.send(
           new UpdateCommand({
             TableName: "Users",
-            Key: {userId},
+            Key: { userId },
             UpdateExpression: `REMOVE ${field}.#name`,
-            ExpressionAttributeNames: {"#name": fileName},
-            ReturnValues: "ALL_NEW"
+            ExpressionAttributeNames: { "#name": fileName },
+            ReturnValues: "ALL_NEW",
           })
         );
 
         // 4) Update Redis cache and return 'true' to indicate success
         try {
-          await redis.set(`userId:${userId}`, JSON.stringify(res.Attributes), "EX", 86400);
+          await redis.set(
+            `userId:${userId}`,
+            JSON.stringify(res.Attributes),
+            "EX",
+            300
+          ); // 5 minutes
         } catch (e) {
-          throw new GraphQLError(`Redis error in 'deleteUserFile' resolver: ${e.message}`, {
-            extensions: {code: "INTERNAL_SERVER_ERROR"}
-          });
+          throw new GraphQLError(
+            `Redis error in 'deleteUserFile' resolver: ${e.message}`,
+            {
+              extensions: { code: "INTERNAL_SERVER_ERROR" },
+            }
+          );
         }
         return true;
       } catch (e) {
-        throw new GraphQLError(`Error deleting file in 'deleteUserFile' resolver: ${e.message}`,{
-          extensions: {code: "INTERNAL_SERVER_ERROR"}
+        throw new GraphQLError(
+          `Error deleting file in 'deleteUserFile' resolver: ${e.message}`,
+          {
+            extensions: { code: "INTERNAL_SERVER_ERROR" },
+          }
+        );
+      }
+    },
+    deleteCompanyFile: async (_, args) => {
+      let companyId = validation.checkId(args.companyId);
+      let fileName = validation.checkFileName(args.fileName);
+      let fileType = validation.checkString(args.fileType, "fileType");
+      let key = validation.checkString(args.key, "key");
+
+      let field = "documents";
+
+      try {
+        // Delete from S3
+        await s3.send(
+          new DeleteObjectCommand({
+            Bucket: process.env.S3_BUCKET,
+            Key: key,
+          })
+        );
+
+        // Remove from DynamoDB
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Companies",
+            Key: { companyId },
+            UpdateExpression: `REMOVE ${field}.#name`,
+            ExpressionAttributeNames: { "#name": fileName },
+            ReturnValues: "ALL_NEW",
+          })
+        );
+
+        await redis.set(
+          `companyId:${companyId}`,
+          JSON.stringify(res.Attributes),
+          "EX",
+          300
+        ); // 5 minutes
+
+        return true;
+      } catch (e) {
+        throw new GraphQLError(`deleteCompanyFile error: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+
+    /* Delete a User's profile picture */
+    deleteUserProfilePicture: async (_, args) => {
+      let userId, key;
+      // 1) Validate input
+      try {
+        userId = validation.checkId(args.userId);
+        key = validation.checkString(args.key, "key");
+      } catch (e) {
+        throw new GraphQLError(
+          `Invalid input in deleteUserProfilePicture resolver: ${e.message}`,
+          {
+            extensions: { code: "BAD_USER_INPUT" },
+          }
+        );
+      }
+
+      try {
+        // 2) Delete the profile picture file from S3
+        await s3.send(
+          new DeleteObjectCommand({
+            Bucket: process.env.S3_BUCKET,
+            Key: key,
+          })
+        );
+
+        // 3) Set the 'profilePicture' in DynamoDB to null
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Users",
+            Key: { userId },
+            UpdateExpression: "REMOVE profilePicture",
+            ReturnValues: "ALL_NEW",
+          })
+        );
+
+        // 4) Update Redis cache User
+        delete res.Attributes.password;
+        await redis.setex(
+          `userId:${userId}`,
+          300,
+          JSON.stringify(res.Attributes)
+        );
+        return true;
+      } catch (e) {
+        throw new GraphQLError(
+          `Error in deleteUserProfilePicture resolver: ${e.message}`,
+          {
+            extensions: { code: "INTERNAL_SERVER_ERROR" },
+          }
+        );
+      }
+    },
+    deleteCompanyProfilePicture: async (_, args) => {
+      let companyId = validation.checkId(args.companyId);
+      let key = validation.checkString(args.key, "key");
+
+      try {
+        await s3.send(
+          new DeleteObjectCommand({
+            Bucket: process.env.S3_BUCKET,
+            Key: key,
+          })
+        );
+
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Companies",
+            Key: { companyId },
+            UpdateExpression: "REMOVE profilePicture",
+            ReturnValues: "ALL_NEW",
+          })
+        );
+
+        await redis.set(
+          `companyId:${companyId}`,
+          JSON.stringify(res.Attributes),
+          "EX",
+          300
+        ); // 5 minutes
+
+        return true;
+      } catch (e) {
+        throw new GraphQLError(
+          `deleteCompanyProfilePicture error: ${e.message}`,
+          {
+            extensions: { code: "INTERNAL_SERVER_ERROR" },
+          }
+        );
+      }
+    },
+
+    /* Set a User's profile picture */
+    setUserProfilePicture: async (_, args) => {
+      let userId, key;
+      // 1) Validate input
+      try {
+        userId = validation.checkId(args.userId);
+        key = validation.checkString(args.key, "key");
+      } catch (e) {
+        throw new GraphQLError(
+          `Invalid input to update profile picture in resolver: ${e.message}`,
+          {
+            extensions: { code: "BAD_USER_INPUT" },
+          }
+        );
+      }
+      // 2) Add profile URL to S3
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Users",
+            Key: { userId },
+            UpdateExpression: "SET profilePicture = :key",
+            ExpressionAttributeValues: {
+              ":key": key,
+            },
+            ReturnValues: "ALL_NEW",
+          })
+        );
+        // Update Redis cache
+        delete res.Attributes.password;
+        await redis.setex(
+          `userId:${userId}`,
+          300,
+          JSON.stringify(res.Attributes)
+        );
+        return res.Attributes;
+      } catch (e) {
+        throw new GraphQLError(
+          `Error setting profile picture in resolver: ${e.message}`,
+          {
+            extensions: { code: "INTERNAL_SERVER_ERROR" },
+          }
+        );
+      }
+    },
+    setCompanyProfilePicture: async (_, args) => {
+      let companyId = validation.checkId(args.companyId);
+      let key = validation.checkString(args.key, "key");
+
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Companies",
+            Key: { companyId },
+            UpdateExpression: "SET profilePicture = :key",
+            ExpressionAttributeValues: { ":key": key },
+            ReturnValues: "ALL_NEW",
+          })
+        );
+
+        await redis.set(
+          `companyId:${companyId}`,
+          JSON.stringify(res.Attributes),
+          "EX",
+          300
+        ); // 5 minutes
+
+        return res.Attributes;
+      } catch (e) {
+        throw new GraphQLError(`setCompanyProfilePicture error: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
         });
       }
     },
@@ -602,29 +1274,28 @@ export const resolvers = {
     createApplication: async (_, args) => {
       // 1) Validate input
       let userId = validation.checkId(args.userId);
-      let company = validation.checkString(args.company, 'company');
-      let position = validation.checkString(args.position, 'position');
+      let company = validation.checkString(args.company, "company");
+      let position = validation.checkString(args.position, "position");
 
       const appId = uuid();
       const timestamp = new Date().toISOString();
 
       // This is the item that will be saved + cached + returned
       const item = {
-        userId: userId,
         appId,
+        userId,
         company,
         position,
         status: "Applied",
         created_at: timestamp,
-        updated_at: timestamp
+        updated_at: timestamp,
       };
-
       try {
         // 2) Insert application into 'applications' DynamoDB table
         await dynamo.send(
           new PutCommand({
             TableName: "applications",
-            Item: item
+            Item: item,
           })
         );
 
@@ -644,7 +1315,7 @@ export const resolvers = {
         */
 
         // 3) Update Redis cache - add the application
-        await redis.setex(`appId:${item.appId}`, 86400, JSON.stringify(item));
+        await redis.setex(`appId:${item.appId}`, 300, JSON.stringify(item));
         await redis.del(`userId:${userId}`);
 
         /*
@@ -654,7 +1325,7 @@ export const resolvers = {
         await redis.del(`userId:${userId}`);
         appsArray.push(item);
         console.log("Updated appsArray:", appsArray);
-        await redis.setex(redisKey, 86400, JSON.stringify(appsArray));
+        await redis.setex(redisKey, 300, JSON.stringify(appsArray));
         */
 
         console.log("createApplication resolver returns:");
@@ -663,7 +1334,7 @@ export const resolvers = {
       } catch (e) {
         console.error(`createApplication resolver error: ${e.message}`);
         throw new GraphQLError(`Error creating application: ${e.message}`, {
-          extensions: { code: "INTERNAL_SERVER_ERROR" }
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
         });
       }
     },
@@ -683,30 +1354,581 @@ export const resolvers = {
         const res = await dynamo.send(
           new UpdateCommand({
             TableName: "applications",
-            Key: {userId, appId},
+            Key: { userId, appId },
             UpdateExpression: `SET #field = :value, updated_at = :now`,
-            ExpressionAttributeNames: {'#field': key},
-            ExpressionAttributeValues: {':value': value, ":now": now},
-            ReturnValues: "ALL_NEW"
+            ExpressionAttributeNames: { "#field": key },
+            ExpressionAttributeValues: { ":value": value, ":now": now },
+            ReturnValues: "ALL_NEW",
           })
         );
         application = res.Attributes;
       } catch (e) {
         console.error(`Error updating application in DynamoDB: ${e.message}`);
-        throw new GraphQLError(`Error updating application in DynamoDB: ${e.message}`, {
-          extensions: {code: "INTERNAL_SERVER_ERROR"}
-        });
+        throw new GraphQLError(
+          `Error updating application in DynamoDB: ${e.message}`,
+          {
+            extensions: { code: "INTERNAL_SERVER_ERROR" },
+          }
+        );
       }
 
       // 3) Update the application in Redis cache
-      await redis.setex(`appId:${appId}`, 86400, JSON.stringify(application));
+      await redis.setex(`appId:${appId}`, 300, JSON.stringify(application));
 
       // 4) Return the application
       return application;
     },
 
-  },
+    /* Discussion mutations */
+    // Create a discussion
+    createDiscussion: async (_, { title, content, authorId, tags }) => {
+      try {
+        const discussion = await discussionData.createDiscussion({
+          title,
+          content,
+          authorId,
+          tags,
+        });
+        await redis.del(`allDiscussions`);
+        await redis.set(
+          `discussionId:${discussion.discussionId}`,
+          JSON.stringify(discussion),
+          "EX",
+          300
+        ); // 5 minutes
 
+        return discussion;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+
+    createReply: async (
+      _,
+      { discussionId, content, authorId, parentId, depth }
+    ) => {
+      try {
+        const reply = await discussionData.createReply({
+          discussionId,
+          content,
+          authorId,
+          parentId,
+          depth,
+        });
+        await redis.del(`discussionId:${discussionId}:replies`);
+
+        await redis.del(`discussionId:${discussionId}`);
+        return reply;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+
+    createDiscussionLike: async (_, { discussionId, userId }) => {
+      try {
+        const like = await discussionData.createDiscussionLike(
+          discussionId,
+          userId
+        );
+        await redis.del(`discussionId:${discussionId}`);
+        await redis.del(`discussionId:${discussionId}:likes`);
+        await redis.del(`allDiscussions`);
+        return like;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+
+    createReplyLike: async (_, { replyId, userId, discussionId }) => {
+      try {
+        const like = await discussionData.createReplyLike(
+          discussionId,
+          replyId,
+          userId
+        );
+        await redis.del(`discussionId:${discussionId}:replies`);
+        await redis.del(`discussionId:${discussionId}`);
+        await redis.del(`reply:${replyId}:likes`);
+        return like;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+
+    unlikeDiscussion: async (_, { discussionId, userId }) => {
+      try {
+        const result = await discussionData.unlikeDiscussion(discussionId, userId);
+        await redis.del(`discussionId:${discussionId}`);
+        await redis.del(`discussionId:${discussionId}:likes`);
+        await redis.del(`allDiscussions`);
+        return result;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+
+    unlikeReply: async (_, { discussionId, replyId, userId }) => {
+      try {
+        const result = await discussionData.unlikeReply(discussionId, replyId, userId);
+        await redis.del(`discussionId:${discussionId}:replies`);
+        await redis.del(`discussionId:${discussionId}`);
+        await redis.del(`reply:${replyId}:likes`);
+        return result;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+
+    incrementDiscussionViews: async (_, { discussionId }) => {
+      console.log("incrementDiscussionViews called with discussionId:", discussionId);
+      try {
+        const result = await discussionData.incrementViews(discussionId);
+        await redis.del(`discussionId:${discussionId}`);
+        await redis.del(`allDiscussions`);
+        return result;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+
+    // create an application listing (company)
+    createApplicationListing: async (_, args) => {
+      const listingId = uuid();
+      const timestamp = new Date().toISOString();
+
+      const item = {
+        listingId,
+        companyId: args.companyId,
+        companyName: args.companyName,
+        position: args.position,
+        description: args.description,
+        deadline: args.deadline,
+        pay: args.pay || null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+
+      try {
+        await dynamo.send(
+          new PutCommand({
+            TableName: "ApplicationListings",
+            Item: item,
+          })
+        );
+        //redis
+        return item;
+      } catch (e) {
+        console.error("Error creating listing:", e.message);
+        throw new GraphQLError(`Error creating listing: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+
+    //update an application listing
+    updateApplicationListing: async (_, args) => {
+      const listingId = validation.checkId(args.listingId);
+      const fields = args.fields;
+      const now = new Date().toISOString();
+
+      const exprAttrNames = {};
+      const exprAttrValues = { ":updatedAt": now };
+      const updateParts = [];
+
+      for (const key in fields) {
+        if (fields[key] !== undefined) {
+          exprAttrNames[`#${key}`] = key;
+          exprAttrValues[`:${key}`] = fields[key];
+          updateParts.push(`#${key} = :${key}`);
+        }
+      }
+
+      updateParts.push("updatedAt = :updatedAt");
+
+      const updateExpression = "SET " + updateParts.join(", ");
+      let updatedListing;
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "ApplicationListings",
+            Key: { listingId },
+            UpdateExpression: updateExpression,
+            ExpressionAttributeNames: exprAttrNames,
+            ExpressionAttributeValues: exprAttrValues,
+            ReturnValues: "ALL_NEW",
+          })
+        );
+        updatedListing = res.Attributes;
+        return updatedListing;
+      } catch (e) {
+        throw new GraphQLError(`Error updating listing: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+
+    /* Edit user information */
+    editUserProfile: async (_, args) => {
+      let userId,
+        email,
+        username,
+        firstName,
+        lastName,
+        school,
+        major,
+        location,
+        graduationDate,
+        bio,
+        company,
+        desiredRoles,
+        interests,
+        links,
+        phone;
+      // 1) Validate input
+      let errors = [];
+      let updates = {}; // fields to update
+      try {
+        userId = validation.checkId(args.userId);
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.email) {
+          email = validation.checkEmail(args.email);
+          updates["email"] = email;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.username) {
+          username = validation.checkUsername(args.username);
+          updates["username"] = username;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.firstName) {
+          firstName = validation.checkName(args.firstName);
+          updates["firstName"] = firstName;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.lastName) {
+          lastName = validation.checkName(args.lastName);
+          updates["lastName"] = lastName;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.school) {
+          school = validation.checkSchool(args.school);
+          updates["school"] = school;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.major) {
+          major = validation.checkMajor(args.major);
+          updates["major"] = major;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.location) {
+          location = validation.checkLocation(args.location);
+          updates["location"] = location;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.graduationDate) {
+          graduationDate = validation.checkGraduationDate(args.graduationDate);
+          updates["graduationDate"] = graduationDate;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.bio) {
+          bio = validation.checkBio(args.bio);
+          updates["bio"] = bio;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.company) {
+          company = validation.checkCompany(args.company);
+          updates["company"] = company;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.desiredRoles) {
+          desiredRoles = validation.checkDesiredRoles(args.desiredRoles);
+          updates["desiredRoles"] = desiredRoles;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.interests) {
+          interests = validation.checkInterests(args.interests);
+          updates["interests"] = interests;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.links) {
+          links = validation.checkLinks(args.links);
+          updates["links"] = links;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        if (args.phone) {
+          phone = validation.checkPhone(args.phone);
+          updates["phone"] = phone;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      if (errors.length > 0) {
+        throw new GraphQLError(`Invalid input:\n${errors.join("\n")}`, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      // 2) Ensure at least one field was given to update
+      if (Object.keys(updates).length === 0) {
+        throw new GraphQLError(`No valid fields were provided to update.`, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+      updates["updatedAt"] = new Date().toISOString(); // Update the user's 'updated_At' field
+
+      // 3) Update the user in DynamoDB
+      let expressionAttributeNames = {};
+      let expressionAttributeValues = {};
+      const partsOfTheUpdate = [];
+      // Loop through each updated key:value, and add the key:key to 'names' and key:val to 'values'
+      for (const key in updates) {
+        expressionAttributeNames[`#${key}`] = key;
+        expressionAttributeValues[`:${key}`] = updates[key];
+        partsOfTheUpdate.push(`#${key} = :${key}`);
+      }
+      // Now, join the parts of the update into one, comma-separated list to SET each key:value pair in Dynamo
+      const updateExpression = `SET ${partsOfTheUpdate.join(", ")}`;
+
+      // DynamoDB call to update
+      let updatedUser;
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Users",
+            Key: { userId },
+            UpdateExpression: updateExpression,
+            ExpressionAttributeNames: expressionAttributeNames,
+            ExpressionAttributeValues: expressionAttributeValues,
+            ReturnValues: "ALL_NEW",
+          })
+        );
+        updatedUser = res.Attributes;
+        delete updatedUser.password;
+      } catch (e) {
+        throw new GraphQLError(
+          `Error updating user in resolver: ${e.message}`,
+          {
+            extensions: { code: "INTERNAL_SERVER_ERROR" },
+          }
+        );
+      }
+
+      // 4) Update Redis cache
+      try {
+        await redis.setex(
+          `userId:${userId}`,
+          300,
+          JSON.stringify(updatedUser)
+        );
+        return updatedUser;
+      } catch (e) {
+        throw new GraphQLError(
+          `Redis error in edit user resolver: ${e.message}`,
+          {
+            extensions: { code: "INTERNAL_SERVER_ERROR" },
+          }
+        );
+      }
+    },
+    editCompanyProfile: async (_, args) => {
+      let companyId, companyName, industry, website, email, location, bio;
+
+      let errors = [];
+      let updates = {}; // fields to update
+
+      // 1) Validate companyId
+      try {
+        companyId = validation.checkId(args.companyId);
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 2) Validate companyName
+      try {
+        if (args.companyName) {
+          companyName = validation.checkCompany(args.companyName);
+          updates["companyName"] = companyName;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 3) Validate industry
+      try {
+        if (args.industry) {
+          industry = validation.checkName(args.industry);
+          updates["industry"] = industry;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 4) Validate website
+      try {
+        if (args.website) {
+          website = validation.checkName(args.website);
+          updates["website"] = website;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 5) Validate email
+      try {
+        if (args.email) {
+          email = validation.checkEmail(args.email);
+          updates["email"] = email;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 6) Validate location
+      try {
+        if (args.location) {
+          location = validation.checkLocation(args.location);
+          updates["location"] = location;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // 7) Validate bio
+      try {
+        if (args.bio) {
+          bio = validation.checkBio(args.bio);
+          updates["bio"] = bio;
+        }
+      } catch (e) {
+        errors.push(e.message);
+      }
+
+      // Throw collected errors
+      if (errors.length > 0) {
+        throw new GraphQLError(`Invalid input:\n${errors.join("\n")}`, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      // Ensure at least one field was provided
+      if (Object.keys(updates).length === 0) {
+        throw new GraphQLError(`No valid fields provided to update.`, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      updates["updatedAt"] = new Date().toISOString();
+
+      // Build DynamoDB update expressions
+      let expressionAttributeNames = {};
+      let expressionAttributeValues = {};
+      let partsOfUpdate = [];
+
+      for (const key in updates) {
+        expressionAttributeNames[`#${key}`] = key;
+        expressionAttributeValues[`:${key}`] = updates[key];
+        partsOfUpdate.push(`#${key} = :${key}`);
+      }
+
+      const updateExpression = `SET ${partsOfUpdate.join(", ")}`;
+
+      // 8) Update DynamoDB
+      let updatedCompany;
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Companies",
+            Key: { companyId },
+            UpdateExpression: updateExpression,
+            ExpressionAttributeNames: expressionAttributeNames,
+            ExpressionAttributeValues: expressionAttributeValues,
+            ReturnValues: "ALL_NEW",
+          })
+        );
+
+        updatedCompany = res.Attributes;
+        delete updatedCompany.password;
+      } catch (e) {
+        throw new GraphQLError(`Error updating company: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+
+      // 9) Update Redis cache
+      try {
+        await redis.setex(
+          `companyId:${companyId}`,
+          300,
+          JSON.stringify(updatedCompany)
+        );
+        return updatedCompany;
+      } catch (e) {
+        throw new GraphQLError(
+          `Redis error in edit company resolver: ${e.message}`,
+          {
+            extensions: { code: "INTERNAL_SERVER_ERROR" },
+          }
+        );
+      }
+    },
+  },
   /* User relation to applications */
   User: {
     applications: async (parent) => {
@@ -714,18 +1936,114 @@ export const resolvers = {
       const userId = parent.userId;
 
       // 2) Query DynamoDB GSI on userId
-      const results = await dynamo.send(new QueryCommand({
-        TableName: "applications",
-        IndexName: "userId-index",
-        KeyConditionExpression: "userId = :u",
-        ExpressionAttributeValues: {
-          ":u": userId
-        }
-      }));
+      const results = await dynamo.send(
+        new QueryCommand({
+          TableName: "applications",
+          IndexName: "userId-index",
+          KeyConditionExpression: "userId = :u",
+          ExpressionAttributeValues: {
+            ":u": userId,
+          },
+        })
+      );
 
       // 3) Return the applications for this user
       return results.Items || [];
-    }
-  }
-};
+    },
+  },
 
+  DiscussionPost: {
+    author: async (parent) => {
+      const id = parent.authorId;
+
+      // Check Redis
+      let cached = await redis.get(`userId:${id}`);
+      if (cached) return JSON.parse(cached);
+
+      // Otherwise fetch from DB
+      const user = await userData.getUserById(id);
+
+      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 300); // 5 minutes
+
+      return user;
+    },
+
+    likedByUser: async (parent, _, { req }) => {
+      try {
+        // When creating a new discussion: always false
+        if (!parent.discussionId) return false;
+
+        // If no request object, anonymous user, false
+        if (!req || !req.headers) return false;
+
+        const cookie = req.headers.get("cookie") || "";
+        const token = cookie.split("auth_token=")[1]?.split(";")[0];
+        if (!token) return false;
+
+        let decodedJWT;
+        try {
+          decodedJWT = jwt.verify(token, process.env.JWT_SECRET);
+        } catch {
+          return false;
+        }
+
+        const userId = decodedJWT.userId;
+        if (!userId) return false;
+
+        const liked = await discussionData.discussionLikedByUser(
+          parent.discussionId,
+          userId
+        );
+
+        return !!liked; // ALWAYS return boolean
+      } catch (err) {
+        console.error("Error in DiscussionPost.likedByUser:", err);
+        return false;
+      }
+    },
+  },
+
+  Reply: {
+    content: (parent) => parent.content,
+
+    author: async (parent) => {
+      const id = parent.authorId;
+
+      let cached = await redis.get(`userId:${id}`);
+      if (cached) return JSON.parse(cached);
+
+      const user = await userData.getUserById(id);
+      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 300); // 5 minutes
+
+      return user;
+    },
+    likedByUser: async (parent, _, { req }) => {
+      try {
+        if (!req || !req.headers) return false;
+
+        const cookie = req.headers.get("cookie") || "";
+        const token = cookie.split("auth_token=")[1]?.split(";")[0];
+        if (!token) return false;
+
+        let decodedJWT;
+        try {
+          decodedJWT = jwt.verify(token, process.env.JWT_SECRET);
+        } catch {
+          return false;
+        }
+
+        const userId = decodedJWT.userId;
+        if (!userId) return false;
+
+        return await discussionData.replyLikedByUser(
+          parent.replyId,
+          parent.discussionId,
+          userId
+        );
+      } catch (e) {
+        console.error("Error in reply likedByUser resolver:", e);
+        return false;
+      }
+    },
+  },
+};

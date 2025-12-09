@@ -1,11 +1,28 @@
-
 export const typeDefs = `#graphql
     type Query {
+
         user(id: ID!): User
         me: User
-        getUserApplications(
-            userId: ID!
-        ): [Application]
+
+        company(id: ID!): Company
+        meCompany: Company
+
+        getUserApplications(userId: ID!): [Application]
+
+        getApplicationListings: [ApplicationListing!]!
+        getApplicationListing(listingId: ID!): ApplicationListing
+
+        getAllDiscussions: [DiscussionPost!]!
+            getDiscussionById(
+            id: ID!
+        ): DiscussionPost
+
+        getRepliesByDiscussionId(
+            discussionId: ID!
+        ): [Reply!]!
+
+        getLikesByDiscussionId(discussionId: ID!): [Like!]!
+        getLikesByReplyId(discussionId: ID!, replyId: ID!): [Like!]!
     }
 
     type User {
@@ -15,10 +32,38 @@ export const typeDefs = `#graphql
         firstName: String!
         lastName: String!
         createdAt: String!
+        updatedAt: String
         isVerified: Boolean!
         resumes: JSON
         documents: JSON
         applications: [Application!]!
+        profilePicture: String
+        school: String
+        major: String
+        location: String
+        graduationDate: String
+        bio: String
+        company: String
+        desiredRoles: [String]
+        interests: [String]
+        links: [Link]
+        phone: String
+    }
+
+    type Company {
+        companyId: ID!
+        companyName: String!
+        industry: String!
+        website: String!
+        email: String!
+        location: String!
+        bio: String
+        createdAt: String!
+        isVerified: Boolean!
+        documents: JSON
+        profilePicture: String
+
+        applications: [ApplicationListing!]!
     }
 
     type Application {
@@ -31,10 +76,54 @@ export const typeDefs = `#graphql
         updated_at: String!
     }
 
+    type DiscussionPost {
+        discussionId: ID!
+        title: String!
+        content: String!
+        author: User!
+        company: Company
+        createdAt: String!
+        updatedAt: String!
+        likeCount: Int!
+        replyCount: Int!
+        tags: [String!]!
+        views: Int!
+        likedByUser: Boolean!
+    }
+
+    type Reply {
+        replyId: ID!
+        discussionId: ID!
+        content: String!
+        depth: Int!
+        author: User!
+        parentId: ID
+        createdAt: String!
+        updatedAt: String!
+        likeCount: Int!
+        likedByUser: Boolean!
+    }
+
+    type Like {
+        userId: ID!
+        discussionId: ID!
+        replyId: ID
+        createdAt: String!
+    }
+
+
+    
+
+
     scalar JSON
 
-    type AuthPayload {
+    type ApplicantAuthPayload {
         user: User!
+        token: String!
+    }
+
+    type CompanyAuthPayload {
+        company: Company!
         token: String!
     }
     
@@ -59,9 +148,33 @@ export const typeDefs = `#graphql
         created_at: String!
         updated_at: String!
     }
+    
+    type ApplicationListing{
+        listingId: ID! 
+        companyId: ID!
+        companyName: String!
+        position: String!
+        description: String! 
+        deadline: String!
+        pay: String
+        createdAt: String!
+        updatedAt: String!
+
+        applicants: [User!]! 
+    }
+    
+    type Link {
+        label: String!
+        url: String!
+    }
+    
+    input LinkInput {
+        label: String!
+        url: String!
+    }
 
     type Mutation {
-        register(
+        registerApplicant(
             email: String!
             username: String!
             firstName: String!
@@ -70,10 +183,25 @@ export const typeDefs = `#graphql
             confirmPassword: String!
         ): User
 
-        login(
+        loginApplicant(
             email: String!
             password: String!
-        ): AuthPayload!
+        ): ApplicantAuthPayload!
+
+        registerCompany(
+            companyName: String!
+            industry: String!
+            website: String!
+            email: String!
+            location: String!
+            password: String!
+            confirmPassword: String!
+        ): Company
+
+        loginCompany(
+            email: String!
+            password: String!
+        ): CompanyAuthPayload!
 
         logout: Boolean!
 
@@ -82,6 +210,13 @@ export const typeDefs = `#graphql
             fileMimeType: String!
             fileCategory: String!
             userId: String!
+        ): S3UploadResponse!
+
+        getCompanyUploadUrl(
+            fileName: String!
+            fileMimeType: String!
+            fileCategory: String!
+            companyId: String!
         ): S3UploadResponse!
 
         getDeleteUrl(key: String!): S3DeleteResponse!
@@ -94,9 +229,22 @@ export const typeDefs = `#graphql
             fileUrl: String!
             fileType: String! # resume or document
         ): User!
+        addCompanyFile(
+            companyId: ID!
+            fileName: String!
+            fileUrl: String!
+            fileType: String! 
+        ): Company!
 
         deleteUserFile(
             userId: ID!
+            fileName: String!
+            fileType: String!
+            key: String!
+        ): Boolean!
+
+        deleteCompanyFile(
+            companyId: ID!
             fileName: String!
             fileType: String!
             key: String!
@@ -115,6 +263,111 @@ export const typeDefs = `#graphql
             value: String!
         ): Application!
 
+        createApplicationListing(
+            companyId: ID!
+            companyName: String!
+            position: String!
+            description: String!
+            deadline: String!
+            pay: String
+        ): ApplicationListing!
+
+        updateApplicationListing(
+            listingId: ID!
+            companyName: String
+            position: String
+            description: String
+            deadline: String
+            pay: String
+        ): ApplicationListing!
+
+        deleteApplicationListing(listingId: ID!): Boolean!
+
+        createDiscussion(
+            title: String!
+            content: String!
+            authorId: ID!
+            companyId: ID
+            tags: [String!]
+        ): DiscussionPost!
+
+        deleteUserProfilePicture(
+            userId: ID!
+            key: String!
+        ): Boolean!
+
+        deleteCompanyProfilePicture(
+            companyId: ID!
+            key: String!
+        ): Boolean!
+
+        setUserProfilePicture(
+            userId: ID!
+            key: String!
+        ): User!
+
+        setCompanyProfilePicture(
+            companyId: ID!
+            key: String!
+        ): Company!
+        
+        createReply(
+            discussionId: ID!
+            content: String!
+            authorId: ID!
+            parentId: ID
+            depth: Int
+        ): Reply!
+
+        editUserProfile(
+            userId: ID!
+            email: String
+            username: String
+            firstName: String
+            lastName: String
+            school: String
+            major: String
+            location: String
+            graduationDate: String
+            bio: String
+            company: String
+            desiredRoles: [String]
+            interests: [String]
+            links: [LinkInput]
+            phone: String
+        ): User!
+
+        editCompanyProfile(
+            companyId: ID!
+            companyName: String
+            industry: String
+            website: String
+            email: String
+            location: String
+            bio: String
+        ): Company!
+
+        createDiscussionLike(
+            discussionId: ID!, 
+            userId: ID!
+        ): Like!
+        createReplyLike(
+            discussionId: ID!, 
+            replyId: ID!, 
+            userId: ID!
+        ): Like!
+        unlikeDiscussion(
+            discussionId: ID!, 
+            userId: ID!
+        ): Boolean!
+        unlikeReply(
+            discussionId: ID!, 
+            replyId: ID!, 
+            userId: ID!
+        ): Boolean!
+        incrementDiscussionViews(
+            discussionId: ID!
+        ): Boolean!
     }
 
 `;

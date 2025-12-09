@@ -86,7 +86,7 @@ function ApplicationsTable({user, applications}) {
         // 1) Update the local data to include the change (so user can see it)
         setLocalData(prev =>
             prev.map(item =>
-                item.id === app.id ? { ...item, [field]: newValue } : item
+                item.appId === app.appId ? { ...item, [field]: newValue } : item
             )
         );
 
@@ -124,6 +124,7 @@ function ApplicationsTable({user, applications}) {
                     {/* Filtered applications data to populate the table */}
                     <tbody>
                         {/* Each app row in the table will display an individual apps information */}
+                        
                         <ApplicationTableRow
                             currentPageData={currentPageData}
                             updateAppField={updateAppField}

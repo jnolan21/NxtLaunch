@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {usePathname} from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
+import dynamic from 'next/dynamic';
 
 function Nav () {
     const pathName = usePathname(); // use this to highlight the active link, like NavLink
@@ -11,10 +12,14 @@ function Nav () {
     // 'links' will store all of the links, titles of said links, and who should view them to display in Nav
     const links = [
         {link: "/", label: "Home", auth: "any"},
-        {link: "/profile", label: "Profile", auth: "auth"},
-        {link: "/login", label: "Log In", auth: "guest"},
-        {link: "/signup", label: "Sign Up", auth: "guest"},
+        {link: "/profile", label: "Profile", auth: "auth", dynamic: true},
+        
+        {link: "/company/login", label: "Log In (Company)", auth: "guest"},
+        {link: "/company/signup", label: "Sign Up (Company)", auth: "guest"},
+        {link: "/applicant/login", label: "Log In (Applicant)", auth: "guest"},
+        {link: "/applicant/signup", label: "Sign Up (Applicant)", auth: "guest"},
         {link: "/applications", label: "Applications", auth: "auth"},
+        {link: "/discussionHub", label: "Discussions", auth: "auth"},
     ];
 
     console.log("NAV BAR:")
@@ -23,38 +28,35 @@ function Nav () {
 
     // Helper function to get the links visible to the current user based on auth status
     const getVisibleLinks = () => {
-        if (loading) return [];
-        // Three filters applied:
-        // 1) link.auth === "any", this is always true, so everyone will see these
-        // 2) link.auth === "auth" && user, only displays 'auth' links if user logged in
-        // 3) link.auth === "guest" && !user, only displays "guest" links if user not logged in
-        return links.filter(link =>
-            link.auth === "any" ||
-            (link.auth === "auth" && user) ||
-            (link.auth === "guest" && !user)
-        )
-        // Now, dynamically make the '/profile' link, link to '/profile/:id' based on the user
-        .map(link => {
-            if (link.link === "/profile" && user) {
-                // Just change the link dynamically
-                return {... link, link: `/profile/${user.userId}`};
-            }
-            return link;
-        });
-    }
+       if (loading) return [];
 
-    const visibleLinks = getVisibleLinks();
-
-    // Helper to make the 'NavLink' effect appear for the selected link
-    const isSelectedLink = (link) => {
-        // Check if the "/profile/:id" link is selected
-        if (link.startsWith("/profile")) {
-            if (pathName.startsWith("/profile")) return "active";
-            else return "";
-        }
-        // Check which other links are selected
-        return pathName === link ? "active" : "";
-    }
+        return links
+            .filter(link =>
+                link.auth === "any" ||
+                (link.auth === "auth" && user) ||
+                (link.auth === "guest" && !user)
+            )
+            .map(link => {
+                // Dynamic profile link modification
+                if (link.dynamic && user) {
+                    // Company profile
+                    if (user.role === "COMPANY") {
+                        return {
+                            ...link,
+                            label: "Company Profile",
+                            link: `/companyProfile/${user.companyId}`
+                        };
+                    }
+                    // Applicant profile
+                    return {
+                        ...link,
+                        label: "Profile",
+                        link: `/profile/${user.userId}`
+                    };
+                }
+                return link;
+            });
+    };
 
 
     // Check errors occuring from getting user profile
@@ -70,6 +72,13 @@ function Nav () {
             />
         );
     }
+
+    const visibleLinks = getVisibleLinks();
+
+    // Helper to make the 'NavLink' effect appear for the selected link
+    const isSelectedLink = (linkHref) => {
+        return pathName === linkHref ? "active" : "";
+    };
 
     return (
         <nav className="nav">
@@ -93,7 +102,13 @@ function Nav () {
                 {/* Show logout button only if user is logged in */}
                 {user && (
                     <li>
-                        <button onClick={logout} className="nav-link" style={{ cursor: "pointer", background: "none", border: "none" }}>Logout</button>
+                        <button 
+                            onClick={logout} 
+                            className="nav-link" 
+                            style={{ cursor: "pointer", background: "none", border: "none" }}
+                        >
+                            Logout
+                        </button>
                     </li>
                 )}
             </ul>

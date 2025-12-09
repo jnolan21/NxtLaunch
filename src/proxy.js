@@ -46,17 +46,6 @@ export function proxy(req) {
             // Redirect to '/login' if the user isn't logged in
             return NextResponse.redirect(url);
         }
-
-        // Get the 'id' whos profile is being requested; i.e. '/profile/123' -> '123'
-        const requestedId = pathname.split("/")[2];
-
-        // Return unauthorized if the user tries to access someone else's profile! 
-        if (requestedId !== String(user.userId)) {
-            return NextResponse.json(
-                { error: "Unauthorized" },
-                { status: 403 }
-            );
-        }
     }
 
     return NextResponse.next();
