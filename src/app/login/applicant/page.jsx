@@ -6,6 +6,7 @@ import { useMutation } from "@apollo/client/react";
 import mutations from "@/app/graphql/queries";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import helpers from '@/lib/helpers.js'
 
 function LoginPage() {
     const router = useRouter();
@@ -14,6 +15,7 @@ function LoginPage() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [message, setMessage] = useState("");
+
     // Apollo client login mutation
     const [login , {loading}] = useMutation(mutations.LOGIN_APPLICANT, {
         // Runs when mutation returns successfully
@@ -36,7 +38,7 @@ function LoginPage() {
         },
         // Runs when mutation fails
         onError: (e) => {
-            console.log("GRAPHQL ERROR - from clientside")
+            console.log("Backend error - invalid login credentials.")
             console.log(e.message)
             setMessage(e.message);
         }
@@ -54,11 +56,28 @@ function LoginPage() {
         e.preventDefault();
         setMessage("");
 
+        // Validate input
+        let formEmail, formPassword;
+        try {
+            formEmail = helpers.checkEmail(email);
+        } catch (e) {
+            console.log(`Frontend login error: ${e.message}`);
+            setMessage('Invalid login credentials.');
+            return;
+        }
+        try {
+            formPassword = helpers.checkPassword(password);
+        } catch (e) {
+            console.log(`Frontend login error: ${e.message}`);
+            setMessage('Invalid login credentials.');
+            return;
+        }
+
         // Call GraphQL mutation
         login({
             variables: {
-                email,
-                password
+                email: formEmail,
+                password: formPassword
             }
         });
     };

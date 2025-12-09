@@ -413,16 +413,49 @@ export const resolvers = {
     // Register a user
     registerApplicant: async (_, args) => {
       // Valid input
-      let email = validation.checkEmail(args.email);
-      let username = validation.checkUsername(args.username);
-      let firstName = validation.checkName(args.firstName);
-      let lastName = validation.checkName(args.lastName);
-      let password = validation.checkPassword(args.password);
-      let confirmPassword = validation.checkPassword(args.confirmPassword);
+      let errors = [];
+      let email, username, firstName, lastName, password, confirmPassword;
+      try {
+        email = validation.checkEmail(args.email);
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        username = validation.checkUsername(args.username);
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        firstName = validation.checkName(args.firstName);
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        lastName = validation.checkName(args.lastName);
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        password = validation.checkPassword(args.password);
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        confirmPassword = validation.checkPassword(args.confirmPassword);
+      } catch (e) {
+        errors.push(e.message);
+      }
 
       if (password !== confirmPassword) {
-        throw new GraphQLError("Passwords do not match.", {
-          extensions: { code: "BAD_USER_INPUT" },
+        errors.push("Passwords do not match.");
+      }
+
+      if (errors.length > 0) {
+        throw new GraphQLError("Validation failed.", {
+          extensions: {
+            code: "BAD_USER_INPUT",
+            errors: errors
+          },
         });
       }
 
