@@ -34,7 +34,7 @@ function DiscussionHub() {
         Here you can communicate with fellow peers about jobs
       </p>
 
-      {user && (
+      {user && user.role !== "COMPANY" &&  (
                 <button
                     className={styles.buttonPrimary}
                     onClick={() => setShowModal(true)}
@@ -50,7 +50,7 @@ function DiscussionHub() {
         Create Discussion
       </button> */}
 
-      {showModal && (
+      {showModal && user && user.role !== "COMPANY" && (
         <div className={styles.modalDiv}>
           <div className={styles.modalcontent}>
             <span className={styles.close} onClick={() => setShowModal(false)}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation } from "@apollo/client/react";
 import mutations from "@/app/graphql/queries";
