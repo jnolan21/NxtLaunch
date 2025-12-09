@@ -12,6 +12,9 @@ function ApplicationsTable({user, applications}) {
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [totalPages, setTotalPages] = useState(1);
 
+    // Sort data state management
+    const [sortField, setSortField] = useState("company");
+    const [sortAscending, setSortAscending] = useState(true);
 
     // Copy the data from the user's profile into component's local state on mount or change in data
     useEffect(() => {
@@ -28,21 +31,48 @@ function ApplicationsTable({user, applications}) {
 
         // 2) Conver the search input to lower case and trim it
         search = search.toLowerCase().trim();
-        const companyName = app.company.toLowerCase();
-        const jobTitle = app.position.toLowerCase();
-        const date = app.created_at.toLowerCase();
-        const status = app.status.toLowerCase();
+        const companyName = app.company.toLowerCase() || "";
+        const jobTitle = app.position.toLowerCase() || "";
+        const createdAt = new Date(app.created_at).toLocaleDateString() || "";
+        const updatedAt = new Date(app.updated_at).toLocaleDateString() || "";
+        const status = app.status.toLowerCase() || "";
 
         // 3) Return 'true' if any of the fields of the application contain the search term
-        return companyName.includes(search) || jobTitle.includes(search) || date.includes(search) || status.includes(search);
+        return companyName.includes(search) || jobTitle.includes(search) || createdAt.includes(search) || updatedAt.includes(search) || status.includes(search);
+    }
+
+
+    /* Allow the user to sort by any 'field' and ascending or descending */
+    const sortApplications = (apps, field, ascending) => {
+        // ascending = true or false
+        return [...apps].sort((app1, app2) => {
+            // 1) Get each val
+            let field1 = app1[field];
+            let field2 = app2[field];
+            // 2) IF ITS A DATE, account for that
+            if (field === "created_at" || field === "updated_at") {
+                field1 = new Date(field1);
+                field2 = new Date(field2);
+                return (ascending) ? (field1 - field2) : (field2 - field1);
+            }
+            // 3) Sort them depending on ascending/descending alphabetically
+            field1 = field1?.toString().toLowerCase() || "";
+            field2 = field2?.toString().toLowerCase() || "";
+            if (field1 < field2) return (ascending) ? -1 : 1;
+            if (field1 > field2) return (ascending) ? 1 : -1;
+            return 0;
+        })
     }
 
 
     // List containing the filtered applications, based on the user's search
     // Only update the filteredData on render when either the data or search term have changed
     const filteredData = useMemo(() => {
-        return localData.filter(app => findGlobalSearchMatches(app, globalFilter));
-    }, [localData, globalFilter]);
+        // 1) Filter the data based on the search term
+        const filteredApps = localData.filter(app => findGlobalSearchMatches(app, globalFilter));
+        // 2) Sort the data based on the user's preference
+        return sortApplications(filteredApps, sortField, sortAscending);
+    }, [localData, globalFilter, sortField, sortAscending]);
 
 
     // Reset the current page number based on changing 'filteredData' from searches
@@ -96,8 +126,36 @@ function ApplicationsTable({user, applications}) {
 
 
     return (
-        <div className="bg-white shadow-md rounded-lg p-6 mb-8">
+        <div className="bg-white shadow-md border rounded-lg p-6 mb-8">
+
             <h2 className="text-xl font-semibold mb-4">Applications</h2>
+
+            <div className="flex mb-4 gap-4">
+                {/* SORT BY FIELD */}
+                <div>
+                    <label className="text-sm font-medium">Sort By:</label>
+                    <select value={sortField} className="ml-2 border px-2 py-1 rounded"
+                        onChange={(e) => setSortField(e.target.value)}
+                    >
+                        <option value="company">Company</option>
+                        <option value="position">Position</option>
+                        <option value="created_at">Applied On</option>
+                        <option value="updated_at">Updated On</option>
+                        <option value="status">Status</option>
+                    </select>
+                </div>
+
+                {/* ASCENDING/DESCENDING SELECTION */}
+                <div>
+                    <label className="text-sm font-medium">Order:</label>
+                    <select value={sortAscending ? "ascending" : "descending"} className="ml-2 border px-2 py-1 rounded"
+                        onChange={(e) => setSortAscending(e.target.value === "ascending")}
+                    >
+                        <option value="ascending">Ascending</option>
+                        <option value="descending">Descending</option>
+                    </select>
+                </div>
+            </div>
 
             {/* Global table search bar */}
             <input

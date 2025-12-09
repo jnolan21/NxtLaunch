@@ -415,7 +415,7 @@ function ProfilePage() {
 
                 {/*********************************** LINKS ***********************************/}
                 {user.links && user.links.length > 0 && (
-                    <div className="bg-white shadow-md border rounded-lg p-6">
+                    <div className="bg-white shadow-md border rounded-lg p-6 mb-4">
                         <h2 className="text-xl font-semibold mb-3">Links</h2>
 
                         <div className="flex flex-wrap gap-3">
@@ -429,7 +429,7 @@ function ProfilePage() {
                 )}
 
                 {/*********************************** FILE UPLOAD SECTION ***********************************/}
-                <div className="mb-8 bg-white shadow-md rounded-lg p-6">
+                <div className="mb-8 bg-white shadow-md border rounded-lg p-6">
                     <h2 className="text-xl font-semibold mb-4">Upload Resume / Document</h2>
                     <div>
                         {/* Input to pick a file */}
@@ -457,7 +457,7 @@ function ProfilePage() {
                 </div>
 
                 {/*********************************** Display the user's resume(s) ***********************************/}
-                <div className="bg-white shadow-md rounded-lg p-6 mb-8">
+                <div className="bg-white shadow-md rounded-lg border p-6 mb-8">
                     <h2 className="text-xl font-semibold mb-4">Resumes</h2>
                     <ul className="space-y-3">
                         {/* No resumes uploaded */}
@@ -484,7 +484,7 @@ function ProfilePage() {
                 </div>
 
                 {/*********************************** Display the user's document(s) ***********************************/}
-                <div className="bg-white shadow-md rounded-lg p-6 mb-8">
+                <div className="bg-white shadow-md rounded-lg p-6 border mb-8">
                     {/* Display the user's other documents */}
                     <h2 className="text-xl font-semibold mb-4">Documents</h2>
                     <ul className="space-y-3">
