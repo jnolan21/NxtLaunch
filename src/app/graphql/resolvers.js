@@ -56,7 +56,7 @@ export const resolvers = {
         }
         delete user.password;
         // Catche the user
-        await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 86400);
+        await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 300); // 5 minutes
         // Return user
         return user;
       } catch (e) {
@@ -102,10 +102,10 @@ export const resolvers = {
           );
           if (!res.Item) return null;
           user = res.Item;
+          delete user.password;
           // Add user to cache
-          await redis.setex(`userId:${userId}`, 86400, JSON.stringify(user));
+          await redis.setex(`userId:${userId}`, 300, JSON.stringify(user));
         }
-        delete user.password;
         return user;
       } catch (e) {
         console.error("Error in 'me' resolver:", e);
@@ -172,8 +172,8 @@ export const resolvers = {
           `companyId:${companyId}`,
           JSON.stringify(company),
           "EX",
-          86400
-        );
+          300
+        ); // 5 minutes
 
         return company;
       } catch (err) {
@@ -181,95 +181,6 @@ export const resolvers = {
         return null;
       }
     },
-
-    // Get all 'applications' from supabase for a given user
-    /*getUserApplications: async (_, args) => {
-      // 1) Validate input
-      let userId = validation.checkId(args.userId);
-      let user;
-
-      // 2) Get the user from cache or from DynamoDB
-      let cachedUser = await redis.get(`userId:${userId}`);
-      if (cachedUser) {
-        user = JSON.parse(cachedUser);
-      } else {
-        const results = await dynamo.send(new GetCommand({
-          TableName: "Users",
-          Key: {userId}
-        }));
-        user = results.Item;
-        // Throw if user not found
-        if (!user) {
-          throw new GraphQLError('User Not Found', {
-            extensions: {code: 'NOT_FOUND'}
-          });
-        }
-        delete user.password;
-        // Catche the user
-        await redis.set(`userId:${userId}`, JSON.stringify(user), 'EX', 86400)
-      }
-      // 3) Get the application IDs from the user
-      const appIds = user?.applications || [];
-      // 2) Check Redis cache for application object
-      const cachedApps = {};
-      const appIdsToFetch = [];
-      for (const appId of appIds) {
-        let key = `appId:${appId}`;
-        console.log("Fetching user from Redis:", `userId:${userId}`);
-        const cached = await redis.get(key);
-        if (cached) {
-          // Add a clone of the cached application to my object
-          cachedApps[appId] = {...JSON.parse(cached)};
-        } else {
-          appIdsToFetch.push(appId);
-        }
-      }
-      // 2) B) If all applications were in cache, return without fetching
-      if (appIdsToFetch.length === 0) {
-        // Return in sorted order (most recently updated_at first)
-        return Object.values(cachedApps)
-          .sort((app1, app2) => new Date(app2.updated_at) - new Date(app1.updated_at));
-      }
-      // 3) Create a BatchGetCommand to effeciently get all application items
-      // source: https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/
-      const keys = appIdsToFetch.map(appId => ({
-        appId,
-        userId
-      }));
-      
-      // 3) Get all applications for this user from DynamoDB
-      let appsFromDynamo = [];
-      try {
-        const res = await dynamo.send(
-          new BatchGetCommand({
-            RequestItems: {
-              applications: {Keys: keys}
-            }
-          })
-        );
-
-        appsFromDynamo = res.Responses?.applications || [];
-        console.log("Applications received from DynamoDB:", appsFromDynamo);
-      } catch (e) {
-        console.error(`Error in getUserApplications resolver: ${e.message}`);
-        throw new GraphQLError(`Error fetching user's applications: ${e.message}`, {
-          extensions: {code: "INTERNAL_SERVER_ERROR"}
-        });
-      }
-
-      // 4) Cache each application fetched from DynamoDB
-      for (const app of appsFromDynamo) {
-        let key = `appId:${app.appId}`;
-        await redis.setex(key, 86400, JSON.stringify(app));
-        cachedApps[app.appId] = app;
-      }
-
-      // 5) Merge cahced apps and fetch apps and return
-      const returnApplications = Object.values(cachedApps)
-        .sort((app1, app2) => new Date(app2.updated_at) - new Date(app1.updated_at));
-      console.log("Return applications from getUserApplications", returnApplications);
-      return returnApplications;
-    }*/
 
     getUserApplications: async (_, args) => {
       const userId = validation.checkId(args.userId);
@@ -356,7 +267,7 @@ export const resolvers = {
           `allDiscussions`,
           JSON.stringify(discussions),
           "EX",
-          86400
+          300
         );
         return discussions;
       } catch (e) {
@@ -383,7 +294,7 @@ export const resolvers = {
           `discussionId:${id}`,
           JSON.stringify(discussion),
           "EX",
-          86400
+          300
         );
         return discussion;
       } catch (e) {
@@ -408,8 +319,8 @@ export const resolvers = {
           `discussionId:${discussionId}:replies`,
           JSON.stringify(replies),
           "EX",
-          86400
-        );
+          300
+        ); // 5 minutes
         return replies;
       } catch (e) {
         throw new GraphQLError(e.message, {
@@ -435,7 +346,7 @@ export const resolvers = {
           `discussionId:${discussionId}:likes`,
           JSON.stringify(likes),
           "EX",
-          86400
+          300
         );
         return likes;
       } catch (e) {
@@ -468,7 +379,7 @@ export const resolvers = {
           `reply:${replyId}:likes`,
           JSON.stringify(likes),
           "EX",
-          86400
+          300
         );
         return likes;
       } catch (e) {
@@ -514,6 +425,34 @@ export const resolvers = {
         if (foundUser) {
           throw new GraphQLError(
             `User already exists with the email: ${email}`,
+            {
+              extensions: { code: "BAD_USER_INPUT" },
+            }
+          );
+        }
+      } catch (e) {
+        throw new GraphQLError(`Register error: ${e.message}`, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      // Make sure username is not taken
+      try {
+        const results = await dynamo.send(
+          new QueryCommand({
+            TableName: "Users",
+            IndexName: "username-index",
+            KeyConditionExpression: "username = :username ",
+            ExpressionAttributeValues: {
+              ":username": username,
+            },
+            Limit: 1,
+          })
+        );
+        const foundUser = results.Items?.[0];
+        if (foundUser) {
+          throw new GraphQLError(
+            `User already exists with the username: ${username}`,
             {
               extensions: { code: "BAD_USER_INPUT" },
             }
@@ -632,34 +571,16 @@ export const resolvers = {
 
       // Set redis session
       const sessionKey = `userId:${user.userId}`;
-      const sessionValue = {
-        userId: user.userId,
-        email: user.email,
-        username: user.username,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        createdAt: user.createdAt,
-        isVerified: user.isVerified,
-        resumes: user.resumes,
-        documents: user.documents,
-      };
+      const sessionValue = {...user};
+      delete sessionValue.password;
 
       // Add user to redis
-      const userExists = await redis.get(sessionKey);
-      if (!userExists) {
-        try {
-          await redis.set(
-            sessionKey,
-            JSON.stringify(sessionValue),
-            "EX",
-            86400
-          ); // 24 hour expiration
-        } catch (e) {
-          throw new GraphQLError(`Redis error in login: ${e.message}`, {
-            extensions: { code: "INTERNAL_SERVER_ERROR" },
-          });
-        }
-      }
+      await redis.set(
+        sessionKey,
+        JSON.stringify(sessionValue),
+        "EX",
+        300
+      ); // 5 minutes expiration
       delete user.password;
 
       // Return the user and JWT
@@ -822,7 +743,7 @@ export const resolvers = {
         isVerified: company.isVerified,
       };
 
-      await redis.set(sessionKey, JSON.stringify(sessionValue), "EX", 86400);
+      await redis.set(sessionKey, JSON.stringify(sessionValue), "EX", 300); // 5 minutes
 
       delete company.password;
 
@@ -1003,8 +924,8 @@ export const resolvers = {
           `userId:${userId}`,
           JSON.stringify(res.Attributes),
           "EX",
-          86400
-        );
+          300
+        ); // 5 minutes
         return res.Attributes;
       } catch (e) {
         throw new GraphQLError(`addUserFile resolver error: ${e.message}`, {
@@ -1036,8 +957,8 @@ export const resolvers = {
           `companyId:${companyId}`,
           JSON.stringify(res.Attributes),
           "EX",
-          86400
-        );
+          300
+        ); // 5 minutes
 
         return res.Attributes;
       } catch (e) {
@@ -1120,8 +1041,8 @@ export const resolvers = {
             `userId:${userId}`,
             JSON.stringify(res.Attributes),
             "EX",
-            86400
-          );
+            300
+          ); // 5 minutes
         } catch (e) {
           throw new GraphQLError(
             `Redis error in 'deleteUserFile' resolver: ${e.message}`,
@@ -1172,8 +1093,8 @@ export const resolvers = {
           `companyId:${companyId}`,
           JSON.stringify(res.Attributes),
           "EX",
-          86400
-        );
+          300
+        ); // 5 minutes
 
         return true;
       } catch (e) {
@@ -1222,7 +1143,7 @@ export const resolvers = {
         delete res.Attributes.password;
         await redis.setex(
           `userId:${userId}`,
-          86400,
+          300,
           JSON.stringify(res.Attributes)
         );
         return true;
@@ -1260,8 +1181,8 @@ export const resolvers = {
           `companyId:${companyId}`,
           JSON.stringify(res.Attributes),
           "EX",
-          86400
-        );
+          300
+        ); // 5 minutes
 
         return true;
       } catch (e) {
@@ -1306,7 +1227,7 @@ export const resolvers = {
         delete res.Attributes.password;
         await redis.setex(
           `userId:${userId}`,
-          86400,
+          300,
           JSON.stringify(res.Attributes)
         );
         return res.Attributes;
@@ -1338,8 +1259,8 @@ export const resolvers = {
           `companyId:${companyId}`,
           JSON.stringify(res.Attributes),
           "EX",
-          86400
-        );
+          300
+        ); // 5 minutes
 
         return res.Attributes;
       } catch (e) {
@@ -1394,7 +1315,7 @@ export const resolvers = {
         */
 
         // 3) Update Redis cache - add the application
-        await redis.setex(`appId:${item.appId}`, 86400, JSON.stringify(item));
+        await redis.setex(`appId:${item.appId}`, 300, JSON.stringify(item));
         await redis.del(`userId:${userId}`);
 
         /*
@@ -1404,7 +1325,7 @@ export const resolvers = {
         await redis.del(`userId:${userId}`);
         appsArray.push(item);
         console.log("Updated appsArray:", appsArray);
-        await redis.setex(redisKey, 86400, JSON.stringify(appsArray));
+        await redis.setex(redisKey, 300, JSON.stringify(appsArray));
         */
 
         console.log("createApplication resolver returns:");
@@ -1452,7 +1373,7 @@ export const resolvers = {
       }
 
       // 3) Update the application in Redis cache
-      await redis.setex(`appId:${appId}`, 86400, JSON.stringify(application));
+      await redis.setex(`appId:${appId}`, 300, JSON.stringify(application));
 
       // 4) Return the application
       return application;
@@ -1473,8 +1394,8 @@ export const resolvers = {
           `discussionId:${discussion.discussionId}`,
           JSON.stringify(discussion),
           "EX",
-          86400
-        );
+          300
+        ); // 5 minutes
 
         return discussion;
       } catch (e) {
@@ -1853,7 +1774,7 @@ export const resolvers = {
       try {
         await redis.setex(
           `userId:${userId}`,
-          86400,
+          300,
           JSON.stringify(updatedUser)
         );
         return updatedUser;
@@ -1994,7 +1915,7 @@ export const resolvers = {
       try {
         await redis.setex(
           `companyId:${companyId}`,
-          86400,
+          300,
           JSON.stringify(updatedCompany)
         );
         return updatedCompany;
@@ -2042,7 +1963,7 @@ export const resolvers = {
       // Otherwise fetch from DB
       const user = await userData.getUserById(id);
 
-      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 86400);
+      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 300); // 5 minutes
 
       return user;
     },
@@ -2092,7 +2013,7 @@ export const resolvers = {
       if (cached) return JSON.parse(cached);
 
       const user = await userData.getUserById(id);
-      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 86400);
+      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 300); // 5 minutes
 
       return user;
     },

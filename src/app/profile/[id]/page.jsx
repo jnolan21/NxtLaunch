@@ -567,14 +567,76 @@ function ProfilePage() {
                         />
                     </div>
                     
-                    {/* USER INFO */}
-                    <div>
-                        <h1 className="text-3xl font-bold mb-2">{user.firstName} {user.lastName}&apos;s Profile</h1>
-                        <p className="text-gray-600">Username: @{user.username}</p>
-                        <p className="text-gray-600">Email: {user.email}</p>
-                        <p className="text-gray-600">Joined: {new Date(user.createdAt).toLocaleDateString()}</p>
+                    {/*********************************** USER MAIN INFO ***********************************/}
+                    <div className="relative flex-1">
+
+                        <h1 className="text-3xl font-bold">{user.firstName} {user.lastName}&apos;s Page</h1>
+                        <p className="text-gray-600 font-semibold">Username: @{user.username}</p>
+                        <p className="text-gray-500 text-sm mb-3">Joined {new Date(user.createdAt).toLocaleDateString()}</p>
+                        {/* User bio */}
+                        {user.bio && (
+                            <p className="text-gray-700 leading-relaxed max-w-xl">{user.bio}</p>
+                        )}
                     </div>
                 </div>
+
+                {/*********************************** ABOUT SECTION ***********************************/}
+                {(user.school || user.major || user.graduationDate || user.company || user.location || (user.desiredRoles && user.desiredRoles.length > 0)) && (
+                    <div className="bg-white shadow-md border rounded-lg p-6 space-y-4 mb-4">
+                        <h2 className="text-xl font-semibold mb-2">About</h2>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {user.school && (
+                                <p><span className="font-medium">School:</span> {user.school}</p>
+                            )}
+                            {user.major && (
+                                <p><span className="font-medium">Major:</span> {user.major}</p>
+                            )}
+                            {user.graduationDate && (
+                                <p><span className="font-medium">Graduation:</span> {user.graduationDate}</p>
+                            )}
+                            {user.company && (
+                                <p><span className="font-medium">Company:</span> {user.company}</p>
+                            )}
+                            {user.location && (
+                                <p><span className="font-medium">Location:</span> {user.location}</p>
+                            )}
+                            {user.desiredRoles && user.desiredRoles.length > 0 && (
+                                <p><span className="font-medium">Desired Roles:</span> {user.desiredRoles.join(", ")}</p>
+                            )}
+                        </div>
+                    </div>
+                )}
+                
+
+                {/*********************************** INTERESTS SECTION ***********************************/}
+                {user.interests && user.interests.length > 0 && (
+                    <div className="bg-white shadow-md border rounded-lg p-6 mb-4">
+                        <h2 className="text-xl font-semibold mb-3">Interests</h2>
+
+                        <div className="flex flex-wrap gap-2">
+                            {user.interests.map((interest, i) => (
+                                <span key={i} className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-medium">
+                                    {interest}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/*********************************** LINKS ***********************************/}
+                {user.links && user.links.length > 0 && (
+                    <div className="bg-white shadow-md border rounded-lg p-6">
+                        <h2 className="text-xl font-semibold mb-3">Links</h2>
+
+                        <div className="flex flex-wrap gap-3">
+                            {user.links.map((link, i) => (
+                                <a key={i} href={link.url} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-md border text-blue-700 font-medium">
+                                    {link.label}
+                                </a>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {/* Display the user's resume(s) */}
                 <div className="bg-white shadow-md rounded-lg p-6 mb-8">
