@@ -80,8 +80,8 @@ export const typeDefs = `#graphql
         discussionId: ID!
         title: String!
         content: String!
-        author: User!
-        company: Company
+        author: User
+        company: String
         createdAt: String!
         updatedAt: String!
         likeCount: Int!
@@ -287,7 +287,7 @@ export const typeDefs = `#graphql
             title: String!
             content: String!
             authorId: ID!
-            companyId: ID
+            company: String
             tags: [String!]
         ): DiscussionPost!
 

@@ -1432,11 +1432,21 @@ export const resolvers = {
 
     /* Discussion mutations */
     // Create a discussion
-    createDiscussion: async (_, { title, content, authorId, tags }, { req }) => {
+    createDiscussion: async (_, { title, content, authorId, tags, company }, { req }) => {
 
       const cookie = req.headers.get("cookie") || "";
       const token = cookie.split("auth_token=")[1]?.split(";")[0];
       if (!token) throw new GraphQLError("Not authenticated");
+
+      title = validation.checkString(title, "title");
+      content = validation.checkString(content, "content");
+      authorId = validation.checkId(authorId);
+      if (tags) {
+        tags = tags.map(tag => validation.checkString(tag, "tag"));
+      }
+      if (company) {
+        company = validation.checkString(company, "company");
+      }
 
       const payload = jwt.verify(token, process.env.JWT_SECRET);
 
@@ -1450,6 +1460,7 @@ export const resolvers = {
           content,
           authorId,
           tags,
+          company
         });
         await redis.del(`allDiscussions`);
         await redis.set(
@@ -1519,6 +1530,7 @@ export const resolvers = {
         await redis.del(`discussionId:${discussionId}`);
         await redis.del(`discussionId:${discussionId}:likes`);
         await redis.del(`allDiscussions`);
+        console.log("Like created:", like);
         return like;
       } catch (e) {
         throw new GraphQLError(e.message, {
