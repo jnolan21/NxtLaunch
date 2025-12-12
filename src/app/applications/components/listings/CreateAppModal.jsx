@@ -52,7 +52,7 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
     return(
         <div className={styles.modalDiv}>
             <div className = {styles.modalcontent}>
-                <h2>Create Application </h2>
+                <h2>Create Application {userId}</h2>
                 <form onSubmit={handleSubmit}>
                     <div className = {styles.formGroup}>
                         <label>Company Name</label>

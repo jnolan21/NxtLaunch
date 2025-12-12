@@ -14,3 +14,12 @@
 
 
 //companies and users cannot share emails?
+
+//dont show postings if past deadlines
+
+//need query to get company name by ID 
+
+//input validation for create job posting, and for create createApplicationL
+
+//add errors for discussion post to the front end so it doesnt pip up on bottom 
+//fix date input for companies 
