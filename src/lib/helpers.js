@@ -512,7 +512,70 @@ const exportedMethods = {
             }
         }
         return phone;
-    }
+    },
+
+    checkCompany(company) {
+        company = this.checkString(company, "Company name");
+
+        // Ensure length requirement: 2 <= length <= 100
+        if (company.length < 2) {
+            throw new Error("Company name must be at least 2 characters long.");
+        }
+        if (company.length > 100) {
+            throw new Error("Company name cannot exceed 100 characters.");
+        }
+
+        // Only allow letters, numbers, spaces, and common punctuation like '.' ',' etc.
+        const regex = /^[a-zA-Z0-9 .,&'()-]+$/;
+        if (!regex.test(company)) {
+            throw new Error(
+                "Company name contains invalid characters."
+            );
+        }
+
+        // Prevent HTML/script injection
+        const htmlInjection = /<[^>]*>|<\/[^>]*>/;
+        if (htmlInjection.test(company)) {
+            throw new Error("Company name cannot contain HTML.");
+        }
+        return company;
+    },
+
+    checkStatus(status) {
+        status = this.checkString(status, "Application status");
+        if (status !== "Offer" && status !== "Rejected" && status !== "Applied") {
+            throw new Error('Invalid application status, must be "Applied", "Offer", or "Rejected".')
+        }
+        return status;
+    },
+
+    checkPosition(position) {
+        position = this.checkString(position, "Position title");
+
+        // Ensure length requirement: 2 <= length <= 100
+        if (position.length < 2) {
+            throw new Error("Position title must be at least 2 characters long.");
+        }
+        if (position.length > 100) {
+            throw new Error("Position title cannot exceed 100 characters.");
+        }
+
+        // Allow common job-title characters like letters, numbers, '.' ',' etc.
+        const regex = /^[a-zA-Z0-9 .,&'()\-\/]+$/;
+        if (!regex.test(position)) {
+            throw new Error(
+                "Position title contains invalid characters."
+            );
+        }
+
+        // Prevent HTML/script injection
+        const htmlInjection = /<[^>]*>|<\/[^>]*>/;
+        if (htmlInjection.test(position)) {
+            throw new Error("Position title cannot contain HTML.");
+        }
+
+        return position;
+        }
 };
 
 export default exportedMethods;

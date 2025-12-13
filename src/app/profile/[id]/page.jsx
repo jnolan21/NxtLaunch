@@ -300,7 +300,7 @@ function ProfilePage() {
     /****************************************************************************************/
     if (isOwner) {
         return (
-            <div className="profile-page max-w-4xl mx-auto p-6">
+            <div className="profile-page max-w-7xl mx-auto p-6">
                 {/* Alert for users with incomplete profiles */}
                 {!profileCompleteIgnored && !profileComplete && (
                     <div className="bg-blue-50 border border-blue-300 text-blue-800 rounded-lg p-4 mb-6 flex justify-between items-center">

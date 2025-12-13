@@ -403,7 +403,7 @@ const UPDATE_APPLICATION = gql`
     $key: String!
     $value: String!
   ) {
-    updatedApplicationField(
+    updateApplicationField(
       userId: $userId
       appId: $appId
       key: $key
