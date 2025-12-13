@@ -1,5 +1,8 @@
 import {useState, useEffect, useMemo} from 'react'
 import ApplicationTableRow from './ApplicationTableRow';
+import helpers from '@/lib/helpers.js'
+import {useMutation} from "@apollo/client/react";
+import queries from "@/app/graphql/queries";
 
 function ApplicationsTable({user, applications}) {
     // Copy the users applications for local use/modification in this component
@@ -18,6 +21,7 @@ function ApplicationsTable({user, applications}) {
 
     // Update data error state
     const [fieldErrors, setFieldErrors] = useState({});
+    const [updateApplicationMutation] = useMutation(queries.UPDATE_APPLICATION);
 
     // Copy the data from the user's profile into component's local state on mount or change in data
     useEffect(() => {
@@ -115,27 +119,47 @@ function ApplicationsTable({user, applications}) {
     }
 
 
-    const updateAppField = (app, field, newValue) => {
-        // 1) Update the local data to include the change (so user can see it)
-        setLocalData(prev =>
-            prev.map(item =>
-                item.appId === app.appId ? { ...item, [field]: newValue } : item
-            )
-        );
-
-        // 2) Validate the input
-        if (field === 'company') {
-            //
-        } else if (field === 'position') {
-            //
-        } else if (field === 'status') {
-            //
+    const updateAppField = async (app, field, newValue) => {
+        // 1) Validate the input
+        const fieldKey = `${app.appId}_${field}`;
+        console.log(newValue)
+        try {
+            if (field === 'company') newValue = helpers.checkCompany(newValue);
+            else if (field === 'position') newValue = helpers.checkPosition(newValue);
+            else if (field === 'status') newValue = helpers.checkStatus(newValue);
+            // Clear any errors for this field
+            setFieldErrors(prev => ({ ...prev, [fieldKey]: null }));
+        } catch (e) {
+            console.error(`Error updating application field: ${e.message}`);
+            setFieldErrors(prev => ({...prev, [fieldKey]: e.message}));
+            return false;
         }
 
-        // 2) Send backend frequest to submit the change to DynamoDB 'applications' table
-        console.log('app:', app)
-        console.log('field:', field);
-        console.log('newValue:', newValue)
+        // 2) Update the UI in preparation of successful call
+        setLocalData(prev => prev.map(item =>
+            item.appId === app.appId ? { ...item, [field]: newValue } : item
+        ));
+
+        // 3) Send backend frequest to submit the change to DynamoDB 'applications' table
+        try {
+            await updateApplicationMutation({
+                variables: {
+                    userId: user.userId,
+                    appId: app.appId,
+                    key: field,
+                    value: newValue
+                }
+            });
+            console.log("Application updated!");
+            return true;
+        } catch (e) {
+            console.error("Error updating application:", e);
+            // Revert the local data on error
+            setLocalData(prev => prev.map(item =>
+                item.appId === app.appId ? app : item
+            ));
+            return false;
+        }
     };
 
 
@@ -179,6 +203,9 @@ function ApplicationsTable({user, applications}) {
                 value={globalFilter}
                 onChange={e => setGlobalFilter(e.target.value)}
             />
+            <p className="text-sm text-gray-500 mb-2">
+                Tip: Click a company, position, or status to edit your application.
+            </p>
             <div className="overflow-x-auto">
                 {/* Table with fixed size columns */}
                 <table className="min-w-full border border-gray-200 rounded-lg">
@@ -200,6 +227,7 @@ function ApplicationsTable({user, applications}) {
                         <ApplicationTableRow
                             currentPageData={currentPageData}
                             updateAppField={updateAppField}
+                            fieldErrors={fieldErrors}
                         />
                     </tbody>
                 </table>

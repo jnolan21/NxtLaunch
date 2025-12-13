@@ -1,6 +1,8 @@
 import {useState} from 'react'
+import styles from './styling.module.css'
 
-function ApplicationTableRow({ currentPageData, updateAppField }) {
+
+function ApplicationTableRow({ currentPageData, updateAppField, fieldErrors }) {
     const [editingDict, setEditingDict] = useState({});
     const [hoveringDict, setHoveringDict] = useState({});
     const [inputValues, setInputValues] = useState({});
@@ -32,33 +34,35 @@ function ApplicationTableRow({ currentPageData, updateAppField }) {
             
             {/* DISPLAY THE FOLLOWING WHEN USER IS EDITING THE CELL */}
             {isEditing ? (
-                <div className="flex items-center gap-2">
-                    <input type="text" className="border rounded px-2 py-1 w-full"
-                        value={inputValues[key] ?? value}
-                        onChange={e => setInputValues(prev => ({...prev, [key]: e.target.value}))}
-                    />
-                    <button className="text-blue-600 hover:text-blue-800 font-medium"
-                        onClick={() => {
-                            // Update cell value and indicate this cell is no longer being edited
-                            updateAppField(app, col.key, inputValues[key] ?? value);
-                            setEditingDict(prev => ({...prev, [key]: false}));
-                        }}
-                    >
-                        Save
-                    </button>
-                </div>
-            ): (
-                <>
-                    <span>{value}</span>
+            <div className={styles.editingContainer}>
+                <input className={styles.editInput} value={inputValues[key] ?? value} autoFocus
+                    onChange={(e) =>
+                        setInputValues(prev => ({ ...prev, [key]: e.target.value }))
+                    }
+                />
 
-                    {isHovering && (
-                        <button className="absolute right-2 top-1/2 -translate-y-1/2 text-sm text-blue-600 hover:text-blue-800 underline"
-                            onClick={() => setEditingDict(prev => ({...prev, [key]: true}))}
-                        >
-                            Edit
-                        </button>
-                    )}
-                </>
+                <div className={styles.editButtons}>
+                    <button className={styles.saveButton}
+                        onClick={async () => {
+                            const validUpdate = await updateAppField(app, col.key, inputValues[key] ?? value);
+                            if (validUpdate) setEditingDict(prev => ({ ...prev, [key]: false }));
+                        }}
+                    >Save</button>
+
+                    <button className={styles.cancelButton}
+                        onClick={() => setEditingDict(prev => ({ ...prev, [key]: false }))}
+                    >Cancel</button>
+                </div>
+                {fieldErrors[key] && (
+                    <p className="text-red-600 text-xs mt-1">{fieldErrors[key]}</p>
+                )}
+            </div>
+                ) : (
+                <div className={`${styles.editableCell} ${isHovering ? styles.editableCellHover : ""}`}
+                    onClick={() => setEditingDict(prev => ({ ...prev, [key]: true }))}
+                >
+                    <span className={styles.cellText}>{value}</span>
+                </div>
             )}
             </td>
         );
