@@ -1508,13 +1508,10 @@ export const resolvers = {
         });
 
         const lambda = new LambdaClient({
-            region: process.env.AWS_REGION || "us-east-2",
-            endpoint: "http://host.docker.internal:9000",   
-            credentials: {
-              accessKeyId: "dummy",              
-              secretAccessKey: "dummy",
-            }
-        });
+            region: process.env.AWS_REGION || "us-east-2"
+            });
+
+        
 
         const result = await userData.getUserById(authorId);
         const username = result.username;
@@ -1522,7 +1519,7 @@ export const resolvers = {
         const discussionAuthorId = discussion.authorId;
         const discussionTitle = discussion.title;
 
-        console.log("Invoking createDiscussionNotification lambda");
+        console.log("Invoking createDiscussionNotification lambda:", process.env.LAMBDA_FUNCTION_NAME);
         await lambda.send(new InvokeCommand({
           FunctionName: process.env.LAMBDA_FUNCTION_NAME || "function",
           InvocationType: "Event",  
