@@ -53,6 +53,7 @@ function CreateDiscussion( { closeModal } ) {
             id="title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            required={true}
           />
         </label>
         <label className ={styles.formLabel} htmlFor="company">
@@ -73,6 +74,7 @@ function CreateDiscussion( { closeModal } ) {
             id="content"
             value={content}
             onChange={(e) => setContent(e.target.value)}
+            required={true}
           />
         </label>
 
@@ -86,6 +88,7 @@ function CreateDiscussion( { closeModal } ) {
             onChange={(e) => setTags(e.target.value.split(",").map(tag => tag.trim()))}
           />
         </label>
+        {error && <p className={styles.error}>Error creating discussion: {error.message}</p>}
 
         <button
           type="submit"
