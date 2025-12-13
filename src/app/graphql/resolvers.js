@@ -27,6 +27,10 @@ import { create } from "domain";
 
 // DynamoDB table name
 
+
+
+    
+
 export const resolvers = {
   Query: {
     user: async (_, { id }) => {
@@ -328,9 +332,16 @@ export const resolvers = {
         });
       }
     },
-    getLikesByDiscussionId: async (_, { discussionId }) => {
+    getLikesByDiscussionId: async (_, { discussionId }, { req }) => {
       try {
         validation.checkId(discussionId);
+
+        const cookie = req.headers.get("cookie") || "";
+        const token = cookie.split("auth_token=")[1]?.split(";")[0];
+        if (!token) throw new GraphQLError("Not authenticated");
+
+        const decodedJWT = jwt.verify(token, process.env.JWT_SECRET);
+        if (decodedJWT.role !== "APPLICANT") return null;
 
         let cached = await redis.get(`discussionId:${discussionId}:likes`);
         if (cached) {
@@ -355,10 +366,17 @@ export const resolvers = {
         });
       }
     },
-    getLikesByReplyId: async (_, { discussionId, replyId }) => {
+    getLikesByReplyId: async (_, { discussionId, replyId }, { req }) => {
       try {
         validation.checkId(discussionId);
         validation.checkId(replyId);
+
+        const cookie = req.headers.get("cookie") || "";
+        const token = cookie.split("auth_token=")[1]?.split(";")[0];
+        if (!token) throw new GraphQLError("Not authenticated");
+
+        const decodedJWT = jwt.verify(token, process.env.JWT_SECRET);
+        if (decodedJWT.role !== "APPLICANT") return null;
 
         let cached = await redis.get(`reply:${replyId}:likes`);
         if (cached) {
@@ -395,16 +413,49 @@ export const resolvers = {
     // Register a user
     registerApplicant: async (_, args) => {
       // Valid input
-      let email = validation.checkEmail(args.email);
-      let username = validation.checkUsername(args.username);
-      let firstName = validation.checkName(args.firstName);
-      let lastName = validation.checkName(args.lastName);
-      let password = validation.checkPassword(args.password);
-      let confirmPassword = validation.checkPassword(args.confirmPassword);
+      let errors = [];
+      let email, username, firstName, lastName, password, confirmPassword;
+      try {
+        email = validation.checkEmail(args.email);
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        username = validation.checkUsername(args.username);
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        firstName = validation.checkName(args.firstName);
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        lastName = validation.checkName(args.lastName);
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        password = validation.checkPassword(args.password);
+      } catch (e) {
+        errors.push(e.message);
+      }
+      try {
+        confirmPassword = validation.checkPassword(args.confirmPassword);
+      } catch (e) {
+        errors.push(e.message);
+      }
 
       if (password !== confirmPassword) {
-        throw new GraphQLError("Passwords do not match.", {
-          extensions: { code: "BAD_USER_INPUT" },
+        errors.push("Passwords do not match.");
+      }
+
+      if (errors.length > 0) {
+        throw new GraphQLError("Validation failed.", {
+          extensions: {
+            code: "BAD_USER_INPUT",
+            errors: errors
+          },
         });
       }
 
@@ -1381,13 +1432,35 @@ export const resolvers = {
 
     /* Discussion mutations */
     // Create a discussion
-    createDiscussion: async (_, { title, content, authorId, tags }) => {
+    createDiscussion: async (_, { title, content, authorId, tags, company }, { req }) => {
+
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      title = validation.checkString(title, "title");
+      content = validation.checkString(content, "content");
+      authorId = validation.checkId(authorId);
+      if (tags) {
+        tags = tags.map(tag => validation.checkString(tag, "tag"));
+      }
+      if (company) {
+        company = validation.checkString(company, "company");
+      }
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+
+      if (payload.role === "COMPANY") {
+        throw new GraphQLError("Companies cannot create discussions");
+      }
+
       try {
         const discussion = await discussionData.createDiscussion({
           title,
           content,
           authorId,
           tags,
+          company
         });
         await redis.del(`allDiscussions`);
         await redis.set(
@@ -1405,10 +1478,19 @@ export const resolvers = {
       }
     },
 
-    createReply: async (
-      _,
-      { discussionId, content, authorId, parentId, depth }
+    createReply: async (_, { discussionId, content, authorId, parentId, depth }, { req }
     ) => {
+
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+
+      if (payload.role === "COMPANY") {
+        throw new GraphQLError("Companies cannot create discussions");
+      }
+
       try {
         const reply = await discussionData.createReply({
           discussionId,
@@ -1428,7 +1510,18 @@ export const resolvers = {
       }
     },
 
-    createDiscussionLike: async (_, { discussionId, userId }) => {
+    createDiscussionLike: async (_, { discussionId, userId }, { req }) => {
+
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+
+      if (payload.role === "COMPANY") {
+        throw new GraphQLError("Companies cannot create discussions");
+      }
+
       try {
         const like = await discussionData.createDiscussionLike(
           discussionId,
@@ -1437,6 +1530,7 @@ export const resolvers = {
         await redis.del(`discussionId:${discussionId}`);
         await redis.del(`discussionId:${discussionId}:likes`);
         await redis.del(`allDiscussions`);
+        console.log("Like created:", like);
         return like;
       } catch (e) {
         throw new GraphQLError(e.message, {
@@ -1445,7 +1539,18 @@ export const resolvers = {
       }
     },
 
-    createReplyLike: async (_, { replyId, userId, discussionId }) => {
+    createReplyLike: async (_, { replyId, userId, discussionId }, { req }) => {
+
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+
+      if (payload.role === "COMPANY") {
+        throw new GraphQLError("Companies cannot create discussions");
+      }
+
       try {
         const like = await discussionData.createReplyLike(
           discussionId,
@@ -1463,7 +1568,18 @@ export const resolvers = {
       }
     },
 
-    unlikeDiscussion: async (_, { discussionId, userId }) => {
+    unlikeDiscussion: async (_, { discussionId, userId }, { req }) => {
+
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+
+      if (payload.role === "COMPANY") {
+        throw new GraphQLError("Companies cannot create discussions");
+      }
+
       try {
         const result = await discussionData.unlikeDiscussion(discussionId, userId);
         await redis.del(`discussionId:${discussionId}`);
@@ -1477,7 +1593,17 @@ export const resolvers = {
       }
     },
 
-    unlikeReply: async (_, { discussionId, replyId, userId }) => {
+    unlikeReply: async (_, { discussionId, replyId, userId }, { req }) => {
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+
+      if (payload.role === "COMPANY") {
+        throw new GraphQLError("Companies cannot create discussions");
+      }
+
       try {
         const result = await discussionData.unlikeReply(discussionId, replyId, userId);
         await redis.del(`discussionId:${discussionId}:replies`);

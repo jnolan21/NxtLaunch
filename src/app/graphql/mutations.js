@@ -5,14 +5,14 @@ const CREATE_DISCUSSION = gql`
         $title: String!
         $content: String!
         $authorId: ID!
-        $companyId: ID
+        $company: String
         $tags: [String!]
     ) {
         createDiscussion(
             title: $title
             content: $content
             authorId: $authorId
-            companyId: $companyId
+            company: $company
             tags: $tags
         ) {
             discussionId
@@ -23,10 +23,7 @@ const CREATE_DISCUSSION = gql`
                 firstName
                 lastName
             }
-                company {
-                companyId
-                companyName
-            }
+            company
             createdAt
             updatedAt
             likeCount

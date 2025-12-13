@@ -529,10 +529,7 @@ const GET_ALL_DISCUSSIONS = gql`
         firstName
         lastName
       }
-        company {
-        companyId
-        companyName
-      }
+      company
       createdAt
       updatedAt
         likeCount
@@ -549,10 +546,7 @@ const GET_DISCUSSION_BY_ID = gql`
       discussionId
       title
       content
-      company {
-        companyId
-        companyName
-      }
+      company
       author {
         userId
         firstName

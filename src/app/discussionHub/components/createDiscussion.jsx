@@ -9,6 +9,7 @@ function CreateDiscussion( { closeModal } ) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [tags, setTags] = useState([]);
+  const [company, setCompany] = useState("");
 
   const { data: userData, loading: userLoading } = useQuery(queries.ME_QUERY);
 
@@ -34,6 +35,7 @@ function CreateDiscussion( { closeModal } ) {
         content,
         authorId: userData?.me?.userId,
         tags,
+        company
       },
     });
   };
@@ -51,6 +53,16 @@ function CreateDiscussion( { closeModal } ) {
             id="title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+          />
+        </label>
+        <label className ={styles.formLabel} htmlFor="company">
+          Company:
+          <input
+            className={styles.formGroupInput}
+            type="text"
+            id="company"
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
           />
         </label>
 

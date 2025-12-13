@@ -6,12 +6,14 @@ import { v4 as uuid } from "uuid";
 const discussionTable = "DiscussionHub";
 
 let exportedMethods = {
-  async createDiscussion({ title, content, authorId, tags = [] }) {
+  async createDiscussion({ title, content, authorId, tags = [], company = "" }) {
     title = validation.checkTitleName(title);
     content = validation.checkString(content, "Content");
     authorId = validation.checkId(authorId);
     tags = tags.map((tag) => validation.checkString(tag, "Tag"));
-
+    if (company !== "") {
+      company = validation.checkString(company, "Company");
+    }
     try {
       const discussionId = uuid();
       const now = new Date().toISOString();
@@ -30,6 +32,7 @@ let exportedMethods = {
         likeCount: 0,
         replyCount: 0,
         tags,
+        company,
         views: 0,
       };
 
