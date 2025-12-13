@@ -75,6 +75,29 @@ const REGISTER_APPLICANT = gql`
           url
         }
         phone
+      userId
+      email
+      username
+      firstName
+      lastName
+      createdAt
+      isVerified
+      resumes
+      documents
+      profilePicture
+      school
+      major
+      location
+      graduationDate
+      bio
+      company
+      desiredRoles
+      interests
+      links {
+        label
+        url
+      }
+      phone
     }
   }
 `;
@@ -113,6 +136,7 @@ const ME_QUERY = gql`
         label
         url
       }
+
     }
   }
 `;
@@ -209,10 +233,18 @@ const GET_USER_PROFILE = gql`
         url
       }
       phone
+      notifications {
+        notificationId
+        type
+        title
+        message
+        isRead
+        createdAt
+      }
     }
   }
 `;
- const GET_COMPANY_PROFILE = gql`
+const GET_COMPANY_PROFILE = gql`
   query GetCompanyProfile($id: ID!) {
     company(id: $id) {
       companyId
@@ -538,10 +570,10 @@ const GET_ALL_DISCUSSIONS = gql`
       company
       createdAt
       updatedAt
-        likeCount
-        replyCount
-        tags
-        views
+      likeCount
+      replyCount
+      tags
+      views
     }
   }
 `;
@@ -561,19 +593,19 @@ const GET_DISCUSSION_BY_ID = gql`
       }
       createdAt
       updatedAt
-        likeCount
-        replyCount
-        tags
-        views
-        likedByUser
+      likeCount
+      replyCount
+      tags
+      views
+      likedByUser
     }
   }
 `;
 
 const DELETE_USER_PROFILE_PICTURE = gql`
-    mutation DeleteUserProfilePicture($userId: ID!, $key: String!) {
-        deleteUserProfilePicture(userId: $userId, key: $key)
-    }
+  mutation DeleteUserProfilePicture($userId: ID!, $key: String!) {
+    deleteUserProfilePicture(userId: $userId, key: $key)
+  }
 `;
 const DELETE_COMPANY_PROFILE_PICTURE = gql`
   mutation DeleteCompanyProfilePicture($companyId: ID!, $key: String!) {
@@ -581,14 +613,13 @@ const DELETE_COMPANY_PROFILE_PICTURE = gql`
   }
 `;
 
-
 const SET_USER_PROFILE_PICTURE = gql`
-    mutation SetUserProfilePicture($userId: ID!, $key: String!) {
-        setUserProfilePicture(userId: $userId, key: $key) {
-            userId
-            profilePicture
-        }
+  mutation SetUserProfilePicture($userId: ID!, $key: String!) {
+    setUserProfilePicture(userId: $userId, key: $key) {
+      userId
+      profilePicture
     }
+  }
 `;
 const SET_COMPANY_PROFILE_PICTURE = gql`
   mutation SetCompanyProfilePicture($companyId: ID!, $key: String!) {
@@ -598,7 +629,6 @@ const SET_COMPANY_PROFILE_PICTURE = gql`
     }
   }
 `;
-
 
 const GET_REPLIES_BY_DISCUSSION_ID = gql`
   query GetRepliesByDiscussionId($discussionId: ID!) {
@@ -616,8 +646,8 @@ const GET_REPLIES_BY_DISCUSSION_ID = gql`
       parentId
       createdAt
       updatedAt
-        likeCount
-        likedByUser
+      likeCount
+      likedByUser
     }
   }
 `;
@@ -642,6 +672,7 @@ const GET_LIKES_BY_REPLY_ID = gql`
     }
   }
 `;
+
 
 let exported = {
   LOGIN_APPLICANT,
@@ -678,7 +709,7 @@ let exported = {
 
   GET_ALL_DISCUSSIONS,
   GET_DISCUSSION_BY_ID,
-  
+
   CREATE_APPLICATION_LISTING,
   GET_APPLICATION_LISTINGS,
   GET_APPLICATION_LISTING,
@@ -690,12 +721,11 @@ let exported = {
   SET_COMPANY_PROFILE_PICTURE,
 
   GET_REPLIES_BY_DISCUSSION_ID,
-  
+
   DELETE_USER_PROFILE_PICTURE,
   DELETE_COMPANY_PROFILE_PICTURE,
-    GET_LIKES_BY_DISCUSSION_ID,
-    GET_LIKES_BY_REPLY_ID,
-    
+  GET_LIKES_BY_DISCUSSION_ID,
+  GET_LIKES_BY_REPLY_ID,
 };
 
 export default exported;

@@ -23,6 +23,7 @@ export const typeDefs = `#graphql
 
         getLikesByDiscussionId(discussionId: ID!): [Like!]!
         getLikesByReplyId(discussionId: ID!, replyId: ID!): [Like!]!
+
     }
 
     type User {
@@ -49,6 +50,7 @@ export const typeDefs = `#graphql
         interests: [String]
         links: [Link]
         phone: String
+        notifications: [Notification!]
     }
 
     type Company {
@@ -109,6 +111,16 @@ export const typeDefs = `#graphql
         userId: ID!
         discussionId: ID!
         replyId: ID
+        createdAt: String!
+    }
+
+    type Notification {
+        notificationId: ID!
+        userId: ID!
+        type: String!
+        title: String!
+        message: String!
+        isRead: Boolean!
         createdAt: String!
     }
 
@@ -369,6 +381,24 @@ export const typeDefs = `#graphql
         incrementDiscussionViews(
             discussionId: ID!
         ): Boolean!
+
+
+        createNotification(
+            userId: ID!
+            type: String!
+            title: String!
+            message: String!
+        ): Notification!
+
+        deleteNotification(
+            notificationId: ID!
+            userId: ID!
+        ): Boolean!
+
+        markNotificationAsRead(
+            notificationId: ID!
+            userId: ID!
+        ): Notification!
     }
 
 `;

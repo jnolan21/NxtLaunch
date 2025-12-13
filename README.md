@@ -75,6 +75,15 @@ docker build -f Dockerfile.dev -t nxtlaunch-dev .
 docker run --env-file .env.local -p 3000:3000 nxtlaunch-dev
 ```
 
+***Deploy Lambda Function***
+Run this in a seperate terminal so the lambda function is active
+Unfortunately our code cannot connect to lambda since we are running it inside of docker. If i find a seperate way to do this then will update this
+```sh
+
+docker run -p 9000:8080 \
+  -e GRAPHQL_URL=http://host.docker.internal:3000/api/graphql \
+  local-lambda
+```
 ### **Build the production image**
 ```sh
 docker build -f Dockerfile -t nxtlaunch .
