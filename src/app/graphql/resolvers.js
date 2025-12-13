@@ -617,7 +617,7 @@ export const resolvers = {
           role: "APPLICANT",
         },
         process.env.JWT_SECRET,
-        { expiresIn: "7d" }
+        { expiresIn: "1d" }
       );
 
       // Set redis session
@@ -2115,6 +2115,19 @@ export const resolvers = {
         return false;
       }
     },
+
+    company: async (parent) => {
+      if (!parent.companyId) return null;
+      try {
+        const res = await dynamo.send(new GetCommand({
+          TableName: "Companies",
+          Key: {companyId: parent.companyId}
+        }));
+        return res.Item || null;
+      } catch (e) {
+        console.error(`Failed to fetch company in company resolver: ${e.message}`);
+      }
+    }
   },
 
   Reply: {
