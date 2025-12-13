@@ -22,8 +22,10 @@ import {
   GetObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { userData, discussionData } from "../data";
+import { userData, discussionData, notificationData } from "../data";
 import { create } from "domain";
+import { LambdaClient, InvokeCommand } from "@aws-sdk/client-lambda";
+
 
 // DynamoDB table name
 
@@ -506,6 +508,9 @@ export const resolvers = {
         });
       }
     },
+
+
+    
   },
 
   //MUTATIONS
@@ -1613,11 +1618,40 @@ export const resolvers = {
           parentId,
           depth,
         });
+
+        const lambda = new LambdaClient({
+            region: process.env.AWS_REGION || "us-east-2",
+            endpoint: "http://host.docker.internal:9000",   
+            credentials: {
+              accessKeyId: "dummy",              
+              secretAccessKey: "dummy",
+            }
+        });
+
+        const result = await userData.getUserById(authorId);
+        const username = result.username;
+        const discussion = await discussionData.getDiscussionById(discussionId);
+        const discussionAuthorId = discussion.authorId;
+        const discussionTitle = discussion.title;
+
+        console.log("Invoking createDiscussionNotification lambda");
+        await lambda.send(new InvokeCommand({
+          FunctionName: process.env.LAMBDA_FUNCTION_NAME || "function",
+          InvocationType: "Event",  
+          Payload: JSON.stringify({
+            userId: discussionAuthorId,
+            type: "REPLY",
+            title: `New reply in discussion ${discussionTitle}`,
+            message: `${username} replied to your discussion.`,
+          }),
+        }));
+        console.log("Lambda invoked");
         await redis.del(`discussionId:${discussionId}:replies`);
 
         await redis.del(`discussionId:${discussionId}`);
         return reply;
       } catch (e) {
+        console.log(e);
         throw new GraphQLError(e.message, {
           extensions: { code: "BAD_USER_INPUT" },
         });
@@ -2172,13 +2206,95 @@ export const resolvers = {
         );
       }
     },
+
+    createNotification: async (_, args) => {
+      let userId = validation.checkId(args.userId);
+      let type = validation.checkString(args.type, "type");
+      let message = validation.checkString(args.message, "message");
+      let title = args.title ? validation.checkString(args.title, "title") : null;
+
+
+      const item = {
+        userId,
+        type,
+        title,
+        message,
+      };
+
+      try {
+        const notification = await notificationData.createNotification(item);
+
+        console.log('deleting...')
+        await redis.del(`notifications:userId:${userId}`);
+        await redis.del(`userId:${userId}`);
+
+        return notification;
+      } catch (e) {
+        console.error(`createNotification resolver error: ${e.message}`);
+        throw new GraphQLError(`Error creating notification: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+
+    deleteNotification: async (_, args) => {
+      let notificationId = validation.checkId(args.notificationId);
+      let userId = validation.checkId(args.userId);
+
+      try {
+        await dynamo.send(
+          new DeleteCommand({
+            TableName: "Notifications",
+            Key: { notificationId, userId },
+          })
+        );
+
+        await redis.del(`notifications:userId:${userId}`);
+
+        return true;
+      } catch (e) {
+        console.error(`deleteNotification resolver error: ${e.message}`);
+        throw new GraphQLError(`Error deleting notification: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+
+    markNotificationAsRead: async (_, args) => {
+      let notificationId = validation.checkId(args.notificationId);
+      let userId = validation.checkId(args.userId);
+
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Notifications",
+            Key: { notificationId, userId },
+            UpdateExpression: "SET isRead = :true",
+            ExpressionAttributeValues: { ":true": true },
+            ReturnValues: "ALL_NEW",
+          })
+        );
+
+        await redis.del(`notifications:userId:${userId}`);
+
+        return res.Attributes;
+      } catch (e) {
+        console.error(`readNotification resolver error: ${e.message}`);
+        throw new GraphQLError(`Error marking notification as read: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+        
+
+
   },
   /* User relation to applications */
   User: {
     applications: async (parent) => {
       // 1) Validate input
       const userId = parent.userId;
-
+      console.log("apps")
       // 2) Query DynamoDB GSI on userId
       const results = await dynamo.send(
         new QueryCommand({
@@ -2193,6 +2309,34 @@ export const resolvers = {
 
       // 3) Return the applications for this user
       return results.Items || [];
+    },
+
+    notifications: async (parent) => {
+      const userId = parent.userId;
+
+      try {
+        // Check Redis cache first
+        let cached = await redis.get(`notifications:userId:${userId}`);
+        if (cached) {
+          return JSON.parse(cached);
+        }
+
+        // If not in cache, query DynamoDB
+        console.log("Fetching notifications from DynamoDB for userId:", userId);
+        const notifications = await notificationData.getNotificationsByUserId(userId);
+
+        // Cache the result in Redis for 5 minutes
+        await redis.set(
+          `notifications:userId:${userId}`,
+          JSON.stringify(notifications),
+          "EX",
+          300
+        );
+        return notifications;
+      } catch (error) {
+        console.error("Error fetching notifications:", error);
+        return [];
+      }
     },
   },
 
@@ -2214,6 +2358,7 @@ export const resolvers = {
 
     likedByUser: async (parent, _, { req }) => {
       try {
+        console.log("Resolving likedByUser for discussionId:", parent.discussionId);
         // When creating a new discussion: always false
         if (!parent.discussionId) return false;
 
@@ -2270,7 +2415,7 @@ export const resolvers = {
       if (cached) return JSON.parse(cached);
 
       const user = await userData.getUserById(id);
-      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 300); // 5 minutes
+      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 300); 
 
       return user;
     },
@@ -2303,4 +2448,5 @@ export const resolvers = {
       }
     },
   },
+
 };

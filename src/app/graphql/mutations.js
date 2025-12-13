@@ -224,6 +224,57 @@ const INCREMENT_DISCUSSION_VIEWS = gql`
   }
 `;
 
+const CREATE_NOTIFICATION = gql`
+  mutation CreateNotification(
+    $userId: ID!
+    $type: String!
+    $title: String!
+    $message: String!
+  ) {
+    createNotification(
+      userId: $userId
+      type: $type
+      title: $title
+      message: $message
+    ) {
+      notificationId
+      userId
+      type
+      title
+      message
+      isRead
+      createdAt
+    }
+  }
+`;
+
+const DELETE_NOTIFICATION = gql`
+  mutation DeleteNotification(
+    $notificationId: ID!
+    $userId: ID!
+  ) {
+    deleteNotification(
+      notificationId: $notificationId
+      userId: $userId
+    )
+  }
+`;
+
+const MARK_NOTIFICATION_AS_READ = gql`
+  mutation MarkNotificationAsRead(
+    $notificationId: ID!
+    $userId: ID!
+  ) {
+    readNotification(
+      notificationId: $notificationId
+      userId: $userId
+    ) {
+      notificationId
+      isRead
+    }
+  }
+`;
+
 
 
 let exported = {  
@@ -235,7 +286,10 @@ let exported = {
     UNLIKE_DISCUSSION,
     UNLIKE_REPLY,
     INCREMENT_DISCUSSION_VIEWS,
-    EDIT_COMPANY_PROFILE
+    EDIT_COMPANY_PROFILE,
+    CREATE_NOTIFICATION,
+    DELETE_NOTIFICATION,
+    MARK_NOTIFICATION_AS_READ,
 };
 
 export default exported;
