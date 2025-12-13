@@ -212,7 +212,22 @@ const GET_USER_PROFILE = gql`
     }
   }
 `;
- const GET_COMPANY_PROFILE = gql`
+const GET_ALL_USERS = gql`
+  query GetAllUsers {
+    users {
+      userId
+      email
+      username
+      firstName
+      lastName
+      createdAt
+      isVerified
+      isAdmin
+    }
+  }
+`
+
+const GET_COMPANY_PROFILE = gql`
   query GetCompanyProfile($id: ID!) {
     company(id: $id) {
       companyId
@@ -239,6 +254,21 @@ const GET_USER_PROFILE = gql`
     }
   }
 `;
+const GET_ALL_COMPANIES = gql`
+  query GetAllCompanies {
+    companies {
+      companyId
+      companyName
+      email
+      industry
+      website
+      location
+      createdAt
+      isVerified
+    }
+  }
+`;
+
 
 // Get S3 upload signed url and key
 const GET_UPLOAD_URL = gql`
@@ -655,7 +685,9 @@ let exported = {
   ME_COMPANY,
 
   GET_USER_PROFILE,
+  GET_ALL_USERS,
   GET_COMPANY_PROFILE,
+  GET_ALL_COMPANIES,
 
   GET_UPLOAD_URL,
   GET_COMPANY_UPLOAD_URL,
@@ -693,8 +725,8 @@ let exported = {
   
   DELETE_USER_PROFILE_PICTURE,
   DELETE_COMPANY_PROFILE_PICTURE,
-    GET_LIKES_BY_DISCUSSION_ID,
-    GET_LIKES_BY_REPLY_ID,
+  GET_LIKES_BY_DISCUSSION_ID,
+  GET_LIKES_BY_REPLY_ID,
     
 };
 
