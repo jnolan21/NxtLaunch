@@ -78,7 +78,7 @@ export const resolvers = {
       }
     },
     // Get all users
-    users: async(_, _, {req}) => {
+    users: async(_, __, {req}) => {
       // Only let admins query this
       const cookie = req.headers.get("cookie") || "";
       const token = cookie.split("auth_token=")[1]?.split(";")[0];
@@ -192,7 +192,7 @@ export const resolvers = {
 
       return res.Item;
     },
-    companies: async(_, _, {req}) => {
+    companies: async(_, __, {req}) => {
       // Only let admins query this
       const cookie = req.headers.get("cookie") || "";
       const token = cookie.split("auth_token=")[1]?.split(";")[0];
