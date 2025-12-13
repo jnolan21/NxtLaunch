@@ -13,6 +13,7 @@ function Nav () {
     const links = [
         {link: "/", label: "Home", auth: "any"},
         {link: "/profile", label: "Profile", auth: "auth", dynamic: true},
+        {link: "/admin", label: "Admin", auth: "admin"},
         {link: "/signup", label: "Sign Up", auth: "guest"},
         {link: "/login", label: "Login", auth: "guest"},
         {link: "/applications", label: "Applications", auth: "auth"},
@@ -31,7 +32,8 @@ function Nav () {
             .filter(link =>
                 link.auth === "any" ||
                 (link.auth === "auth" && user) ||
-                (link.auth === "guest" && !user)
+                (link.auth === "guest" && !user) ||
+                (link.auth === "admin" && user?.isAdmin === true)
             )
             .map(link => {
                 // Dynamic profile link modification

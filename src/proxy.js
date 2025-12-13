@@ -39,8 +39,41 @@ export function proxy(req) {
         return NextResponse.redirect(url);
     }
 
-    // 2. Protect /profile/:id - only authorized users can access it
+    // 2) Protect /profile/:id - only authorized users can access it
     if (pathname.startsWith("/profile/")) {
+        if (!user) {
+            url.pathname = "/login";
+            // Redirect to '/login' if the user isn't logged in
+            return NextResponse.redirect(url);
+        }
+    }
+    
+    // 3) Protect /admin - only let admins view it
+    if (pathname.startsWith("/admin")) {
+        if (!user) {
+            url.pathname = "/login";
+            // Redirect to '/login' if the user isn't logged in
+            return NextResponse.redirect(url);
+        }
+        // Logged in, but not admin
+        if (user.isAdmin !== true) {
+            url.pathname = "/";
+            // Redirect to home
+            return NextResponse.redirect(url);
+        }
+    }
+
+    // 4) Protect all /discussionHub routes - only authorized users can access it
+    if (pathname.startsWith("/discussionHub") || pathname.startsWith("/discussionHub/")) {
+        if (!user) {
+            url.pathname = "/login";
+            // Redirect to '/login' if the user isn't logged in
+            return NextResponse.redirect(url);
+        }
+    }
+
+    // 5) Protect all /applications routes - only authorized users can access it
+    if (pathname.startsWith("/applications")) {
         if (!user) {
             url.pathname = "/login";
             // Redirect to '/login' if the user isn't logged in
@@ -58,6 +91,10 @@ export const config = {
     "/",
     "/profile/:id*",
     "/login",
-    "/signup"
+    "/signup",
+    "/admin",
+    "/discussionHub",
+    "/discussionHub/:id*",
+    "/applications"
   ]
 };
