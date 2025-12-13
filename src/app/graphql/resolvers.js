@@ -37,7 +37,13 @@ export const resolvers = {
   Query: {
     user: async (_, { id }) => {
       // Get one user
-      id = validation.checkId(id);
+      try {
+        id = validation.checkId(id);
+      } catch (e) {
+        throw new GraphQLError("Invalid user id format.", {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
       // First, check Redis
       const cached = await redis.get(`userId:${id}`);
       if (cached) {
@@ -68,6 +74,56 @@ export const resolvers = {
       } catch (e) {
         throw new GraphQLError(e.message, {
           extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+    // Get all users
+    users: async(_, _, {req}) => {
+      // Only let admins query this
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      if (!payload.isAdmin) {
+        throw new GraphQLError("Not authorized", {
+          extensions: { code: "FORBIDDEN" }
+        });
+      }
+      try {
+        // Check cache for 'users' key
+        const cached = await redis.get(`users`);
+        if (cached) {
+          // Return users from cache
+          return JSON.parse(cached);
+        }
+
+        // 1) Query DynamoDB to get all users
+        const results = await dynamo.send(
+          new ScanCommand({
+            TableName: "Users"
+          })
+        );
+        let users = results.Items || [];
+        if (!users) {
+          throw new GraphQLError("Users Not Found", {
+            extensions: { code: "NOT_FOUND" },
+          });
+        }
+        // 2) Delete the password of each user before caching
+        let cacheUsers = []
+        for (let user of users) {
+          delete user.password;
+          cacheUsers.push(user);
+        }
+        // 3) Cache all of the users
+        await redis.set(`users`, JSON.stringify(cacheUsers), "EX", 300); // 5 minutes
+        // 4) Return the users
+        return cacheUsers;
+      } catch (e) {
+        console.error("Error in 'users' resolver:", e);
+        throw new GraphQLError("User Not Found", {
+          extensions: { code: "NOT_FOUND" },
         });
       }
     },
@@ -135,6 +191,50 @@ export const resolvers = {
       }
 
       return res.Item;
+    },
+    companies: async(_, _, {req}) => {
+      // Only let admins query this
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      if (!payload.isAdmin) {
+        throw new GraphQLError("Not authorized", {
+          extensions: { code: "FORBIDDEN" }
+        });
+      }
+      try {
+        // Check cache for 'companies' key
+        const cached = await redis.get(`companies`);
+        if (cached) {
+          // Return companies from cache
+          return JSON.parse(cached);
+        }
+
+        // 1) Query DynamoDB to get all users
+        const results = await dynamo.send(
+          new ScanCommand({
+            TableName: "Companies"
+          })
+        );
+        let companies = results.Items || [];
+        if (!companies) {
+          throw new GraphQLError("Companies Not Found", {
+            extensions: { code: "NOT_FOUND" },
+          });
+        }
+
+        // 2) Cache all of the companies
+        await redis.set(`companies`, JSON.stringify(companies), "EX", 300); // 5 minutes
+        // 3) Return the companies
+        return companies;
+      } catch (e) {
+        console.error("Error in 'companies' resolver:", e);
+        throw new GraphQLError("Company Not Found", {
+          extensions: { code: "NOT_FOUND" },
+        });
+      }
     },
     meCompany: async (_, __, { req }) => {
       try {
@@ -557,6 +657,8 @@ export const resolvers = {
             Item: newUser,
           })
         );
+        // Delete all users from cache
+        await redis.del(`users`);
         delete newUser.password;
         return newUser;
       } catch (e) {
@@ -639,6 +741,8 @@ export const resolvers = {
         "EX",
         300
       ); // 5 minutes expiration
+      // Delete all users from cache
+      await redis.del(`users`);
       delete user.password;
 
       // Return the user and JWT
@@ -728,6 +832,8 @@ export const resolvers = {
         );
 
         delete newCompany.password;
+        // Delete all companies from cache
+        await redis.del(`companies`);
         return newCompany;
       } catch (e) {
         throw new GraphQLError(`Could not register company: ${e.message}`, {
@@ -802,6 +908,7 @@ export const resolvers = {
       };
 
       await redis.set(sessionKey, JSON.stringify(sessionValue), "EX", 300); // 5 minutes
+      await redis.del(`companies`);
 
       delete company.password;
 
@@ -810,17 +917,6 @@ export const resolvers = {
     // Log the user out - clear the cookie
     logout: async () => {
       return true;
-      /*
-      const response = NextResponse.json({success: true});
-      response.cookies.set("auth_token", "", {
-        httpOnly: true,
-        secure: false,
-        sameSite: "strict",
-        path: "/",
-        maxAge: 0
-      });
-      return response;
-      */
     },
 
     /********************* S3 resolvers below *********************/
@@ -984,6 +1080,8 @@ export const resolvers = {
           "EX",
           300
         ); // 5 minutes
+        // Delete all users from cache
+        await redis.del(`users`);
         return res.Attributes;
       } catch (e) {
         throw new GraphQLError(`addUserFile resolver error: ${e.message}`, {
@@ -1017,6 +1115,8 @@ export const resolvers = {
           "EX",
           300
         ); // 5 minutes
+        // Delete all companies from cache
+        await redis.del(`companies`);
 
         return res.Attributes;
       } catch (e) {
@@ -1101,6 +1201,8 @@ export const resolvers = {
             "EX",
             300
           ); // 5 minutes
+          // Delete all users from cache
+          await redis.del(`users`);
         } catch (e) {
           throw new GraphQLError(
             `Redis error in 'deleteUserFile' resolver: ${e.message}`,
@@ -1153,6 +1255,8 @@ export const resolvers = {
           "EX",
           300
         ); // 5 minutes
+        // Delete all companies from cache
+        await redis.del(`companies`);
 
         return true;
       } catch (e) {
@@ -1204,6 +1308,8 @@ export const resolvers = {
           300,
           JSON.stringify(res.Attributes)
         );
+        // Delete all users from cache
+        await redis.del(`users`);
         return true;
       } catch (e) {
         throw new GraphQLError(
@@ -1241,6 +1347,8 @@ export const resolvers = {
           "EX",
           300
         ); // 5 minutes
+        // Delete all companies from cache
+        await redis.del(`companies`);
 
         return true;
       } catch (e) {
@@ -1288,6 +1396,8 @@ export const resolvers = {
           300,
           JSON.stringify(res.Attributes)
         );
+        // Delete all users from cache
+        await redis.del(`users`);
         return res.Attributes;
       } catch (e) {
         throw new GraphQLError(
@@ -1319,6 +1429,8 @@ export const resolvers = {
           "EX",
           300
         ); // 5 minutes
+        // Delete all companies from cache
+        await redis.del(`companies`);
 
         return res.Attributes;
       } catch (e) {
@@ -1939,6 +2051,8 @@ export const resolvers = {
           300,
           JSON.stringify(updatedUser)
         );
+        // Delete all users from cache
+        await redis.del(`users`);
         return updatedUser;
       } catch (e) {
         throw new GraphQLError(
@@ -2080,6 +2194,8 @@ export const resolvers = {
           300,
           JSON.stringify(updatedCompany)
         );
+        // Delete all companies from cache
+        await redis.del(`companies`);
         return updatedCompany;
       } catch (e) {
         throw new GraphQLError(

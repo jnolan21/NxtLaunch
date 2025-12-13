@@ -2,9 +2,11 @@ export const typeDefs = `#graphql
     type Query {
 
         user(id: ID!): User
+        users: [User]
         me: User
 
         company(id: ID!): Company
+        companies: [Company]
         meCompany: Company
 
         getUserApplications(userId: ID!): [Application]
