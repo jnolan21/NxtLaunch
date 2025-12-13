@@ -542,6 +542,7 @@ export const resolvers = {
         links: [],
         profilePicture: null,
         phone: null,
+        isAdmin: false
       };
 
       try {
@@ -612,6 +613,7 @@ export const resolvers = {
           lastName: user.lastName,
           createdAt: user.createdAt,
           isVerified: user.isVerified,
+          isAdmin: user.isAdmin,
           resumes: user.resumes,
           documents: user.documents,
           role: "APPLICANT",

@@ -22,6 +22,7 @@ const CREATE_DISCUSSION = gql`
                 userId
                 firstName
                 lastName
+                isAdmin
             }
             company
             createdAt
@@ -132,6 +133,7 @@ const EDIT_USER_PROFILE = gql`
       lastName
       createdAt
       isVerified
+      isAdmin
       school
       major
       location

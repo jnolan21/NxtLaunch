@@ -12,6 +12,7 @@ const LOGIN_APPLICANT = gql`
         lastName
         createdAt
         isVerified
+        isAdmin
         resumes
         documents
         profilePicture
@@ -57,6 +58,7 @@ const REGISTER_APPLICANT = gql`
         lastName
         createdAt
         isVerified
+        isAdmin
         resumes
         documents
         profilePicture
@@ -95,6 +97,7 @@ const ME_QUERY = gql`
       lastName
       createdAt
       isVerified
+      isAdmin
       resumes
       documents
       profilePicture
@@ -189,6 +192,7 @@ const GET_USER_PROFILE = gql`
       lastName
       createdAt
       isVerified
+      isAdmin
       resumes
       documents
       profilePicture
@@ -298,6 +302,7 @@ const ADD_USER_FILE = gql`
       fileType: $fileType
     ) {
       userId
+      isAdmin
       resumes
       documents
     }
@@ -528,6 +533,7 @@ const GET_ALL_DISCUSSIONS = gql`
         userId
         firstName
         lastName
+        isAdmin
       }
       company
       createdAt
@@ -551,6 +557,7 @@ const GET_DISCUSSION_BY_ID = gql`
         userId
         firstName
         lastName
+        isAdmin
       }
       createdAt
       updatedAt
@@ -604,6 +611,7 @@ const GET_REPLIES_BY_DISCUSSION_ID = gql`
         userId
         firstName
         lastName
+        isAdmin
       }
       parentId
       createdAt

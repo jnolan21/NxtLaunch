@@ -60,9 +60,10 @@ function ProfilePage() {
     console.log('user page id: ', id)
 
     // Fetch the user's applications from DynamoDB
-    const {data: applicationData, loading: applicationsLoading} = useQuery(queries.GET_USER_APPLICATIONS, {
+    const {data: applicationData, loading: applicationsLoading, refetch: refetchApplications} = useQuery(queries.GET_USER_APPLICATIONS, {
         variables: {
-            userId: user?.userId
+            userId: user?.userId,
+            skip: !user?.userId
         },
         skip: !user?.userId // skip call until user is loaded
     });
@@ -553,7 +554,7 @@ function ProfilePage() {
         /******************************** NOT THIS USER'S PAGE **********************************/
         /****************************************************************************************/
         return (
-            <div className="profile-page max-w-4xl mx-auto p-6">
+            <div className="profile-page max-w-7xl mx-auto p-6">
 
                 {/* USER HEADER (includes: name, username, email, joined date) */}
                 <div className="bg-white shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">

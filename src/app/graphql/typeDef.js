@@ -34,6 +34,7 @@ export const typeDefs = `#graphql
         createdAt: String!
         updatedAt: String
         isVerified: Boolean!
+        isAdmin: Boolean!
         resumes: JSON
         documents: JSON
         applications: [Application!]!
