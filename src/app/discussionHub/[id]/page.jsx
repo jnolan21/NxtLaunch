@@ -59,6 +59,7 @@ function DiscussionById() {
     }
   }, [data]);
 
+
   const [createDiscussionLike, { loading: likeLoading }] = useMutation(
     mutations.CREATE_DISCUSSION_LIKE
   );

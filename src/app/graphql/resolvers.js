@@ -22,8 +22,10 @@ import {
   GetObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { userData, discussionData } from "../data";
+import { userData, discussionData, notificationData } from "../data";
 import { create } from "domain";
+import { LambdaClient, InvokeCommand } from "@aws-sdk/client-lambda";
+
 
 // DynamoDB table name
 
@@ -35,7 +37,13 @@ export const resolvers = {
   Query: {
     user: async (_, { id }) => {
       // Get one user
-      id = validation.checkId(id);
+      try {
+        id = validation.checkId(id);
+      } catch (e) {
+        throw new GraphQLError("Invalid user id format.", {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
       // First, check Redis
       const cached = await redis.get(`userId:${id}`);
       if (cached) {
@@ -66,6 +74,56 @@ export const resolvers = {
       } catch (e) {
         throw new GraphQLError(e.message, {
           extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+    // Get all users
+    users: async(_, __, {req}) => {
+      // Only let admins query this
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      if (!payload.isAdmin) {
+        throw new GraphQLError("Not authorized", {
+          extensions: { code: "FORBIDDEN" }
+        });
+      }
+      try {
+        // Check cache for 'users' key
+        const cached = await redis.get(`users`);
+        if (cached) {
+          // Return users from cache
+          return JSON.parse(cached);
+        }
+
+        // 1) Query DynamoDB to get all users
+        const results = await dynamo.send(
+          new ScanCommand({
+            TableName: "Users"
+          })
+        );
+        let users = results.Items || [];
+        if (!users) {
+          throw new GraphQLError("Users Not Found", {
+            extensions: { code: "NOT_FOUND" },
+          });
+        }
+        // 2) Delete the password of each user before caching
+        let cacheUsers = []
+        for (let user of users) {
+          delete user.password;
+          cacheUsers.push(user);
+        }
+        // 3) Cache all of the users
+        await redis.set(`users`, JSON.stringify(cacheUsers), "EX", 300); // 5 minutes
+        // 4) Return the users
+        return cacheUsers;
+      } catch (e) {
+        console.error("Error in 'users' resolver:", e);
+        throw new GraphQLError("User Not Found", {
+          extensions: { code: "NOT_FOUND" },
         });
       }
     },
@@ -133,6 +191,50 @@ export const resolvers = {
       }
 
       return res.Item;
+    },
+    companies: async(_, __, {req}) => {
+      // Only let admins query this
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      if (!payload.isAdmin) {
+        throw new GraphQLError("Not authorized", {
+          extensions: { code: "FORBIDDEN" }
+        });
+      }
+      try {
+        // Check cache for 'companies' key
+        const cached = await redis.get(`companies`);
+        if (cached) {
+          // Return companies from cache
+          return JSON.parse(cached);
+        }
+
+        // 1) Query DynamoDB to get all users
+        const results = await dynamo.send(
+          new ScanCommand({
+            TableName: "Companies"
+          })
+        );
+        let companies = results.Items || [];
+        if (!companies) {
+          throw new GraphQLError("Companies Not Found", {
+            extensions: { code: "NOT_FOUND" },
+          });
+        }
+
+        // 2) Cache all of the companies
+        await redis.set(`companies`, JSON.stringify(companies), "EX", 300); // 5 minutes
+        // 3) Return the companies
+        return companies;
+      } catch (e) {
+        console.error("Error in 'companies' resolver:", e);
+        throw new GraphQLError("Company Not Found", {
+          extensions: { code: "NOT_FOUND" },
+        });
+      }
     },
     meCompany: async (_, __, { req }) => {
       try {
@@ -406,6 +508,9 @@ export const resolvers = {
         });
       }
     },
+
+
+    
   },
 
   //MUTATIONS
@@ -542,6 +647,7 @@ export const resolvers = {
         links: [],
         profilePicture: null,
         phone: null,
+        isAdmin: false
       };
 
       try {
@@ -551,6 +657,8 @@ export const resolvers = {
             Item: newUser,
           })
         );
+        // Delete all users from cache
+        await redis.del(`users`);
         delete newUser.password;
         return newUser;
       } catch (e) {
@@ -612,12 +720,13 @@ export const resolvers = {
           lastName: user.lastName,
           createdAt: user.createdAt,
           isVerified: user.isVerified,
+          isAdmin: user.isAdmin,
           resumes: user.resumes,
           documents: user.documents,
           role: "APPLICANT",
         },
         process.env.JWT_SECRET,
-        { expiresIn: "7d" }
+        { expiresIn: "1d" }
       );
 
       // Set redis session
@@ -632,6 +741,8 @@ export const resolvers = {
         "EX",
         300
       ); // 5 minutes expiration
+      // Delete all users from cache
+      await redis.del(`users`);
       delete user.password;
 
       // Return the user and JWT
@@ -721,6 +832,8 @@ export const resolvers = {
         );
 
         delete newCompany.password;
+        // Delete all companies from cache
+        await redis.del(`companies`);
         return newCompany;
       } catch (e) {
         throw new GraphQLError(`Could not register company: ${e.message}`, {
@@ -795,6 +908,7 @@ export const resolvers = {
       };
 
       await redis.set(sessionKey, JSON.stringify(sessionValue), "EX", 300); // 5 minutes
+      await redis.del(`companies`);
 
       delete company.password;
 
@@ -803,17 +917,6 @@ export const resolvers = {
     // Log the user out - clear the cookie
     logout: async () => {
       return true;
-      /*
-      const response = NextResponse.json({success: true});
-      response.cookies.set("auth_token", "", {
-        httpOnly: true,
-        secure: false,
-        sameSite: "strict",
-        path: "/",
-        maxAge: 0
-      });
-      return response;
-      */
     },
 
     /********************* S3 resolvers below *********************/
@@ -977,6 +1080,8 @@ export const resolvers = {
           "EX",
           300
         ); // 5 minutes
+        // Delete all users from cache
+        await redis.del(`users`);
         return res.Attributes;
       } catch (e) {
         throw new GraphQLError(`addUserFile resolver error: ${e.message}`, {
@@ -1010,6 +1115,8 @@ export const resolvers = {
           "EX",
           300
         ); // 5 minutes
+        // Delete all companies from cache
+        await redis.del(`companies`);
 
         return res.Attributes;
       } catch (e) {
@@ -1094,6 +1201,8 @@ export const resolvers = {
             "EX",
             300
           ); // 5 minutes
+          // Delete all users from cache
+          await redis.del(`users`);
         } catch (e) {
           throw new GraphQLError(
             `Redis error in 'deleteUserFile' resolver: ${e.message}`,
@@ -1146,6 +1255,8 @@ export const resolvers = {
           "EX",
           300
         ); // 5 minutes
+        // Delete all companies from cache
+        await redis.del(`companies`);
 
         return true;
       } catch (e) {
@@ -1197,6 +1308,8 @@ export const resolvers = {
           300,
           JSON.stringify(res.Attributes)
         );
+        // Delete all users from cache
+        await redis.del(`users`);
         return true;
       } catch (e) {
         throw new GraphQLError(
@@ -1234,6 +1347,8 @@ export const resolvers = {
           "EX",
           300
         ); // 5 minutes
+        // Delete all companies from cache
+        await redis.del(`companies`);
 
         return true;
       } catch (e) {
@@ -1281,6 +1396,8 @@ export const resolvers = {
           300,
           JSON.stringify(res.Attributes)
         );
+        // Delete all users from cache
+        await redis.del(`users`);
         return res.Attributes;
       } catch (e) {
         throw new GraphQLError(
@@ -1312,6 +1429,8 @@ export const resolvers = {
           "EX",
           300
         ); // 5 minutes
+        // Delete all companies from cache
+        await redis.del(`companies`);
 
         return res.Attributes;
       } catch (e) {
@@ -1499,11 +1618,37 @@ export const resolvers = {
           parentId,
           depth,
         });
+
+        const lambda = new LambdaClient({
+            region: process.env.AWS_REGION || "us-east-2"
+            });
+
+        
+
+        const result = await userData.getUserById(authorId);
+        const username = result.username;
+        const discussion = await discussionData.getDiscussionById(discussionId);
+        const discussionAuthorId = discussion.authorId;
+        const discussionTitle = discussion.title;
+
+        console.log("Invoking createDiscussionNotification lambda:", process.env.LAMBDA_FUNCTION_NAME);
+        await lambda.send(new InvokeCommand({
+          FunctionName: process.env.LAMBDA_FUNCTION_NAME || "function",
+          InvocationType: "Event",  
+          Payload: JSON.stringify({
+            userId: discussionAuthorId,
+            type: "REPLY",
+            title: `New reply in discussion ${discussionTitle}`,
+            message: `${username} replied to your discussion.`,
+          }),
+        }));
+        console.log("Lambda invoked");
         await redis.del(`discussionId:${discussionId}:replies`);
 
         await redis.del(`discussionId:${discussionId}`);
         return reply;
       } catch (e) {
+        console.log(e);
         throw new GraphQLError(e.message, {
           extensions: { code: "BAD_USER_INPUT" },
         });
@@ -1903,6 +2048,8 @@ export const resolvers = {
           300,
           JSON.stringify(updatedUser)
         );
+        // Delete all users from cache
+        await redis.del(`users`);
         return updatedUser;
       } catch (e) {
         throw new GraphQLError(
@@ -2044,6 +2191,8 @@ export const resolvers = {
           300,
           JSON.stringify(updatedCompany)
         );
+        // Delete all companies from cache
+        await redis.del(`companies`);
         return updatedCompany;
       } catch (e) {
         throw new GraphQLError(
@@ -2054,13 +2203,95 @@ export const resolvers = {
         );
       }
     },
+
+    createNotification: async (_, args) => {
+      let userId = validation.checkId(args.userId);
+      let type = validation.checkString(args.type, "type");
+      let message = validation.checkString(args.message, "message");
+      let title = args.title ? validation.checkString(args.title, "title") : null;
+
+
+      const item = {
+        userId,
+        type,
+        title,
+        message,
+      };
+
+      try {
+        const notification = await notificationData.createNotification(item);
+
+        console.log('deleting...')
+        await redis.del(`notifications:userId:${userId}`);
+        await redis.del(`userId:${userId}`);
+
+        return notification;
+      } catch (e) {
+        console.error(`createNotification resolver error: ${e.message}`);
+        throw new GraphQLError(`Error creating notification: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+
+    deleteNotification: async (_, args) => {
+      let notificationId = validation.checkId(args.notificationId);
+      let userId = validation.checkId(args.userId);
+
+      try {
+        await dynamo.send(
+          new DeleteCommand({
+            TableName: "Notifications",
+            Key: { notificationId, userId },
+          })
+        );
+
+        await redis.del(`notifications:userId:${userId}`);
+
+        return true;
+      } catch (e) {
+        console.error(`deleteNotification resolver error: ${e.message}`);
+        throw new GraphQLError(`Error deleting notification: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+
+    markNotificationAsRead: async (_, args) => {
+      let notificationId = validation.checkId(args.notificationId);
+      let userId = validation.checkId(args.userId);
+
+      try {
+        const res = await dynamo.send(
+          new UpdateCommand({
+            TableName: "Notifications",
+            Key: { notificationId, userId },
+            UpdateExpression: "SET isRead = :true",
+            ExpressionAttributeValues: { ":true": true },
+            ReturnValues: "ALL_NEW",
+          })
+        );
+
+        await redis.del(`notifications:userId:${userId}`);
+
+        return res.Attributes;
+      } catch (e) {
+        console.error(`readNotification resolver error: ${e.message}`);
+        throw new GraphQLError(`Error marking notification as read: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+    },
+        
+
+
   },
   /* User relation to applications */
   User: {
     applications: async (parent) => {
       // 1) Validate input
       const userId = parent.userId;
-
+      console.log("apps")
       // 2) Query DynamoDB GSI on userId
       const results = await dynamo.send(
         new QueryCommand({
@@ -2075,6 +2306,34 @@ export const resolvers = {
 
       // 3) Return the applications for this user
       return results.Items || [];
+    },
+
+    notifications: async (parent) => {
+      const userId = parent.userId;
+
+      try {
+        // Check Redis cache first
+        let cached = await redis.get(`notifications:userId:${userId}`);
+        if (cached) {
+          return JSON.parse(cached);
+        }
+
+        // If not in cache, query DynamoDB
+        console.log("Fetching notifications from DynamoDB for userId:", userId);
+        const notifications = await notificationData.getNotificationsByUserId(userId);
+
+        // Cache the result in Redis for 5 minutes
+        await redis.set(
+          `notifications:userId:${userId}`,
+          JSON.stringify(notifications),
+          "EX",
+          300
+        );
+        return notifications;
+      } catch (error) {
+        console.error("Error fetching notifications:", error);
+        return [];
+      }
     },
   },
 
@@ -2096,6 +2355,7 @@ export const resolvers = {
 
     likedByUser: async (parent, _, { req }) => {
       try {
+        console.log("Resolving likedByUser for discussionId:", parent.discussionId);
         // When creating a new discussion: always false
         if (!parent.discussionId) return false;
 
@@ -2127,6 +2387,19 @@ export const resolvers = {
         return false;
       }
     },
+
+    company: async (parent) => {
+      if (!parent.companyId) return null;
+      try {
+        const res = await dynamo.send(new GetCommand({
+          TableName: "Companies",
+          Key: {companyId: parent.companyId}
+        }));
+        return res.Item || null;
+      } catch (e) {
+        console.error(`Failed to fetch company in company resolver: ${e.message}`);
+      }
+    }
   },
 
   Reply: {
@@ -2139,7 +2412,7 @@ export const resolvers = {
       if (cached) return JSON.parse(cached);
 
       const user = await userData.getUserById(id);
-      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 300); // 5 minutes
+      await redis.set(`userId:${id}`, JSON.stringify(user), "EX", 300); 
 
       return user;
     },
@@ -2172,4 +2445,5 @@ export const resolvers = {
       }
     },
   },
+
 };

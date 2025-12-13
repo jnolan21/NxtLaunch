@@ -12,6 +12,7 @@ const LOGIN_APPLICANT = gql`
         lastName
         createdAt
         isVerified
+        isAdmin
         resumes
         documents
         profilePicture
@@ -57,6 +58,7 @@ const REGISTER_APPLICANT = gql`
         lastName
         createdAt
         isVerified
+        isAdmin
         resumes
         documents
         profilePicture
@@ -73,21 +75,6 @@ const REGISTER_APPLICANT = gql`
           url
         }
         phone
-    }
-  }
-`;
-
-// Log the user out
-const LOGOUT = gql`
-  mutation Logout {
-    logout
-  }
-`;
-
-// Try to get the current user
-const ME_QUERY = gql`
-  query Me {
-    me {
       userId
       email
       username
@@ -110,6 +97,46 @@ const ME_QUERY = gql`
         label
         url
       }
+      phone
+    }
+  }
+`;
+
+// Log the user out
+const LOGOUT = gql`
+  mutation Logout {
+    logout
+  }
+`;
+
+// Try to get the current user
+const ME_QUERY = gql`
+  query Me {
+    me {
+      userId
+      email
+      username
+      firstName
+      lastName
+      createdAt
+      isVerified
+      isAdmin
+      resumes
+      documents
+      profilePicture
+      school
+      major
+      location
+      graduationDate
+      bio
+      company
+      desiredRoles
+      interests
+      links {
+        label
+        url
+      }
+
     }
   }
 `;
@@ -189,6 +216,7 @@ const GET_USER_PROFILE = gql`
       lastName
       createdAt
       isVerified
+      isAdmin
       resumes
       documents
       profilePicture
@@ -205,10 +233,33 @@ const GET_USER_PROFILE = gql`
         url
       }
       phone
+      notifications {
+        notificationId
+        type
+        title
+        message
+        isRead
+        createdAt
+      }
     }
   }
 `;
- const GET_COMPANY_PROFILE = gql`
+const GET_ALL_USERS = gql`
+  query GetAllUsers {
+    users {
+      userId
+      email
+      username
+      firstName
+      lastName
+      createdAt
+      isVerified
+      isAdmin
+    }
+  }
+`
+
+const GET_COMPANY_PROFILE = gql`
   query GetCompanyProfile($id: ID!) {
     company(id: $id) {
       companyId
@@ -235,6 +286,21 @@ const GET_USER_PROFILE = gql`
     }
   }
 `;
+const GET_ALL_COMPANIES = gql`
+  query GetAllCompanies {
+    companies {
+      companyId
+      companyName
+      email
+      industry
+      website
+      location
+      createdAt
+      isVerified
+    }
+  }
+`;
+
 
 // Get S3 upload signed url and key
 const GET_UPLOAD_URL = gql`
@@ -298,6 +364,7 @@ const ADD_USER_FILE = gql`
       fileType: $fileType
     ) {
       userId
+      isAdmin
       resumes
       documents
     }
@@ -403,7 +470,7 @@ const UPDATE_APPLICATION = gql`
     $key: String!
     $value: String!
   ) {
-    updatedApplicationField(
+    updateApplicationField(
       userId: $userId
       appId: $appId
       key: $key
@@ -528,14 +595,15 @@ const GET_ALL_DISCUSSIONS = gql`
         userId
         firstName
         lastName
+        isAdmin
       }
       company
       createdAt
       updatedAt
-        likeCount
-        replyCount
-        tags
-        views
+      likeCount
+      replyCount
+      tags
+      views
     }
   }
 `;
@@ -551,22 +619,23 @@ const GET_DISCUSSION_BY_ID = gql`
         userId
         firstName
         lastName
+        isAdmin
       }
       createdAt
       updatedAt
-        likeCount
-        replyCount
-        tags
-        views
-        likedByUser
+      likeCount
+      replyCount
+      tags
+      views
+      likedByUser
     }
   }
 `;
 
 const DELETE_USER_PROFILE_PICTURE = gql`
-    mutation DeleteUserProfilePicture($userId: ID!, $key: String!) {
-        deleteUserProfilePicture(userId: $userId, key: $key)
-    }
+  mutation DeleteUserProfilePicture($userId: ID!, $key: String!) {
+    deleteUserProfilePicture(userId: $userId, key: $key)
+  }
 `;
 const DELETE_COMPANY_PROFILE_PICTURE = gql`
   mutation DeleteCompanyProfilePicture($companyId: ID!, $key: String!) {
@@ -574,14 +643,13 @@ const DELETE_COMPANY_PROFILE_PICTURE = gql`
   }
 `;
 
-
 const SET_USER_PROFILE_PICTURE = gql`
-    mutation SetUserProfilePicture($userId: ID!, $key: String!) {
-        setUserProfilePicture(userId: $userId, key: $key) {
-            userId
-            profilePicture
-        }
+  mutation SetUserProfilePicture($userId: ID!, $key: String!) {
+    setUserProfilePicture(userId: $userId, key: $key) {
+      userId
+      profilePicture
     }
+  }
 `;
 const SET_COMPANY_PROFILE_PICTURE = gql`
   mutation SetCompanyProfilePicture($companyId: ID!, $key: String!) {
@@ -591,7 +659,6 @@ const SET_COMPANY_PROFILE_PICTURE = gql`
     }
   }
 `;
-
 
 const GET_REPLIES_BY_DISCUSSION_ID = gql`
   query GetRepliesByDiscussionId($discussionId: ID!) {
@@ -604,12 +671,13 @@ const GET_REPLIES_BY_DISCUSSION_ID = gql`
         userId
         firstName
         lastName
+        isAdmin
       }
       parentId
       createdAt
       updatedAt
-        likeCount
-        likedByUser
+      likeCount
+      likedByUser
     }
   }
 `;
@@ -635,6 +703,7 @@ const GET_LIKES_BY_REPLY_ID = gql`
   }
 `;
 
+
 let exported = {
   LOGIN_APPLICANT,
   REGISTER_APPLICANT,
@@ -647,7 +716,9 @@ let exported = {
   ME_COMPANY,
 
   GET_USER_PROFILE,
+  GET_ALL_USERS,
   GET_COMPANY_PROFILE,
+  GET_ALL_COMPANIES,
 
   GET_UPLOAD_URL,
   GET_COMPANY_UPLOAD_URL,
@@ -670,7 +741,7 @@ let exported = {
 
   GET_ALL_DISCUSSIONS,
   GET_DISCUSSION_BY_ID,
-  
+
   CREATE_APPLICATION_LISTING,
   GET_APPLICATION_LISTINGS,
   GET_APPLICATION_LISTING,
@@ -682,12 +753,12 @@ let exported = {
   SET_COMPANY_PROFILE_PICTURE,
 
   GET_REPLIES_BY_DISCUSSION_ID,
-  
+
   DELETE_USER_PROFILE_PICTURE,
   DELETE_COMPANY_PROFILE_PICTURE,
-    GET_LIKES_BY_DISCUSSION_ID,
-    GET_LIKES_BY_REPLY_ID,
-    
+  GET_LIKES_BY_DISCUSSION_ID,
+  GET_LIKES_BY_REPLY_ID,
+
 };
 
 export default exported;
