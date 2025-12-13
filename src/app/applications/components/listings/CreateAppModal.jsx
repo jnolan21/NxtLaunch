@@ -16,6 +16,10 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
     const [error, setError] = useState(null)
     const [success, setSuccess] = useState(false)
 
+    //validation state
+    const [companyError, setCompanyError ] = useState('')
+    const [positionError, setPositionError] = useState('')
+
     const [createApplication] = useMutation(mutations.CREATE_APPLICATION, {
         onCompleted: () =>{
             setSuccess(true)
@@ -31,8 +35,46 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
         onError: (e) => setError(e)
 
     })
+
+    const validate = () => {
+        let isValid = true 
+        if (company.trim()=== ""){
+            setCompanyError('Company name is required.')
+            isValid = false
+        }
+        else if (company.length < 2){
+            setCompanyError("Company name should be at least 2 characters.")
+            isValid = false
+        }
+        else if (company.length > 25){
+            setCompanyError("Company name is too long.")
+            isValid = false
+        }
+        else{
+            setCompanyError('')
+        }
+
+        if(position.trim() === ''){
+            isValid = false
+            setPositionError("Position is required.")
+        }
+        else if (position.length < 2){
+            setPositionError("Position should be at least 2 characters.")
+            isValid = false
+        }
+        else if (position > 25){
+            setPositionError("Position character count is too long. ")
+        }
+        else{
+            setPositionError('')
+        }
+        return isValid
+    }
     const handleSubmit = async (e) => {
         e.preventDefault()
+        if(!validate()){
+            return;
+        }
         setFormLoading(true)
         try{
             await createApplication({
@@ -52,7 +94,7 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
     return(
         <div className={styles.modalDiv}>
             <div className = {styles.modalcontent}>
-                <h2>Create Application {userId}</h2>
+                <h2>Create Application</h2>
                 <form onSubmit={handleSubmit}>
                     <div className = {styles.formGroup}>
                         <label>Company Name</label>
@@ -60,6 +102,7 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
                         value={company}
                         onChange = {(e)=>setCompany(e.target.value)}
                         required />
+                        {companyError && <p className={styles.error}>{companyError}</p>}
                     </div>
                     <div className = {styles.formGroup}>
                         <label>Position:</label>
@@ -67,6 +110,7 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
                         value={position}
                         onChange={(e)=>setPosition(e.target.value)}
                         required />
+                        {positionError&& <p className={styles.error}>{positionError}</p>}
                     </div>
                     <div className = {styles.buttonRow}>
                         <button type="button" className={styles.buttonn} onClick={()=>onClose()}>
