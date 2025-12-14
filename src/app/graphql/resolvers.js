@@ -1605,8 +1605,8 @@ export const resolvers = {
       const token = cookie.split("auth_token=")[1]?.split(";")[0];
       if (!token) throw new GraphQLError("Not authenticated");
 
-      title = validation.checkString(title, "title");
-      content = validation.checkString(content, "content");
+      title = validation.checkTitleName(title, "title");
+      content = validation.checkContent(content);
       authorId = validation.checkId(authorId);
       console.log("Creating discussion with tags:", tags);
       if (tags.length > 0) {
@@ -1614,7 +1614,7 @@ export const resolvers = {
         tags = validation.checkTags(tags);
       }
       if (company) {
-        company = validation.checkString(company, "company");
+        company = validation.checkCompanyName(company);
       }
 
       const payload = jwt.verify(token, process.env.JWT_SECRET);
@@ -1659,6 +1659,14 @@ export const resolvers = {
       if (payload.role === "COMPANY") {
         throw new GraphQLError("Companies cannot create discussions");
       }
+
+      discussionId = validation.checkId(discussionId);
+      content = validation.checkContent(content);
+      authorId = validation.checkId(authorId);
+      if (parentId) {
+        parentId = validation.checkId(parentId);
+      }
+      depth = (depth && typeof depth === "number" && depth >= 0) ? depth : 0;
 
       try {
         const reply = await discussionData.createReply({
@@ -1749,6 +1757,10 @@ export const resolvers = {
       if (payload.role === "COMPANY") {
         throw new GraphQLError("Companies cannot create discussions");
       }
+
+      replyId = validation.checkId(replyId);
+      discussionId = validation.checkId(discussionId);
+      userId = validation.checkId(userId);
 
       try {
         const like = await discussionData.createReplyLike(

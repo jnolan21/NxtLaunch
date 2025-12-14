@@ -88,17 +88,17 @@ function EditProfileModal(props){
             validationErrors['email'] = e.message;
         }
         try {
-            firstName = helpers.checkName(formData.firstName);
+            firstName = helpers.checkName(formData.firstName, "First name");
         } catch (e) {
             validationErrors['firstName'] = e.message;
         }
         try {
-            lastName = helpers.checkName(formData.lastName);
+            lastName = helpers.checkName(formData.lastName, "Last name");
         } catch (e) {
             validationErrors['lastName'] = e.message;
         }
         try {
-            phone = helpers.checkPhone(formData.phone);
+            if (formData.phone) phone = helpers.checkPhone(formData.phone);
         } catch (e) {
             validationErrors['phone'] = e.message;
         }
@@ -301,7 +301,6 @@ function EditProfileModal(props){
                                 ref={inputRefs.phone}
                                 value={formData.phone} 
                                 onChange={(e) => setFormData(prev => ({...prev, phone: e.target.value}))}
-                                required
                                 className={`${styles.input} ${fieldError("phone")}`}
                             />
                             {errors.phone && (

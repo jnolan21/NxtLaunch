@@ -682,6 +682,40 @@ const exportedMethods = {
             });
         }
         return finalTags;
+    },
+
+    checkContent(content) {
+        content = this.checkString(content, "Content");
+        if (content.length < 1 || content.length > 10000) {
+            throw new GraphQLError("Content must be between 1 and 10000 characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return content;
+    }, 
+    checkCompanyName(companyName) {
+        companyName = this.checkString(companyName, "Company Name");
+        if (companyName.length > 100) {
+            throw new GraphQLError("Company Name cannot be greater than 100 characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        const regex = /^[a-zA-Z0-9 &.,'-]+$/;
+        if (!regex.test(companyName)) {
+            throw new GraphQLError("Company Name can only include letters, numbers, spaces, and the characters & . , ' -", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return companyName;
+    },
+    checkReply(content) {
+        content = this.checkString(content, "Reply");
+        if (content.length < 1 || content.length > 5000) {
+            throw new GraphQLError("Reply must be between 1 and 5000 characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return content;
     }
 };
 

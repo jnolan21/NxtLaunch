@@ -8,13 +8,13 @@ const discussionTable = "DiscussionHub";
 let exportedMethods = {
   async createDiscussion({ title, content, authorId, tags = [], company = "" }) {
     title = validation.checkTitleName(title);
-    content = validation.checkString(content, "Content");
+    content = validation.checkContent(content);
     authorId = validation.checkId(authorId);
     if (tags.length > 0) {
       tags = validation.checkTags(tags);
     }
     if (company !== "") {
-      company = validation.checkString(company, "Company");
+      company = validation.checkCompanyName(company);
     }
     try {
       const discussionId = uuid();
@@ -98,7 +98,7 @@ let exportedMethods = {
   async createReply({ parentId, discussionId, content, authorId, depth = 0 }) {
     parentId = validation.checkId(parentId);
     discussionId = validation.checkId(discussionId);
-    content = validation.checkString(content, "Content");
+    content = validation.checkReply(content, "Content");
     authorId = validation.checkId(authorId);
 
     try {
