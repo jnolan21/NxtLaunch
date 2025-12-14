@@ -91,6 +91,30 @@ const CREATE_REPLY_LIKE = gql`
   }
 `;
 
+const DELETE_USER = gql`
+  mutation DeleteUser($userId: ID!) {
+    deleteUser(userId: $userId)
+  }
+`
+
+const DELETE_COMPANY = gql`
+  mutation DeleteCompany($companyId: ID!) {
+    deleteCompany(companyId: $companyId)
+  }
+`
+
+const MAKE_ADMIN = gql`
+  mutation MakeAdmin($userId: ID!) {
+    makeAdmin (userId: $userId) {
+      userId
+      firstName
+      lastName
+      email
+      isAdmin
+    }
+  }
+`
+
 const EDIT_USER_PROFILE = gql`
   mutation EditUserProfile(
     $userId: ID!
@@ -281,6 +305,9 @@ let exported = {
     CREATE_DISCUSSION,
     CREATE_REPLY,
     EDIT_USER_PROFILE,
+    DELETE_USER,
+    DELETE_COMPANY,
+    MAKE_ADMIN,
     CREATE_DISCUSSION_LIKE,
     CREATE_REPLY_LIKE,
     UNLIKE_DISCUSSION,

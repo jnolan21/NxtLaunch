@@ -13,7 +13,7 @@ export const typeDefs = `#graphql
 
         getApplicationListings: [ApplicationListing!]!
         getApplicationListing(listingId: ID!): ApplicationListing
-
+        getApplicationListingsByCompany(companyId: ID!): [ApplicationListing!]!
         getAllDiscussions: [DiscussionPost!]!
             getDiscussionById(
             id: ID!
@@ -219,6 +219,10 @@ export const typeDefs = `#graphql
             email: String!
             password: String!
         ): CompanyAuthPayload!
+
+        deleteUser(userId: ID!): Boolean!
+        deleteCompany(companyId: ID!): Boolean!
+        makeAdmin(userId: ID!): User!
 
         logout: Boolean!
 

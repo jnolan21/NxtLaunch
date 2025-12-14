@@ -83,9 +83,9 @@ function Nav () {
     return (
         <nav className="nav">
             {/* Left side of Nav will have our logo */}
-            <div className="nav-logo">
-                <Image src="/logo.jpg" alt="logo" width={50} height={50} className="logo-img" />
+            <div className="nav-logo ">
                 <Link href="/">NxtLaunch</Link>
+                <Image src="/goat.jpeg" alt="logo" width={50} height={50} className="logo-img" />
             </div>
 
             {/* Right side of Nav will have our navigation links */}

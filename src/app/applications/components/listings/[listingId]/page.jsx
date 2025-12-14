@@ -6,17 +6,22 @@ import { useParams } from "next/navigation";
 import styles from '../styling.module.css'
 
 export default function ListingDetailsPage() {
-    const {listingId} = useParams();
+    console.log("useParams():", useParams());
+
+    const params = useParams();
+    const listingId = typeof params.listingId === "string" ? params.listingId : undefined
 
     const { data, loading, error } = useQuery(
     queries.GET_APPLICATION_LISTING,
         {
-            variables: {listingId }
+            variables: {listingId },
+            skip: !listingId,
         }
     );
-
+    if (!listingId) return <p>Loading...</p>
     if (loading) return <p>Loading...</p>;
     if (error) return <p>Error loading listing.</p>;
+    
 
     const listing = data?.getApplicationListing;
 

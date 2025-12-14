@@ -75,29 +75,6 @@ const REGISTER_APPLICANT = gql`
           url
         }
         phone
-      userId
-      email
-      username
-      firstName
-      lastName
-      createdAt
-      isVerified
-      resumes
-      documents
-      profilePicture
-      school
-      major
-      location
-      graduationDate
-      bio
-      company
-      desiredRoles
-      interests
-      links {
-        label
-        url
-      }
-      phone
     }
   }
 `;
@@ -250,12 +227,10 @@ const GET_ALL_USERS = gql`
   query GetAllUsers {
     users {
       userId
-      email
-      username
       firstName
       lastName
-      createdAt
-      isVerified
+      username
+      email
       isAdmin
     }
   }
@@ -521,6 +496,22 @@ const GET_APPLICATION_LISTING = gql`
   }
 `;
 
+const GET_APPLICATION_LISTINGS_BY_COMPANY = gql`
+  query GetApplicationListingsByCompany($companyId: ID!){
+    getApplicationListingsByCompany(companyId: $companyId){
+      listingId
+      companyId
+      companyName
+      position
+      description
+      deadline
+      pay
+      createdAt
+      updatedAt
+    }
+  }
+`
+
 const CREATE_APPLICATION_LISTING = gql`
   mutation CreateApplicationListing(
     $companyId: ID!
@@ -747,6 +738,7 @@ let exported = {
   CREATE_APPLICATION_LISTING,
   GET_APPLICATION_LISTINGS,
   GET_APPLICATION_LISTING,
+  GET_APPLICATION_LISTINGS_BY_COMPANY,
 
   UPDATE_APPLICATION_LISTING,
   DELETE_APPLICATION_LISTING,

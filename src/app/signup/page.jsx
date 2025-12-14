@@ -64,7 +64,7 @@ export default function Home() {
 
               <p className="text-sm mt-6 text-zinc-600 dark:text-zinc-400">
                 Have an account?{" "}
-                <Link href="/company/login" className="text-green-600 font-medium">
+                <Link href="/login/company" className="text-green-600 font-medium">
                   Log in
                 </Link>
               </p>
