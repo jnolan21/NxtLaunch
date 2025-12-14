@@ -618,6 +618,7 @@ const exportedMethods = {
         }
         return phone;
     },
+
     isAdmin(req) {
         // Processes a request header to check the JWT and see if the user is an admin
         const cookie = req.headers.get("cookie") || "";
@@ -634,6 +635,53 @@ const exportedMethods = {
             });
         }
         return payload;
+    },
+
+    checkTags(tags) {
+        if (!Array.isArray(tags)) {
+            throw new GraphQLError("Tags must be an array of strings.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        let finalTags = [];
+        for (let tag of tags) {
+            if (finalTags.length !== 0 && tag === "") continue;
+            if (typeof tag !== 'string') {
+                throw new GraphQLError("Each tag must be a string.", {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+            tag = tag.trim();
+            if (tag.length === 0) {
+                throw new GraphQLError("Tags cannot be empty strings.", {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+            if (tag.length > 30) {
+                throw new GraphQLError("Each tag cannot be greater than 30 characters.", {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+            if (tag.includes(" ")) {
+                throw new GraphQLError("Tags cannot contain spaces.", {
+                    extensions: {code: "BAD_USER_INPUT"}
+                });
+            }
+            if (finalTags.includes(tag)) continue; // prevent duplicate tags
+            finalTags.push(tag);
+        }
+
+        if (finalTags.length === 0) {
+            throw new GraphQLError("Tags cannot be an empty array.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        if (finalTags.length > 10) {
+            throw new GraphQLError("Cannot have more than 10 tags.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return finalTags;
     }
 };
 

@@ -10,7 +10,7 @@ const notifications = {
     async createNotification({userId, type, title, message}) {
         userId = validation.checkId(userId);
         type = validation.checkString(type, "Type");
-        title = validation.checkString(title, "Title");
+        title = validation.checkTitleName(title, "Title");
         message = validation.checkString(message, "Message");
 
         const notificationId = uuid();

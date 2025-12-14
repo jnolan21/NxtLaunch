@@ -214,6 +214,8 @@ const GET_USER_PROFILE = gql`
         notificationId
         type
         title
+        senderId
+        discussionId
         message
         isRead
         createdAt

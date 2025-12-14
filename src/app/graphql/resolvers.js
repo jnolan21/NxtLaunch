@@ -1560,8 +1560,10 @@ export const resolvers = {
       title = validation.checkString(title, "title");
       content = validation.checkString(content, "content");
       authorId = validation.checkId(authorId);
-      if (tags) {
-        tags = tags.map(tag => validation.checkString(tag, "tag"));
+      console.log("Creating discussion with tags:", tags);
+      if (tags.length > 0) {
+        console.log("Validating tags:", tags);
+        tags = validation.checkTags(tags);
       }
       if (company) {
         company = validation.checkString(company, "company");
@@ -1631,16 +1633,20 @@ export const resolvers = {
         const discussionAuthorId = discussion.authorId;
         const discussionTitle = discussion.title;
 
+        const payloadData = {
+          userId: discussionAuthorId,
+          discussionId: discussionId,
+          senderId: authorId,
+          type: "REPLY",
+          title: `New reply in discussion ${discussionTitle}`,
+          message: `${username} replied to your discussion.`,
+        }
+
         console.log("Invoking createDiscussionNotification lambda:", process.env.LAMBDA_FUNCTION_NAME);
         await lambda.send(new InvokeCommand({
           FunctionName: process.env.LAMBDA_FUNCTION_NAME || "function",
           InvocationType: "Event",  
-          Payload: JSON.stringify({
-            userId: discussionAuthorId,
-            type: "REPLY",
-            title: `New reply in discussion ${discussionTitle}`,
-            message: `${username} replied to your discussion.`,
-          }),
+          Payload: JSON.stringify(payloadData),
         }));
         console.log("Lambda invoked");
         await redis.del(`discussionId:${discussionId}:replies`);
@@ -2262,19 +2268,11 @@ export const resolvers = {
       let userId = validation.checkId(args.userId);
 
       try {
-        const res = await dynamo.send(
-          new UpdateCommand({
-            TableName: "Notifications",
-            Key: { notificationId, userId },
-            UpdateExpression: "SET isRead = :true",
-            ExpressionAttributeValues: { ":true": true },
-            ReturnValues: "ALL_NEW",
-          })
-        );
+        const notification = await notificationData.readNotification(notificationId, userId);
 
         await redis.del(`notifications:userId:${userId}`);
 
-        return res.Attributes;
+        return notification;
       } catch (e) {
         console.error(`readNotification resolver error: ${e.message}`);
         throw new GraphQLError(`Error marking notification as read: ${e.message}`, {

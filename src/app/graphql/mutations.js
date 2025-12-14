@@ -285,11 +285,11 @@ const DELETE_NOTIFICATION = gql`
 `;
 
 const MARK_NOTIFICATION_AS_READ = gql`
-  mutation MarkNotificationAsRead(
+  mutation markNotificationAsRead(
     $notificationId: ID!
     $userId: ID!
   ) {
-    readNotification(
+    markNotificationAsRead(
       notificationId: $notificationId
       userId: $userId
     ) {

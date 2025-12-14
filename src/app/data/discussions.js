@@ -10,7 +10,9 @@ let exportedMethods = {
     title = validation.checkTitleName(title);
     content = validation.checkString(content, "Content");
     authorId = validation.checkId(authorId);
-    tags = tags.map((tag) => validation.checkString(tag, "Tag"));
+    if (tags.length > 0) {
+      tags = validation.checkTags(tags);
+    }
     if (company !== "") {
       company = validation.checkString(company, "Company");
     }

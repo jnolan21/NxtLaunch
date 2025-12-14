@@ -21,7 +21,7 @@ function SortBar({ sortType, setSortType, searchTerm, setSearchTerm, searchCompa
         <input
           className={styles.sortSelect}
           type="text"
-          placeholder="Search discussions..."
+          placeholder="Search by tag..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />

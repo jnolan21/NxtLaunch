@@ -119,6 +119,8 @@ export const typeDefs = `#graphql
     type Notification {
         notificationId: ID!
         userId: ID!
+        senderId: ID
+        discussionId: ID
         type: String!
         title: String!
         message: String!
