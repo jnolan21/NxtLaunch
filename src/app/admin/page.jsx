@@ -13,6 +13,13 @@ import useAdminPagination from "./hooks/useAdminPagination";
 function AdminPage() {
     const auth = useAuth(); // Get currently logged-in user from AuthContext
 
+    // State for searching "Users" and "Companies" sections
+    const [userSearch, setUserSearch] = useState("");
+    const [companySearch, setCompanySearch] = useState("");
+
+    // State for filtering "Users" by admin or not
+    const [userRoleFilter, setUserRoleFilter] = useState("all");
+
     // Get the profile data for the user being viewed
     const {data: allUsers, loading: usersLoading, error: usersError} = useQuery(queries.GET_ALL_USERS);
     const {data: allCompanies, loading: companiesLoading, error: companiesError} = useQuery(queries.GET_ALL_COMPANIES);
@@ -36,10 +43,31 @@ function AdminPage() {
     console.log("All companies", companies)
     // Get current user
     const user = auth.user;
-    // Get the filtered and paginated users and companies
-    const filteredUsers = users.filter(u => u.userId !== user?.userId);
+
+    // Get the filtered users by SEARCH TERM and FILTER
+    let filteredUsers = users.filter(u => u.userId !== user?.userId); // remove current user
+    if (userSearch.trim() !== "") {
+        const term = userSearch.toLowerCase().trim();
+        filteredUsers = filteredUsers.filter(u => u.username.toLowerCase().includes(term) || u.firstName.toLowerCase().includes(term) || u.lastName.toLowerCase().includes(term));
+    }
+    if (userRoleFilter === 'admins') {
+        filteredUsers = filteredUsers.filter(u => u.isAdmin);
+    } else if (userRoleFilter === 'users') {
+        filteredUsers = filteredUsers.filter(u => !u.isAdmin);
+    }
+
+    // Get the filtered companies by SEARCH TERM (name, email, or industry)
+    let filteredCompanies = companies;
+    if (companySearch.trim() !== '') {
+        const term = companySearch.toLowerCase().trim();
+        filteredCompanies = filteredCompanies.filter(c =>
+            c.companyName.toLowerCase().includes(term) || c.email.toLowerCase().includes(term) || c.industry.toLowerCase().includes(term)
+        );
+    }
+
+    // Get the paginated users and companies
     const {currentPageData: userPage, JSX: userPagination} = useAdminPagination({data: filteredUsers});
-    const {currentPageData: companyPage, JSX: companyPagination} = useAdminPagination({data: companies});
+    const {currentPageData: companyPage, JSX: companyPagination} = useAdminPagination({data: filteredCompanies});
 
     if (usersLoading || companiesLoading) {
         return (
@@ -129,6 +157,28 @@ function AdminPage() {
             {users && (
             <div className="bg-white shadow-md rounded-lg border p-6 mb-8 overflow-x-auto">
                 <h2 className="text-xl font-semibold mb-4">All Users</h2>
+                {filteredUsers.length > 1 ? (
+                    <span className="text-gray-500 text-sm">{filteredUsers.length} users</span>
+                ): (
+                    <span className="text-gray-500 text-sm">{filteredUsers.length} user</span>
+                )}
+
+                {/* USER SEARCH BAR & FILTER */}
+                <div className="flex items-center justify-between mb-4">
+                    {/* Search bar */}
+                    <input type="text" className="p-2 border rounded-md w-1/2" value={userSearch} placeholder="Search by name, username..."
+                        onChange={(e) => setUserSearch(e.target.value)}
+                    />
+
+                    {/* Role filter */}
+                    <select className="border rounded px-2 py-2" value={userRoleFilter}
+                        onChange={(e) => setUserRoleFilter(e.target.value)}
+                    >
+                        <option value="all">All Users</option>
+                        <option value="users">Regular Users</option>
+                        <option value="admins">Admins</option>
+                    </select>
+                </div>
 
                 <table className="w-full border-collapse">
                     <thead>
@@ -194,6 +244,19 @@ function AdminPage() {
             {companies && (
             <div className="bg-white shadow-md rounded-lg border p-6 mb-8 overflow-x-auto">
                 <h2 className="text-xl font-semibold mb-4">All Companies</h2>
+                {filteredCompanies.length > 1 ? (
+                    <span className="text-gray-500 text-sm">{filteredCompanies.length} companies</span>
+                ): (
+                    <span className="text-gray-500 text-sm">{filteredCompanies.length} companies</span>
+                )}
+
+                {/* COMPANY SEARCH BAR */}
+                <div className="flex items-center justify-between mb-4">
+                    {/* Search bar */}
+                    <input type="text" className="p-2 border rounded-md w-1/2" value={companySearch} placeholder="Search by name, email, and industry..."
+                        onChange={(e) => setCompanySearch(e.target.value)}
+                    />
+                </div>
 
                 <table className="w-full border-collapse">
                     <thead>
