@@ -65,6 +65,7 @@ function EditProfileModal(props){
     };
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState({});
+    const [backendErrors, setBackendErrors] = useState([]);
     const [editUserProfile] = useMutation(mutations.EDIT_USER_PROFILE);
 
 
@@ -199,7 +200,16 @@ function EditProfileModal(props){
             props.setShowModal(false);
         } catch (e) {
             console.error(`Error in 'handleSubmit: ${e.message}`);
-            setErrors(e);
+            console.log('errors:', e)
+            // Save all the backend errors in state - parse the error(s)
+            let tmpErrors = [];
+            if (e.message) {
+              // Split each line from the message into an element of the array - filter(Boolean) just filters out empty strings
+              tmpErrors = e.message.split('\n').filter(Boolean);
+            } else {
+              tmpErrors = ["Unknown server error occurred. Sorry, please try again!"];
+            }
+            setBackendErrors(tmpErrors);
         } finally {
             setLoading(false);
         }
@@ -564,6 +574,17 @@ function EditProfileModal(props){
                                 <hr className={styles.linkDivider} />
                             )}
                         </div>
+
+                        {/* ERRORS FROM SERVER */}
+                        {backendErrors.length > 0 && (
+                            <div className={styles.backendErrorDiv}>
+                                {backendErrors.map((msg, i) => (
+                                    <p key={i} className={styles.errorText}>
+                                        {msg}
+                                    </p>
+                                ))}
+                            </div>
+                        )}
                         {/* Save and cancel buttons */}
                         <div className={styles.actions}>
                             <button type="submit" className={styles.actionButton}
