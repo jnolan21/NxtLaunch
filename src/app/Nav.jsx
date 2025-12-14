@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {usePathname} from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
+import {useState} from 'react'
 import dynamic from 'next/dynamic';
 
 function Nav () {
@@ -24,6 +25,7 @@ function Nav () {
     console.log("NAV BAR:")
     console.log(user)
     console.log(loading)
+    const [open, setOpen] = useState(false);
 
     // Helper function to get the links visible to the current user based on auth status
     const getVisibleLinks = () => {
@@ -82,38 +84,33 @@ function Nav () {
 
     return (
         <nav className="nav">
-            {/* Left side of Nav will have our logo */}
-            <div className="nav-logo ">
+            {/* Left part of the nav bar */}
+            <div className="nav-logo">
                 <Link href="/">NxtLaunch</Link>
-                <Image src="/goat.jpeg" alt="logo" width={50} height={50} className="logo-img" />
+                <Image src="/goat.jpeg" alt="logo" width={40} height={40} />
             </div>
 
-            {/* Right side of Nav will have our navigation links */}
-            <ul className="nav-list">
-                {/* Mimic 'NavLink' from React by setting the className according to current pathName */}
+            {/* Mobile toggle BUTTON */}
+            <button className="nav-toggle" aria-label="Toggle menu"
+                onClick={() => setOpen(!open)}
+            >☰</button>
+
+            {/* Right */}
+            <ul className={`nav-list ${open ? "open" : ""}`}>
                 {visibleLinks.map(({link, label}) => (
                     <li key={link}>
-                        <Link href={link} className={`nav-link ${isSelectedLink(link)}`}>
-                            {label}
-                        </Link>
+                        <Link href={link} className={`nav-link ${isSelectedLink(link)}`}>{label}</Link>
                     </li>
                 ))}
 
-                {/* Show logout button only if user is logged in */}
                 {user && (
                     <li>
-                        <button 
-                            onClick={logout} 
-                            className="nav-link" 
-                            style={{ cursor: "pointer", background: "none", border: "none" }}
-                        >
-                            Logout
-                        </button>
+                        <button onClick={logout} className="nav-link btn-link">Logout</button>
                     </li>
                 )}
             </ul>
         </nav>
-    )
-}
+    );
+    }
 
 export default Nav;
