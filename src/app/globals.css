@@ -26,25 +26,99 @@ body {
 }
 
 /*  Navigation Bar Styling */
-
 .nav {
   display: flex;
-  justify-content: space-between; /* logo on the left, links on the right */
   align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  padding: 0.75rem 1.25rem;
+  background: #ededed;
   border-bottom: 2px solid black;
-  background-color: #ededed;
-  padding: 1rem ;
+  border-radius: 10px;
+
   position: sticky;
   top: 0;
   z-index: 10;
-  border-radius: 10px;
+
+  max-width: 100%;
 }
 
 .nav-logo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
+  flex-shrink: 0;
 }
+
+.nav-list {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  white-space: nowrap;
+}
+
+.nav-link {
+  color: black;
+  text-decoration: none;
+  font-weight: 500;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.nav-link:hover {
+  color: blue;
+  text-decoration: underline;
+}
+
+.nav-link.active {
+  color: blue;
+  font-weight: 700;
+}
+
+.nav-toggle {
+  display: none;
+  font-size: 1.8rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* Display the links via a drop down when the screen shrinks */
+@media (max-width: 768px) {
+  .nav {
+    flex-wrap: wrap;
+  }
+
+  .nav-toggle {
+    display: block;
+  }
+
+  .nav-list {
+    flex-direction: column;
+    width: 100%;
+    display: none;
+
+    background: #ededed;
+    padding: 1rem 0;
+    border-top: 1px solid #ccc;
+  }
+
+  .nav-list.open {
+    display: flex;
+  }
+
+  .nav-list li {
+    text-align: center;
+  }
+}
+
 
 /* Left side of Nav (logo) */
 .nav-logo a {
@@ -59,33 +133,6 @@ body {
   color: blue;
 }
 
-/* Right side of Nav (nav links) */
-.nav-list {
-  list-style: none;
-  display: flex;
-  gap: 2rem;
-  margin: 0;
-  padding: 0;
-  align-items: center;
-}
-
-.nav-link {
-  text-decoration: none;
-  color: black;
-  font-weight: 500;
-  transition: color 0.2s ease, text-decoration 0.2s ease;
-}
-
-.nav-link:hover {
-  color: blue;
-  text-decoration: underline;
-}
-
-.nav-link.active {
-  color: blue;
-  text-decoration: underline;
-  font-weight: 700;
-}
 
 .logo-img {
   margin-right: 8px;
