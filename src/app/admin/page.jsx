@@ -8,11 +8,10 @@ import { useAuth } from "@/context/AuthContext";
 import {useParams} from "next/navigation";
 import mutations from "@/app/graphql/mutations";
 import Image from "next/image";
+import useAdminPagination from "./hooks/useAdminPagination";
 
 function AdminPage() {
-    const router = useRouter();
     const auth = useAuth(); // Get currently logged-in user from AuthContext
-    const {id} = useParams();
 
     // Get the profile data for the user being viewed
     const {data: allUsers, loading: usersLoading, error: usersError} = useQuery(queries.GET_ALL_USERS);
@@ -28,6 +27,19 @@ function AdminPage() {
     const [deleteCompanyMutation] = useMutation(mutations.DELETE_COMPANY, {
         refetchQueries: [{query: queries.GET_ALL_COMPANIES}]
     });
+
+
+    // Extract the users and companies from the GraphQL query
+    const users = allUsers?.users || [];
+    const companies = allCompanies?.companies || [];
+    console.log("All users:", users);
+    console.log("All companies", companies)
+    // Get current user
+    const user = auth.user;
+    // Get the filtered and paginated users and companies
+    const filteredUsers = users.filter(u => u.userId !== user?.userId);
+    const {currentPageData: userPage, JSX: userPagination} = useAdminPagination({data: filteredUsers});
+    const {currentPageData: companyPage, JSX: companyPagination} = useAdminPagination({data: companies});
 
     if (usersLoading || companiesLoading) {
         return (
@@ -49,14 +61,6 @@ function AdminPage() {
         );
     }
 
-
-    // Extract the users and companies from the GraphQL query
-    const users = allUsers?.users;
-    const companies = allCompanies?.companies;
-    console.log("All users:", users);
-    console.log("All companies", companies)
-    // Get current user
-    const user = auth.user;
 
     // ********************** Delete User Function **********************
     const deleteUser = async (userId, username) => {
@@ -139,7 +143,7 @@ function AdminPage() {
 
                     <tbody>
                         {/* SHOW ALL USERS (EXCEPT CURRENT USER) */}
-                        {users.filter(u => u.userId !== user?.userId).map(u => (
+                        {userPage.map(u => (
                             <tr key={u.userId} className="border-b hover:bg-gray-50 transition">
                             <td className="p-3 font-medium">{u.firstName} {u.lastName}</td>
                             <td className="p-3 text-gray-600">@{u.username}</td>
@@ -180,6 +184,8 @@ function AdminPage() {
                         )}
                     </tbody>
                 </table>
+                {/* SHOW USER PAGINATION CONTROLS */}
+                {userPagination}
             </div>
             )}
 
@@ -201,7 +207,7 @@ function AdminPage() {
 
                     <tbody>
                         {/* SHOW ALL COMPANIES */}
-                        {companies.map(company => (
+                        {companyPage.map(company => (
                             <tr key={company.companyId} className="border-b hover:bg-gray-50 transition">
                             <td className="p-3 font-medium">{company.companyName}</td>
                             <td className="p-3 text-gray-600">{company.email}</td>
@@ -224,7 +230,10 @@ function AdminPage() {
                             </tr>
                         )}
                     </tbody>
+                    
                 </table>
+                {/* SHOW COMPANY PAGINATION CONTROLS */}
+                {companyPagination}
             </div>
             )}
 
