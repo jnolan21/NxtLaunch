@@ -175,7 +175,7 @@ function ApplicantSignup() {
                     ))}
                 </ul>
             )}
-            <p className="signup-link">Already have an account? <Link href="/applicant/login">Log in</Link></p>
+            <p className="signup-link">Already have an account? <Link href="/login/applicant">Log in</Link></p>
         </form>
     </div>
   );

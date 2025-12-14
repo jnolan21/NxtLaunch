@@ -2282,10 +2282,143 @@ export const resolvers = {
         });
       }
     },
-        
 
+    makeAdmin: async (_, { userId }, { req }) => {
+      // 1) Make sure the user is an admin
+      validation.isAdmin(req);
+
+      // 2) Validate the id
+      userId = validation.checkId(userId);
+
+      try {
+        const res = await dynamo.send(new UpdateCommand({
+          TableName: "Users",
+          Key: { userId },
+          UpdateExpression: "SET isAdmin = :true",
+          ConditionExpression: "attribute_exists(userId) AND isAdmin = :false",
+          ExpressionAttributeValues: {
+            ":true": true,
+            ":false": false
+          },
+          ReturnValues: "ALL_NEW"
+        }));
+
+        delete res.Attributes.password;
+
+        // Clear caches
+        await redis.del("users");
+        await redis.del(`userId:${userId}`);
+
+        return res.Attributes;
+      } catch (e) {
+        if (e.name === "ConditionalCheckFailedException") {
+        throw new GraphQLError(`User not found or is already admin`, {
+          extensions: { code: "BAD_REQUEST" }
+        });
+        }
+        throw new GraphQLError(`Failed to make user admin: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+        });
+      }
+    },
+
+    deleteUser: async (_, { userId }, { req }) => {
+      // 1) Make sure user trying to delete is an admin
+      const admin = validation.isAdmin(req);
+
+      // 2) Validate user id
+      userId = validation.checkId(userId);
+
+      // 3) Prevent admin from deleting themself
+      if (admin.userId === userId) {
+        throw new GraphQLError("Admins cannot delete themselves!", {
+          extensions: { code: "FORBIDDEN" }
+        });
+      }
+
+      // 4) Check that user and exists and then delete the user from Dynamo
+      try {
+        const exists = await dynamo.send(new GetCommand({
+          TableName: "Users",
+          Key: {userId}
+        }));
+
+        if (!exists.Item) {
+          throw new GraphQLError("User not found", {
+            extensions: { code: "NOT_FOUND" }
+          });
+        }
+
+        if (exists.Item.isAdmin) {
+          throw new GraphQLError("Admins cannot delete other admins", {
+            extensions: { code: "FORBIDDEN" }
+          });
+        }
+
+        await dynamo.send(new DeleteCommand({
+            TableName: "Users",
+            Key: { userId },
+            ConditionExpression: "attribute_exists(userId)"
+        }));
+
+        // 5) Update cache
+        await redis.del("users");
+        await redis.del(`userId:${userId}`);
+
+        return true;
+      } catch (e) {
+        if (e.name === "ConditionalCheckFailedException") {
+          throw new GraphQLError("User not found", {
+            extensions: { code: "NOT_FOUND" }
+          });
+        }
+        throw new GraphQLError(`Failed to delete user: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+        });
+      }
+    },
+
+    deleteCompany: async (_, { companyId }, { req }) => {
+      // 1) Make sure user trying to delete is an admin
+      validation.isAdmin(req);
+
+      // 2) Validate company id
+      companyId = validation.checkId(companyId);
+
+      // 3) Delete company from DynamoDB
+      try {
+        const exists = await dynamo.send(new GetCommand({
+          TableName: "Companies",
+          Key: {companyId}
+        }));
+
+        if (!exists.Item) {
+          throw new GraphQLError("Company not found", {
+            extensions: { code: "NOT_FOUND" }
+          });
+        }
+
+        await dynamo.send(new DeleteCommand({
+            TableName: "Companies",
+            Key: {companyId},
+            ConditionExpression: "attribute_exists(companyId)"
+        }));
+
+        // 4) Update cache
+        await redis.del("companies");
+        await redis.del(`companyId:${companyId}`);
+
+        return true;
+      } catch (e) {
+        throw new GraphQLError(`Failed to delete company: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+        });
+      }
+    },
+      
 
   },
+
   /* User relation to applications */
   User: {
     applications: async (parent) => {

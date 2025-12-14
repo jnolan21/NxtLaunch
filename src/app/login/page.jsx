@@ -94,7 +94,7 @@ export default function Home() {
 
               <p className="text-sm mt-6 text-zinc-600 dark:text-zinc-400">
                 Don&apos;t have an account?{" "}
-                <Link href="/login/applicant" className="text-green-600 font-medium">
+                <Link href="/signup/applicant" className="text-green-600 font-medium">
                   Sign up
                 </Link>
               </p>

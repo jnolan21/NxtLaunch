@@ -84,7 +84,7 @@ function CompanyLoginPage() {
 
                 <p className="signup-link">
                     Don’t have a company account?  
-                    <Link href="/company/signup"> Sign up</Link>
+                    <Link href="/signup/company"> Sign up</Link>
                 </p>
             </form>
         </div>
