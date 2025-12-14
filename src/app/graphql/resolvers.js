@@ -336,8 +336,33 @@ export const resolvers = {
         );
       }
     },
+
+    getApplicationListingsByCompany: async (_, {companyId}) => {
+      companyId = validation.checkId(companyId)
+      try{
+        const res = await dynamo.send(
+          new QueryCommand({
+            TableName: "ApplicationListings",
+            IndexName: "companyId-Index",
+            KeyConditionExpression: "companyId = :c",
+            ExpressionAttributeValues: {
+              ":c": companyId,
+            },
+          })
+        )
+        return res.Items || []
+      }
+      catch(e){
+        console.error("Error fetching listings by company:", e.message)
+        throw new GraphQLError(
+          `Error fetching company listings: ${e.message}`,
+          {extensions: {code: "INTERNAL_SERVER_ERROR"}}
+        )
+      }
+    },
     //get a specific application listing
     getApplicationListing: async (_, { listingId }) => {
+      listingId = validation.checkId(listingId)
       try {
         //add redis here
 

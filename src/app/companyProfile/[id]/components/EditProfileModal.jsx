@@ -174,7 +174,7 @@ function EditProfileModal(props){
             width={26}
             height={26}
             className={styles.closeIcon}
-            onClick={() => setShowModal(false)}
+            onClick={() => props.setShowModal(false)}
           />
         </div>
 
@@ -277,7 +277,7 @@ function EditProfileModal(props){
             <button
               type="button"
               className={styles.actionButton}
-              onClick={() => setShowModal(false)}
+              onClick={() => props.setShowModal(false)}
             >
               Cancel
             </button>

@@ -5,6 +5,8 @@ import {useMutation} from "@apollo/client/react"
 import mutations from "@/app/graphql/queries"
 import {useAuth} from "@/context/AuthContext"
 import styles from './styling.module.css'
+import { DescribeEndpointsCommand } from '@aws-sdk/client-dynamodb';
+import { Payer } from '@aws-sdk/client-s3';
 
 export default function CreateJobPostingModal({isOpen, onClose, refetch }){
     const { user } = useAuth();
@@ -19,6 +21,17 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
     const [formLoading, setFormLoading] = useState(false)
     const [error, setError] = useState(null)
     const [success, setSuccess] = useState(false)
+
+    //validation state
+    const [positionError, setPositionError] = useState('')
+    const [descriptionError, setDescriptionError] = useState('')
+    const [deadlineError, setdeadlineError] = useState('')
+    const [payError, setPayError] = useState('')
+
+    //see if a string has letters
+    function containsLetters(str) {
+        return /[a-zA-Z]/.test(str);
+    }
 
     const [createListing] = useMutation(mutations.CREATE_APPLICATION_LISTING, {
         onCompleted: () =>{
@@ -35,8 +48,90 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
         onError: (e) => setError(e)
 
     })
+
+    const validate = () => {
+        let isValid = true 
+        
+        if(position.trim() === ''){
+            isValid = false
+            setPositionError("Position is required.")
+        }
+        else if (position.length < 5){
+            setPositionError("Position should be at least 5 characters.")
+            isValid = false
+        }
+        else if (position > 25){
+            setPositionError("Position character count is too long. ")
+        }
+        else if (!containsLetters(position)){
+            setPositionError("Position must contain letters.")
+            isValid = false
+        }
+        else{
+            setPositionError('')
+        }
+
+        if(description.trim()===''){
+            setDescriptionError("Description is required.")
+            isValid = false
+        }
+        else if (description.length < 15){
+            setDescriptionError("Description is too short.")
+            isValid = false
+        }
+        else if(description.length > 300){
+            setDescriptionError("Description is too long.")
+            isValid = false
+        }
+        else if (!containsLetters(description)){
+            setDescriptionError("Description must contain letters.")
+            isValid = false
+        }
+        else{
+            setDescriptionError('')
+        }
+
+        const today = new Date()
+        today.setHours(0,0,0,0)
+        const deadlineDate = new Date(`${deadline}T00:00:00`)
+        deadlineDate.setHours(0,0,0,0)
+        const oneYear = new Date(today)
+        oneYear.setFullYear(oneYear.getFullYear()+1)
+        if(!deadline){
+            setdeadlineError("Deadline is required.")
+            isValid = false
+        }
+        else if (deadlineDate < today){
+            setdeadlineError("Deadline cannot be in the past.")
+            isValid = false
+        }
+        else if (deadlineDate > oneYear){
+            setdeadlineError("Deadline cannot be more than a year in the future.")
+            isValid = false
+        }
+        else{
+            setdeadlineError("")
+        }
+        if(pay.trim() === ""){
+            setPayError("Pay is required.")
+            isValid = false
+        }
+        else if(pay.length < 5){
+            setPayError("Pay details are too short.")
+            isValid = false
+        }
+        else if (pay.length > 100){
+            setPayError("Pay details are too long.")
+            isValid = false
+        }
+        return isValid
+    }
+
     const handleSubmit = async (e) => {
         e.preventDefault()
+        if(!validate()){
+            return;
+        }
         setFormLoading(true)
         try{
             //console.error(userId)
@@ -78,6 +173,7 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
                         value={position}
                         onChange={(e)=>setPosition(e.target.value)}
                         required />
+                         {positionError && <p className={styles.error}>{positionError}</p>}
                     </div>
                     <div className = {styles.formGroup}>
                         <label>Description:</label>
@@ -85,6 +181,7 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
                         value={description}
                         onChange={(e)=>setDescription(e.target.value)}
                         required />
+                         {descriptionError && <p className={styles.error}>{descriptionError}</p>}
                     </div>
                     <div className = {styles.formGroup}>
                         <label>Deadline:</label>
@@ -93,6 +190,8 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
                         value={deadline}
                         onChange={(e)=>setDeadline(e.target.value)}
                         required />
+                        {deadlineError && <p className={styles.error}>{deadlineError}</p>}
+
                     </div>
                     <div className = {styles.formGroup}>
                         <label>Pay:</label>
@@ -100,6 +199,8 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
                         value={pay}
                         onChange={(e)=>setPay(e.target.value)}
                         required />
+                        {payError && <p className={styles.error}>{payError}</p>}
+
                     </div>
                     <div className = {styles.buttonRow}>
                         <button type="button" className={styles.buttonn} onClick={()=>onClose()}>

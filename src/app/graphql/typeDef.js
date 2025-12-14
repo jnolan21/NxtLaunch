@@ -13,7 +13,7 @@ export const typeDefs = `#graphql
 
         getApplicationListings: [ApplicationListing!]!
         getApplicationListing(listingId: ID!): ApplicationListing
-
+        getApplicationListingsByCompany(companyId: ID!): [ApplicationListing!]!
         getAllDiscussions: [DiscussionPost!]!
             getDiscussionById(
             id: ID!

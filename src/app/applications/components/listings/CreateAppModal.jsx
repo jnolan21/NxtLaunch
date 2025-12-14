@@ -19,6 +19,11 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
     //validation state
     const [companyError, setCompanyError ] = useState('')
     const [positionError, setPositionError] = useState('')
+    
+    //see if a string has letters
+    function containsLetters(str) {
+        return /[a-zA-Z]/.test(str);
+    }
 
     const [createApplication] = useMutation(mutations.CREATE_APPLICATION, {
         onCompleted: () =>{
@@ -36,6 +41,8 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
 
     })
 
+
+
     const validate = () => {
         let isValid = true 
         if (company.trim()=== ""){
@@ -50,6 +57,10 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
             setCompanyError("Company name is too long.")
             isValid = false
         }
+        else if (!containsLetters(company)){
+            setCompanyError("Company name must contain letters.")
+            isValid = false
+        }
         else{
             setCompanyError('')
         }
@@ -58,12 +69,16 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
             isValid = false
             setPositionError("Position is required.")
         }
-        else if (position.length < 2){
-            setPositionError("Position should be at least 2 characters.")
+        else if (position.length < 5){
+            setPositionError("Position should be at least 5 characters.")
             isValid = false
         }
         else if (position > 25){
             setPositionError("Position character count is too long. ")
+        }
+        else if (!containsLetters(position)){
+            setPositionError("Position must contain letters.")
+            isValid = false
         }
         else{
             setPositionError('')

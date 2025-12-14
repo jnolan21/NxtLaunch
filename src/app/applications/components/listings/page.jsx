@@ -14,11 +14,27 @@ export default function ApplicationsPage(){
     const [isJobModalOpen, setIsJobModalOpen] = useState(false)
     const auth = useAuth() //get user
     const { user } = useAuth();
+    const isCompany = user?.role === "COMPANY"
 
     //get exisiting applications ***change to fetch actual app listings not the users
-    const {data,loading,error,refetch} = useQuery(queries.GET_APPLICATION_LISTINGS,{
-        variables: {userId:auth.user?.userId}}
+    const allListingsQuery =  useQuery(
+        queries.GET_APPLICATION_LISTINGS,{
+            skip: !user || isCompany,
+        }
     )
+
+    const companyListingsQuery = useQuery(
+        queries.GET_APPLICATION_LISTINGS_BY_COMPANY,{
+            variables: {companyId: user?.companyId},
+            skip: !user || !isCompany,
+        }
+    )
+
+    const data = isCompany ? companyListingsQuery.data?.getApplicationListingsByCompany : allListingsQuery.data?.getApplicationListings
+    const loading = isCompany ? companyListingsQuery.loading : allListingsQuery.loading
+    const error = isCompany ? companyListingsQuery.error : allListingsQuery.error 
+    const refetch = isCompany ? companyListingsQuery.refetch : allListingsQuery.refetch
+
 /*
       {user && user.role !== "COMPANY" &&  (
         <button
@@ -32,11 +48,14 @@ export default function ApplicationsPage(){
 */
     if(loading) return <p>Loading...</p>
     if (error) return <p>Error: {error.message}</p>
+    if(!user){
+        return <p>Loading user...</p>
+    }
 
     //get lisitings that havent expired yet
     const today = new Date()
     today.setHours(0,0,0,0)
-    const activeListings = data?.getApplicationListings?.filter(post =>{
+    const activeListings = data?.filter(post =>{
         const deadline = new Date(post.deadline)
         return deadline >= today
     }) || []
@@ -44,8 +63,8 @@ export default function ApplicationsPage(){
         <div className={styles.allApplicationsDiv}>
             <div className={styles.applicationsHeader}>
             {user && user.role !== "COMPANY" &&  (<button
-            className = {styles.buttonPrimary}
-            onClick={()=>setIsModalOpen(true)}
+                className = {styles.buttonPrimary}
+                onClick={()=>setIsModalOpen(true)}
             >
                 + Create Application 
             </button>)}
@@ -58,7 +77,7 @@ export default function ApplicationsPage(){
                 </button>)}
             </div>
             <br></br>
-            <h1 className={styles.title}> Active Job Postings:</h1>
+            <h1 className={styles.title}> {user?.companyName} Active Job Postings:</h1>
             {/* APPLICATIONS: TODO*/}
             <div className = {styles.listingsDiv}>
                 {activeListings.map((app)=> (
