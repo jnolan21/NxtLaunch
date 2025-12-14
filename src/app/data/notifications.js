@@ -11,7 +11,7 @@ const notifications = {
         userId = validation.checkId(userId);
         type = validation.checkString(type, "Type");
         title = validation.checkTitleName(title, "Title");
-        message = validation.checkString(message, "Message");
+        message = validation.checkContent(message, "Message");
 
         const notificationId = uuid();
         const now = new Date().toISOString();
