@@ -1,29 +1,67 @@
 "use client";
 
-import { useQuery } from "@apollo/client/react";
+import { useQuery, useMutation } from "@apollo/client/react";
 import queries from "@/app/graphql/queries";
 import { useParams } from "next/navigation";
-import styles from '../styling.module.css'
+import styles from '../styling.module.css';
+import {useAuth} from "@/context/AuthContext";
+import {useState} from 'react'
 
 export default function ListingDetailsPage() {
-    console.log("useParams():", useParams());
-
+    const {user} = useAuth();
     const params = useParams();
     const listingId = typeof params.listingId === "string" ? params.listingId : undefined
-
-    const { data, loading, error } = useQuery(
+    const [appliedLocally, setAppliedLocally] = useState(false)
+    const { data, loading: listingLoading, error } = useQuery(
     queries.GET_APPLICATION_LISTING,
         {
             variables: {listingId },
             skip: !listingId,
         }
     );
+    const{data: userAppsData,loading: appsLoading,} = 
+    useQuery (queries.GET_USER_APPLICATIONS,{
+            variables: {userId: user?.userId},
+            skip: !user || user.role === "COMPANY"
+        })
+
+    const [createApplication, {loading: applying}] = useMutation(
+        queries.CREATE_APPLICATION
+    )
+    
     if (!listingId) return <p>Loading...</p>
-    if (loading) return <p>Loading...</p>;
+    if(listingLoading) return <p>Loading...</p>
     if (error) return <p>Error loading listing.</p>;
     
 
     const listing = data?.getApplicationListing;
+    const handleApply = async () => {
+        if(!user || !listing) return;
+        try{
+            setAppliedLocally(true)
+            await createApplication({
+                variables: {
+                    userId: user.userId,
+                    company: listing.companyName,
+                    position: listing.position,
+                    listingId: listing.listingId 
+                }
+            })
+            alert("Application submitted!")
+        }
+        catch(e){
+            console.error(e)
+            setAppliedLocally(false)
+            alert("Failed to apply.")
+        }
+    }
+    const userApplications = userAppsData?.getUserApplications || [];
+    const hasApplied = userApplications.some(
+        (app) =>
+            app.company === listing.companyName && 
+            app.position === listing.position
+    )
+
 
     return (
         <div className={styles.container}>
@@ -36,6 +74,11 @@ export default function ListingDetailsPage() {
             </div>
             <p><strong>Created:</strong> {new Date(listing.createdAt).toLocaleDateString()}</p>
             <p><strong>Updated:</strong> {new Date(listing.updatedAt).toLocaleDateString()}</p>
+            {user?.role !== "COMPANY" && (
+                <button onClick = {handleApply} className={styles.appliedButton} disabled = {applying || hasApplied || appliedLocally}>
+                    {hasApplied || appliedLocally ? "Already Applied" : applying? "Applying...": "Apply"}
+                </button>
+            )}
         </div>
     );
 }

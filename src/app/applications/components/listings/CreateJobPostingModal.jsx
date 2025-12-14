@@ -11,12 +11,11 @@ import { Payer } from '@aws-sdk/client-s3';
 export default function CreateJobPostingModal({isOpen, onClose, refetch }){
     const { user } = useAuth();
     const userId = user?.companyId;
-    
 
     const [company,setCompany] = useState("")
     const [position, setPosition] = useState("")
     const [description, setDescription] = useState("")
-    const [deadline, setDeadline] = useState("")
+    const [deadline, setDeadline] = useState(new Date().toISOString().split("T")[0])
     const [pay, setPay] = useState("")
     const [formLoading, setFormLoading] = useState(false)
     const [error, setError] = useState(null)
@@ -32,18 +31,18 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
     function containsLetters(str) {
         return /[a-zA-Z]/.test(str);
     }
+    function capitalizeFirst(str){
+        if(!str) return str;
+        const trimmed = str.trim()
+        return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+    }
 
     const [createListing] = useMutation(mutations.CREATE_APPLICATION_LISTING, {
         onCompleted: () =>{
             setSuccess(true)
             refetch?.()
-            setTimeout(() =>{
-                onClose()
-                //reset
-                setSuccess(false) 
-                setCompany("")
-                setPosition("")
-            }, 700)
+            alert("Application created!")
+            onClose()
         },
         onError: (e) => setError(e)
 
@@ -139,10 +138,10 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
                 variables: {
                     companyId: userId, 
                     companyName: user.companyName, 
-                    position, 
-                    description,
+                    position: capitalizeFirst(position), 
+                    description: capitalizeFirst(description),
                     deadline: new Date().toISOString(), 
-                    pay
+                    pay: capitalizeFirst(pay)
                 }
             })
         }

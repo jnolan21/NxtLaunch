@@ -15,13 +15,7 @@
 
 //companies and users cannot share emails?
 
-//dont show postings if past deadlines
 
-//need query to get company name by ID 
-
-//input validation for create job posting, and for create createApplicationL
-
-//add errors for discussion post to the front end so it doesnt pip up on bottom 
 //fix date input for companies 
 
 //fix glitch 
@@ -33,3 +27,17 @@
 
 
 //company profile page show link to postin g with num of saved to profiles 
+
+//capitalzie company name and company positon, first letter of descriptipoon. 
+
+//when saving automatically, profile page doesn't update without refreshing 
+
+//link app table to job posting? think abotu deletes and sstuff
+
+//allow companies to edit or delete job postings 
+
+//duplicate personal applications?
+
+//capitalize user first and last name on sign in
+
+//does logging in reveal too much info?

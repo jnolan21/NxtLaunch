@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import {useParams} from "next/navigation";
 import Image from "next/image";
+import SavedByModal from "./components/SavedByModal"
 
 // import ApplicationsTable from './components/ApplicationsTable';
 import ProfilePicModal from './components/ProfilePicModal';
@@ -23,11 +24,20 @@ function ProfilePage() {
     const router = useRouter();
     const auth = useAuth(); // Get currently logged-in user from AuthContext
     const {id} = useParams();
-
+    const [showSavedByModal, setShowSavedByModal] = useState(false)
+    const [activeSavedBy, setActiveSavedBy] = useState([]);
     // Get the profile data for the user being viewed
     const {data, loading, error} = useQuery(queries.GET_COMPANY_PROFILE, {
         variables: {id}
     });
+    const {
+        data: listingsData,
+        loading: listingsLoading,
+        error: listingsError,
+    } = useQuery(queries.GET_APPLICATION_LISTINGS_BY_COMPANY, {
+        variables: {companyId: id },
+        });
+
     // GraphQL mutations
     const [getCompanyUploadUrl] = useMutation(queries.GET_COMPANY_UPLOAD_URL);
     const [addCompanyFile] = useMutation(queries.ADD_COMPANY_FILE);
@@ -122,92 +132,7 @@ function ProfilePage() {
         auth.user?.role === "COMPANY" &&
         auth.user?.companyId === id;
 
-    // Upload documents (resumes / documents)
-    async function handleFileUpload() {
-        setFileErrorMessage("");
-        if (!file) {
-            setFileErrorMessage("You must select a file to upload.");
-            return;
-        }
-        setUploading(true);
-        try {
-            // 1) Ask the server for a signed S3 upload URL
-
-            console.log("Requesting upload URL from server...");
-            const {data} = await getCompanyUploadUrl({
-                variables: {
-                    fileName: file.name,
-                    fileMimeType: file.type,
-                    fileCategory: fileCategory, // "resume" or "document"
-                    companyId: company.companyId
-                }
-            });
-            const {url, key} = data.getCompanyUploadUrl;
-
-            console.log("Received upload URL and key from server:", {url, key});
-
-            // 3) Upload file directly to S3 from client
-            try {
-            await fetch(url, {
-                method: "PUT",
-                headers: {"Content-Type": file.type},
-                body: file
-            });
-            console.log("File uploaded to: " + key);
-
-            // If this upload IS a profile picture, return the key early
-            if (fileCategory === "profile") return key;
-
-            // 5) Add entry to user's resumes OR documents field {name: link}
-        } catch (uploadError) {
-            console.error("Error uploading file to S3:", uploadError);
-            throw new Error("File upload to S3 failed.");
-        }
-            console.log("File uploaded: " + key);
-
-            // 4) Notify GraphQL server to add the file to the user's profile
-            console.log("Notifying server to add file to user profile:", {
-                companyId: company.companyId,
-                fileName: file.name,
-                fileUrl: key,
-                fileType: fileCategory
-            });
-
-            // 4) Add entry to user's resumes OR documents field {name: link}
-            await addCompanyFile({
-                variables: {
-                    companyId: company.companyId,
-                    fileName: file.name,
-                    fileUrl: key,
-                    fileType: fileCategory
-                },
-                update(cache, { data: { addCompanyFile } }) {
-                    const existing = cache.readQuery({
-                    query: queries.GET_COMPANY_PROFILE,
-                    variables: { id }
-                    });
-
-                    cache.writeQuery({
-                    query: queries.GET_COMPANY_PROFILE,
-                    variables: { id },
-                    data: {
-                        company: {
-                        ...existing.company,
-                        documents: addCompanyFile.documents
-                        }
-                    }
-                    });
-                }
-            });
-            return key;
-        } catch (e) {
-            console.error(`File upload error: ${e.message}`);
-            alert(`File upload failed: ${e.message}`);
-        } finally {
-            setFileErrorMessage("");
-            setUploading(false);
-        }
-    }
+   
 
     // Upload the cropped profile picture
     async function uploadProfilePicture(selectedFile) {
@@ -282,49 +207,6 @@ function ProfilePage() {
         }
     }
 
-    // View files (resumes / documents) in a new tab
-    async function viewFile(url) {
-        // Call Apollo query to GraphQL resolver
-        const res = await getViewUrl({
-            variables: {key: url}
-        });
-        window.open(res.data.getViewUrl.url, "_blank");
-    }
-
-    // Delete a file from S3 and DynamoDB
-    async function deleteFile(name, key, fileType) {
-        // Call Apollo query to GraphQL resolver
-        await deleteCompanyFile({
-            variables: {
-                companyId: company.companyId,
-                fileName: name,
-                fileType,
-                key
-            },
-            update(cache, { data: { deleteCompanyFile } }) {
-                const existing = cache.readQuery({
-                    query: queries.GET_COMPANY_PROFILE,
-                    variables: { id }
-                });
-
-                cache.writeQuery({
-                query: queries.GET_COMPANY_PROFILE,
-                variables: { id },
-                data: {
-                    company: {
-                    ...existing.company,
-                    documents: deleteCompanyFile
-                    }
-                }
-                });
-            }
-        });
-    }
-
-    // Open a hidden file input for the profile pictureisOwner
-    function openProfilePictureSelection() {
-        document.getElementById("profilePicInput").click();
-    }
 
 
     /****************************************************************************************/
@@ -406,14 +288,6 @@ function ProfilePage() {
                 </div>
                 
 
-
-
-
-
-                {/*********************************** Display the user's applications ***********************************/}
-                {/* <ApplicationsTable user={user} applications={applicationData?.getUserApplications || []} />
-                 */}
-
                 
                 {/* Display profile pic modal */}
                 {showProfilePicModal && (
@@ -446,7 +320,43 @@ function ProfilePage() {
                         setShowModal={setShowEditModal}
                     />
                 )}
+            <div className={styles.jobPostings}>
+            <h2 className={styles.sectionTitle}>Job Postings</h2>
 
+            {listingsLoading && <p className={styles.muted}>Loading postings…</p>}
+            {listingsError && <p className={styles.error}>Error loading postings</p>}
+
+            {!listingsLoading &&
+                listingsData?.getApplicationListingsByCompany?.length === 0 && (
+                <p className={styles.muted}>No job postings yet.</p>
+            )}
+
+            <ul className={styles.list}>
+                {listingsData?.getApplicationListingsByCompany?.map((listing) => (
+                <li
+                    key={listing.listingId}
+                    className={styles.listItem}
+                >
+            <Link href={`/applications/components/listings/${listing.listingId}`}>
+            <span className={styles.positionLink}>
+                {listing.position}
+            </span>
+            </Link>
+                    <button className={styles.savedCountButton}
+                    onClick={()=>{
+                        setActiveSavedBy(listing.savedBy || [])
+                        setShowSavedByModal(true)
+                    }}> Saved by {listing.savedCount ?? 0} </button>
+                </li>
+                ))}
+            </ul>
+            </div>
+                {showSavedByModal && (
+                    <SavedByModal 
+                    userIds={activeSavedBy}
+                    onClose={()=> setShowSavedByModal(false)}
+                    />
+                )}
             </div>
         );
     } else {
@@ -478,31 +388,7 @@ function ProfilePage() {
                         <p className="text-gray-600">Joined: {new Date(company.createdAt).toLocaleDateString()}</p>
                     </div>
                 </div>
-
-                {/* Display the user's document(s) */}
-                <div className="bg-white shadow-md rounded-lg p-6 mb-8">
                 
-                    <h2 className="text-xl font-semibold mb-4">Documents</h2>
-                    <ul className="space-y-3">
-                        {Object.entries(company.documents || {}).length === 0 && (
-                            <p className="text-gray-500">No documents uploaded.</p>
-                        )}
-                       
-                        {Object.entries(company.documents || {}).map(([name, doc]) => (
-                            <li
-                            key={name}
-                            className="flex justify-between items-center border p-3 rounded-md shadow-sm">
-                                <div className="flex justify-between items-center">
-                                    <span className="font-medium" style={{ padding: '0.5em' }}>{name}</span>
-                                    <div className="flex gap-4">
-                                        
-                                        <button onClick={() => viewFile(doc)} className="text-blue-600 underline mr-4">View</button>
-                                    </div>
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
 
                 {/* Display profile pic modal */}
                 {showProfilePicModal && (
@@ -520,6 +406,7 @@ function ProfilePage() {
                         setShowModal={setShowEditModal}
                     />
                 )}
+
 
             </div>
         );

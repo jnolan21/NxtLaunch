@@ -164,7 +164,9 @@ export const typeDefs = `#graphql
         status: String!
         created_at: String!
         updated_at: String!
+        listingId: ID
     }
+
     
     type ApplicationListing{
         listingId: ID! 
@@ -176,8 +178,8 @@ export const typeDefs = `#graphql
         pay: String
         createdAt: String!
         updatedAt: String!
-
-        applicants: [User!]! 
+        savedBy: [ID!]!
+        savedCount: Int!
     }
     
     type Link {
@@ -273,6 +275,7 @@ export const typeDefs = `#graphql
 
         createApplication(
             userId: ID!
+            listingId: ID
             company: String!
             position: String!
         ): CreateApplicationResponse!

@@ -412,8 +412,9 @@ const CREATE_APPLICATION = gql`
     $userId: ID!
     $company: String!
     $position: String!
+    $listingId: ID
   ) {
-    createApplication(userId: $userId, company: $company, position: $position) {
+    createApplication(userId: $userId, company: $company, position: $position, listingId: $listingId) {
       userId
       appId
       company
@@ -421,6 +422,8 @@ const CREATE_APPLICATION = gql`
       status
       created_at
       updated_at
+      listingId
+
     }
   }
 `;
@@ -508,6 +511,8 @@ const GET_APPLICATION_LISTINGS_BY_COMPANY = gql`
       pay
       createdAt
       updatedAt
+      savedCount
+      savedBy
     }
   }
 `
