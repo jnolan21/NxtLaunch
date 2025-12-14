@@ -63,7 +63,7 @@ function ProfilePage() {
     const {data: applicationData, loading: applicationsLoading, refetch: refetchApplications} = useQuery(queries.GET_USER_APPLICATIONS, {
         variables: {
             userId: user?.userId,
-            skip: !user?.userId
+            skip: !user?.userId,
         },
         skip: !user?.userId // skip call until user is loaded
     });

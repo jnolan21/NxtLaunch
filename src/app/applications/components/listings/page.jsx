@@ -66,7 +66,7 @@ export default function ApplicationsPage(){
                 className = {styles.buttonPrimary}
                 onClick={()=>setIsModalOpen(true)}
             >
-                + Create Application 
+                + Create Personal Application 
             </button>)}
             {user && user.role === "COMPANY" &&  (
                 <button

@@ -29,18 +29,18 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
         onCompleted: () =>{
             setSuccess(true)
             refetch?.()
-            setTimeout(() =>{
-                onClose()
-                //reset
-                setSuccess(false) 
-                setCompany("")
-                setPosition("")
-            }, 700)
+            alert("Application created!")
+            onClose()
+
         },
         onError: (e) => setError(e)
 
     })
-
+    function capitalizeFirst(str){
+        if(!str) return str;
+        const trimmed = str.trim()
+        return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+    }
 
 
     const validate = () => {
@@ -91,10 +91,12 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
             return;
         }
         setFormLoading(true)
+        const formattedCompany = capitalizeFirst(company)
+        const formattedPosition = capitalizeFirst(position)
         try{
             await createApplication({
                 variables: {
-                    userId, company, position
+                    userId, company: formattedCompany, position: formattedPosition
                 }
             })
         }
@@ -136,7 +138,7 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
                         </button>
                     </div>
                     {error && <p className={styles.error}>Error:{error.message}</p>}
-                     {success && <p className={styles.success}>Application Created!</p>}
+                    {success && <p className={styles.success}>Application Created!</p>}
                 </form>
 
             </div>

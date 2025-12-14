@@ -34,6 +34,9 @@ import { LambdaClient, InvokeCommand } from "@aws-sdk/client-lambda";
     
 
 export const resolvers = {
+    ApplicationListing: {
+      savedCount: (parent) => parent.savedBy?.length ?? 0,
+    },
   Query: {
     user: async (_, { id }) => {
       // Get one user
@@ -1467,17 +1470,22 @@ export const resolvers = {
 
     /** Create a new application **/
     createApplication: async (_, args) => {
+
       // 1) Validate input
       let userId = validation.checkId(args.userId);
       let company = validation.checkString(args.company, "company");
       let position = validation.checkString(args.position, "position");
-
+      let listingId = null
+      if(args.listingId){
+        listingId = validation.checkId(args.listingId)
+      }
       const appId = uuid();
       const timestamp = new Date().toISOString();
 
       // This is the item that will be saved + cached + returned
       const item = {
         appId,
+        listingId,
         userId,
         company,
         position,
@@ -1493,6 +1501,21 @@ export const resolvers = {
             Item: item,
           })
         );
+        if(listingId){
+          await dynamo.send(
+            new UpdateCommand({
+              TableName: "ApplicationListings",
+              Key: { listingId },
+              UpdateExpression:
+                "SET savedBy = list_append(if_not_exists(savedBy, :empty), :new)",
+              ExpressionAttributeValues: {
+                ":new": [userId],
+                ":empty": [],
+            },
+            })
+          );
+    }
+
 
         /*
         // 3) Insert appId into 'Users' DynamoDB table entry for the user
@@ -1822,6 +1845,7 @@ export const resolvers = {
         pay: args.pay || null,
         createdAt: timestamp,
         updatedAt: timestamp,
+        savedBy: [],
       };
 
       try {
@@ -2508,6 +2532,8 @@ export const resolvers = {
 
       return user;
     },
+
+
 
     likedByUser: async (parent, _, { req }) => {
       try {
