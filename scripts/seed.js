@@ -135,8 +135,8 @@ async function seedCompanies(count = 5) {
 
 // *************************** MAIN ***************************
 async function main() {
-    await seedUsers(20);
-    //await seedCompanies(10);
+    //await seedUsers(20);
+    await seedCompanies(10);
     console.log("**** Seeding complete ****");
 }
 main();

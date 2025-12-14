@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useMutation } from "@apollo/client/react";
 import mutations from "@/app/graphql/queries";
 import { useRouter } from "next/navigation";
+import helpers from '@/lib/helpers.js'
+import styles from '../styling.module.css'
 
 function CompanySignup() {
     const router = useRouter();
@@ -19,6 +21,7 @@ function CompanySignup() {
     });
 
     const [message, setMessage] = useState("");
+    const [errors, setErrors] = useState([]);
 
     // GraphQL Mutation
     const [registerCompany, { loading }] = useMutation(mutations.REGISTER_COMPANY, {
@@ -26,7 +29,7 @@ function CompanySignup() {
             const company = data?.registerCompany;
             if (company) {
                 setMessage(`Signup successful! Welcome, ${company.companyName}`);
-                router.push("/company/login");
+                router.push("/login/company");
             }
         },
         onError: (e) => {
@@ -37,16 +40,63 @@ function CompanySignup() {
     const handleSubmit = (e) => {
         e.preventDefault();
         setMessage("");
+        setErrors([]);
+
+        // 1) Validate input
+        let tempErrors = [];
+        let companyName, industry, website, email, location, password, confirmPassword;
+        console.log(formData)
+        try {
+            email = helpers.checkEmail(formData.email);
+        } catch (e) {
+            tempErrors.push(e.message);
+        }
+        try {
+            companyName = helpers.checkCompanyName(formData.companyName);
+        } catch (e) {
+            tempErrors.push(e.message);
+        }
+        try {
+            industry = helpers.checkIndustry(formData.industry);
+        } catch (e) {
+            tempErrors.push(e.message);
+        }
+        try {
+            location = helpers.checkLocation(formData.location);
+        } catch (e) {
+            tempErrors.push(e.message);
+        }
+        try {
+            website = helpers.checkLink(formData.website);
+        } catch (e) {
+            tempErrors.push(e.message);
+        }
+        try {
+            password = helpers.checkPassword(formData.password);
+            confirmPassword = helpers.checkPassword(formData.confirmPassword);
+        } catch (e) {
+            tempErrors.push(e.message);
+        }
+        if (password !== confirmPassword) {
+            tempErrors.push("Passwords do not match.");
+        }
+        console.log(tempErrors)
+
+        if (tempErrors.length > 0) {
+            console.log("Frontend register errors!")
+            setErrors(tempErrors);
+            return;
+        }
 
         registerCompany({
             variables: {
-                companyName: formData.companyName,
-                industry: formData.industry,
-                website: formData.website,
-                email: formData.email,
-                location: formData.location,
-                password: formData.password,
-                confirmPassword: formData.confirmPassword
+                companyName,
+                industry,
+                website,
+                email,
+                location,
+                password,
+                confirmPassword
             }
         });
     };
@@ -164,6 +214,14 @@ function CompanySignup() {
                 </button>
 
                 {message && <p className="login-message">{message}</p>}
+
+                {errors.length > 0 && (
+                    <ul className={styles.errors}>
+                        {errors.map((error, i) => (
+                            <li key={i} className={styles.errorsItem}>{error}</li>
+                        ))}
+                    </ul>
+                )}
 
                 <p className="signup-link">
                     Already have an account? <Link href="/login/company">Log in</Link>
