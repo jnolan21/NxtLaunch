@@ -2089,6 +2089,56 @@ export const resolvers = {
       }
       updates["updatedAt"] = new Date().toISOString(); // Update the user's 'updated_At' field
 
+      // Make sure the updated email is UNIQUE
+      try {
+        if (updates.emailLowerCase) {
+          const res = await dynamo.send(new QueryCommand({
+            TableName: "Users",
+            IndexName: "emailLowerCase-index",
+            KeyConditionExpression: "emailLowerCase = :e",
+            ExpressionAttributeValues: { ":e": updates.emailLowerCase },
+            Limit: 1
+          }));
+          // Check if another user exists with this email
+          const userFound = res.Items?.[0];
+          if (userFound && userFound.userId !== userId) {
+            throw new GraphQLError(`Email already taken: ${updates.email}`, {
+              extensions: {code: "BAD_USER_INPUT"}
+            });
+          }
+        }
+      } catch (e) {
+        console.error(`Error checking email in 'editUserProfile' resolver: ${e.message}`);
+        throw new GraphQLError(`Error fetching email in 'editUserProfile': ${e.message}.`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+
+      // Make sure the updated username is UNIQUE
+      try {
+        if (updates.usernameLowerCase) {
+          const res = await dynamo.send(new QueryCommand({
+            TableName: "Users",
+            IndexName: "usernameLowerCase-index",
+            KeyConditionExpression: "usernameLowerCase = :u",
+            ExpressionAttributeValues: { ":u": updates.usernameLowerCase },
+            Limit: 1
+          }));
+          // Check if another user exists with this username
+          const userFound = res.Items?.[0];
+          if (userFound && userFound.userId !== userId) {
+            throw new GraphQLError(`Username already taken: ${updates.username}`, {
+              extensions: {code: "BAD_USER_INPUT"}
+            });
+          }
+        }
+      } catch (e) {
+        console.error(`Error checking username in 'editUserProfile' resolver: ${e.message}`);
+        throw new GraphQLError(`Error fetching username in 'editUserProfile': ${e.message}.`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+
       // 3) Update the user in DynamoDB
       let expressionAttributeNames = {};
       let expressionAttributeValues = {};
@@ -2230,6 +2280,31 @@ export const resolvers = {
       if (Object.keys(updates).length === 0) {
         throw new GraphQLError(`No valid fields provided to update.`, {
           extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      // Make sure the updated email is UNIQUE
+      try {
+        if (updates.emailLowerCase) {
+          const res = await dynamo.send(new QueryCommand({
+            TableName: "Companies",
+            IndexName: "emailLowerCase-index",
+            KeyConditionExpression: "emailLowerCase = :e",
+            ExpressionAttributeValues: { ":e": updates.emailLowerCase },
+            Limit: 1
+          }));
+          // Check if another company exists with this email
+          const companyFound = res.Items?.[0];
+          if (companyFound && companyFound.companyId !== companyId) {
+            throw new GraphQLError(`Email already taken: ${updates.email}`, {
+              extensions: {code: "BAD_USER_INPUT"}
+            });
+          }
+        }
+      } catch (e) {
+        console.error(`Error checking email in 'editCompanyProfile' resolver: ${e.message}`);
+        throw new GraphQLError(`Error fetching email in 'editCompanyProfile': ${e.message}.`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" },
         });
       }
 
