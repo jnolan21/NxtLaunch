@@ -496,6 +496,22 @@ const GET_APPLICATION_LISTING = gql`
   }
 `;
 
+const GET_APPLICATION_LISTINGS_BY_COMPANY = gql`
+  query GetApplicationListingsByCompany($companyId: ID!){
+    getApplicationListingsByCompany(companyId: $companyId){
+      listingId
+      companyId
+      companyName
+      position
+      description
+      deadline
+      pay
+      createdAt
+      updatedAt
+    }
+  }
+`
+
 const CREATE_APPLICATION_LISTING = gql`
   mutation CreateApplicationListing(
     $companyId: ID!
@@ -722,6 +738,7 @@ let exported = {
   CREATE_APPLICATION_LISTING,
   GET_APPLICATION_LISTINGS,
   GET_APPLICATION_LISTING,
+  GET_APPLICATION_LISTINGS_BY_COMPANY,
 
   UPDATE_APPLICATION_LISTING,
   DELETE_APPLICATION_LISTING,

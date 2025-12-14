@@ -406,60 +406,8 @@ function ProfilePage() {
                 </div>
                 
 
-                {/*********************************** FILE UPLOAD SECTION ***********************************/}
-                <div className="mb-8 bg-white shadow-md rounded-lg p-6">
-                    <h2 className="text-xl font-semibold mb-4">Upload Document</h2>
-                    <div>
-                        {/* Input to pick a file */}
-                        <input type="file" onChange={(e) => setFile(e.target.files[0])} className="border border-black-300 p-3 rounded-md mb-2" />
-
-                        {/* Select a file type */}
-                        <select value={fileCategory} onChange={(e) => setFileCategory(e.target.value)} className="border ms-2">
-                            <option value="document">Document</option>
-                        </select>
-
-                        {/* Display file errors */}
-                        {fileErrorMessage && (
-                            <p className="text-red-500 font-medium">Error: {fileErrorMessage}</p>
-                        )}
-                        
-                        {/* Upload file button */}
-                        <button
-                        onClick={handleFileUpload}
-                        disabled={uploading}
-                        className={`w-full p-3 rounded-md text-white font-semibold transition ${uploading ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"}`}>
-                            {uploading ? "Uploading..." : "Upload"}
-                        </button>
-                    </div>
-                </div>
 
 
-                {/*********************************** Display the user's document(s) ***********************************/}
-                <div className="bg-white shadow-md rounded-lg p-6 mb-8">
-                    {/* Display the user's other documents */}
-                    <h2 className="text-xl font-semibold mb-4">Documents</h2>
-                    <ul className="space-y-3">
-                        {Object.entries(company.documents || {}).length === 0 && (
-                            <p className="text-gray-500">No documents uploaded.</p>
-                        )}
-                        {/* Display documents */}
-                        {Object.entries(company.documents || {}).map(([name, doc]) => (
-                            <li
-                            key={name}
-                            className="flex justify-between items-center border p-3 rounded-md shadow-sm">
-                                <div className="flex justify-between items-center">
-                                    <span className="font-medium" style={{ padding: '0.5em' }}>{name}</span>
-                                    <div className="flex gap-4">
-                                        {/* View resume button */}
-                                        <button onClick={() => viewFile(doc)} className="text-blue-600 underline mr-4">View</button>
-                                        {/* Delete resume button */}
-                                        <button onClick={() => deleteFile(name, doc, "document")} className="text-red-600 underline">Delete</button>
-                                    </div>
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
 
 
                 {/*********************************** Display the user's applications ***********************************/}

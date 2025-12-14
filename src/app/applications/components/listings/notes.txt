@@ -1,7 +1,7 @@
 
 
 //data validation
-//redis 
+//redis (get app listings, get app listings by company, ?delete listing, ?update listing, ?create listing )
 //tying apps to users
 
 //making sure companies are positng, verifying companies 
@@ -14,3 +14,22 @@
 
 
 //companies and users cannot share emails?
+
+//dont show postings if past deadlines
+
+//need query to get company name by ID 
+
+//input validation for create job posting, and for create createApplicationL
+
+//add errors for discussion post to the front end so it doesnt pip up on bottom 
+//fix date input for companies 
+
+//fix glitch 
+
+//let users add postings to profile 
+
+
+//companies notifications page 
+
+
+//company profile page show link to postin g with num of saved to profiles 
