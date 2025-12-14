@@ -1,5 +1,6 @@
 import {validate} from "uuid";
 import {GraphQLError} from 'graphql';
+import jwt from "jsonwebtoken";
 
 const exportedMethods = {
     // Verifies that a string input is non-empty string, and returns the trimmed string
@@ -617,6 +618,25 @@ const exportedMethods = {
         }
         return phone;
     },
+
+    isAdmin(req) {
+        // Processes a request header to check the JWT and see if the user is an admin
+        const cookie = req.headers.get("cookie") || "";
+        const token = cookie.split("auth_token=")[1]?.split(";")[0];
+        if (!token) {
+            throw new GraphQLError("User is not authenticated", {
+                extensions: { code: "UNAUTHENTICATED" }
+            });
+        }
+        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        if (!payload.isAdmin) {
+            throw new GraphQLError("User is not authorized", {
+                extensions: { code: "UNAUTHENTICATED" }
+            });
+        }
+        return payload;
+    },
+
     checkTags(tags) {
         if (!Array.isArray(tags)) {
             throw new GraphQLError("Tags must be an array of strings.", {

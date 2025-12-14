@@ -166,7 +166,7 @@ function CompanySignup() {
                 {message && <p className="login-message">{message}</p>}
 
                 <p className="signup-link">
-                    Already have an account? <Link href="/company/login">Log in</Link>
+                    Already have an account? <Link href="/login/company">Log in</Link>
                 </p>
             </form>
         </div>

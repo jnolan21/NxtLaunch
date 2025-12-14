@@ -220,6 +220,10 @@ export const typeDefs = `#graphql
             password: String!
         ): CompanyAuthPayload!
 
+        deleteUser(userId: ID!): Boolean!
+        deleteCompany(companyId: ID!): Boolean!
+        makeAdmin(userId: ID!): User!
+
         logout: Boolean!
 
         getUploadUrl(

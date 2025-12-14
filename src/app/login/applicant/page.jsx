@@ -106,7 +106,7 @@ function LoginPage() {
             </button>
 
             {message && <p className="login-message">{message}</p>}
-            <p className="signup-link">Dont have an account? <Link href="/applicant/signup">Sign up</Link></p>
+            <p className="signup-link">Dont have an account? <Link href="/signup/applicant">Sign up</Link></p>
         </form>
     </div>
   );

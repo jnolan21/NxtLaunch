@@ -75,29 +75,6 @@ const REGISTER_APPLICANT = gql`
           url
         }
         phone
-      userId
-      email
-      username
-      firstName
-      lastName
-      createdAt
-      isVerified
-      resumes
-      documents
-      profilePicture
-      school
-      major
-      location
-      graduationDate
-      bio
-      company
-      desiredRoles
-      interests
-      links {
-        label
-        url
-      }
-      phone
     }
   }
 `;
@@ -250,12 +227,10 @@ const GET_ALL_USERS = gql`
   query GetAllUsers {
     users {
       userId
-      email
-      username
       firstName
       lastName
-      createdAt
-      isVerified
+      username
+      email
       isAdmin
     }
   }
