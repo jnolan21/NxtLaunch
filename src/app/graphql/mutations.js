@@ -309,7 +309,20 @@ const MARK_NOTIFICATION_AS_READ = gql`
   }
 `;
 
-
+const APPROVE_COMPANY = gql`
+  mutation ApproveCompany($companyId: ID!) {
+    approveCompany(companyId: $companyId) {
+      companyId
+      companyName
+      email
+      industry
+      website
+      location
+      createdAt
+      isVerified
+    }
+  }
+`
 
 let exported = {  
     CREATE_DISCUSSION,
@@ -327,6 +340,7 @@ let exported = {
     CREATE_NOTIFICATION,
     DELETE_NOTIFICATION,
     MARK_NOTIFICATION_AS_READ,
+    APPROVE_COMPANY
 };
 
 export default exported;

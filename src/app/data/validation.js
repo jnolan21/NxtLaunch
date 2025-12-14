@@ -708,6 +708,21 @@ const exportedMethods = {
         }
         return companyName;
     },
+    checkIndustry(industry) {
+        industry = this.checkString(industry, "Industry");
+        if (industry.length > 100) {
+            throw new GraphQLError("Industry cannot be greater than 100 characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        const regex = /^[a-zA-Z0-9 &.,'-]+$/;
+        if (!regex.test(industry)) {
+            throw new GraphQLError("industry can only include letters, numbers, spaces, and the characters & . , ' -", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return industry;
+    },
     checkReply(content) {
         content = this.checkString(content, "Reply");
         if (content.length < 1 || content.length > 5000) {
@@ -716,6 +731,26 @@ const exportedMethods = {
             });
         }
         return content;
+    },
+    checkLink(link) {
+        link = this.checkString(link, "Link");
+        // If missing https:// protocol, automatically prepend https://
+        if (!/^https?:\/\//i.test(link)) {
+            link = "https://" + link;
+        }
+        // Make sure the 'link' is a valid URL
+        const regex = /^(https?:\/\/)([\w-]+\.)+[\w-]{2,}(\/[\w\-._~:/?#[\]@!$&'()*+,;=]*)?$/i;
+        if (!regex.test(link)) {
+            throw new GraphQLError(`Invalid URL link format for URL: ${link}`, {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        if (link.length > 300) {
+            throw new GraphQLError("A URL link cannot be greater than 300 characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        return link
     }
 };
 

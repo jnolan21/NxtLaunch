@@ -401,6 +401,30 @@ const exportedMethods = {
         return company;
     },
 
+    checkCompanyName(companyName) {
+        companyName = this.checkString(companyName, "Company Name");
+        if (companyName.length > 100) {
+            throw new Error("Company Name cannot be greater than 100 characters.")
+        }
+        const regex = /^[a-zA-Z0-9 &.,'-]+$/;
+        if (!regex.test(companyName)) {
+            throw new Error("Company Name can only include letters, numbers, spaces, and the characters & . , ' -");
+        }
+        return companyName;
+    },
+
+    checkIndustry(industry) {
+        industry = this.checkString(industry, "Industry");
+        if (industry.length > 100) {
+            throw new Error("Industry cannot be greater than 100 characters.");
+        }
+        const regex = /^[a-zA-Z0-9 &.,'-]+$/;
+        if (!regex.test(industry)) {
+            throw new Error("industry can only include letters, numbers, spaces, and the characters & . , ' -");
+        }
+        return industry;
+    },
+
     checkDesiredRoles(roles) {
         if (!Array.isArray(roles)) {
             throw new Error("Desired roles must be an array of strings.");
@@ -437,6 +461,23 @@ const exportedMethods = {
         }
 
         return final;
+    },
+
+    checkLink(link) {
+        link = this.checkString(link, "Link");
+        // If missing https:// protocol, automatically prepend https://
+        if (!/^https?:\/\//i.test(link)) {
+            link = "https://" + link;
+        }
+        // Make sure the 'link' is a valid URL
+        const regex = /^(https?:\/\/)([\w-]+\.)+[\w-]{2,}(\/[\w\-._~:/?#[\]@!$&'()*+,;=]*)?$/i;
+        if (!regex.test(link)) {
+            throw new Error(`Invalid URL link format for URL: ${link}`)
+        }
+        if (link.length > 300) {
+            throw new Error("A URL link cannot be greater than 300 characters.");
+        }
+        return link
     },
 
     checkLinks(links) {

@@ -16,6 +16,7 @@ function AdminPage() {
     // State for searching "Users" and "Companies" sections
     const [userSearch, setUserSearch] = useState("");
     const [companySearch, setCompanySearch] = useState("");
+    const [unverifiedCompanySearch, setUnverifiedCompanySearch] = useState("");
 
     // State for filtering "Users" by admin or not
     const [userRoleFilter, setUserRoleFilter] = useState("all");
@@ -32,6 +33,9 @@ function AdminPage() {
         refetchQueries: [{query: queries.GET_ALL_USERS}]
     });
     const [deleteCompanyMutation] = useMutation(mutations.DELETE_COMPANY, {
+        refetchQueries: [{query: queries.GET_ALL_COMPANIES}]
+    });
+    const [approveCompanyMutation] = useMutation(mutations.APPROVE_COMPANY, {
         refetchQueries: [{query: queries.GET_ALL_COMPANIES}]
     });
 
@@ -55,19 +59,40 @@ function AdminPage() {
     } else if (userRoleFilter === 'users') {
         filteredUsers = filteredUsers.filter(u => !u.isAdmin);
     }
+    // Sort the users alphabetically by first name
+    filteredUsers = filteredUsers.sort((user1, user2) => 
+        user1.firstName.toLowerCase().localeCompare(user2.firstName.toLowerCase())
+    );
 
     // Get the filtered companies by SEARCH TERM (name, email, or industry)
-    let filteredCompanies = companies;
+    let filteredCompanies = companies.filter(c => c.isVerified);
     if (companySearch.trim() !== '') {
         const term = companySearch.toLowerCase().trim();
         filteredCompanies = filteredCompanies.filter(c =>
             c.companyName.toLowerCase().includes(term) || c.email.toLowerCase().includes(term) || c.industry.toLowerCase().includes(term)
         );
     }
+    // Sort the companies alphabetically by company name
+    filteredCompanies = [...filteredCompanies].sort((c1, c2) => 
+        c1.companyName.toLowerCase().localeCompare(c2.companyName.toLowerCase())
+    );
+    // Get all of the unverified companies
+    let unverifiedCompanies = companies.filter(c => !c.isVerified);
+    if (unverifiedCompanySearch.trim() !== '') {
+        const term = unverifiedCompanySearch.toLowerCase().trim();
+        unverifiedCompanies = unverifiedCompanies.filter(c =>
+            c.companyName.toLowerCase().includes(term) || c.email.toLowerCase().includes(term) || c.industry.toLowerCase().includes(term)
+        );
+    }
+    // Sort the companies alphabetically by company name
+    unverifiedCompanies = [...unverifiedCompanies].sort((c1, c2) => 
+        c1.companyName.toLowerCase().localeCompare(c2.companyName.toLowerCase())
+    );
 
     // Get the paginated users and companies
     const {currentPageData: userPage, JSX: userPagination} = useAdminPagination({data: filteredUsers});
     const {currentPageData: companyPage, JSX: companyPagination} = useAdminPagination({data: filteredCompanies});
+    const {currentPageData: unverifiedPage, JSX: unverifiedPagination} = useAdminPagination({data: unverifiedCompanies});
 
     if (usersLoading || companiesLoading) {
         return (
@@ -105,10 +130,25 @@ function AdminPage() {
         }
     }
 
+    // ********************** Approve Company Function **********************
+    const approveCompany = async (companyId, companyName) => {
+        console.log(`Approving ${companyId}...`)
+        const confirmApprove = confirm(`Are you sure you want to approve the following company? : ${companyName}`);
+        if (!confirmApprove) return;
+        try {
+            await approveCompanyMutation({
+                variables: {companyId}
+            })
+        } catch (e) {
+            console.error("Failed to approve company:", e.message);
+            alert(e.message);
+        }
+    }
+
     // ********************** Delete Company Function **********************
-    const deleteCompany = async (companyId, companyName) => {
+    const deleteCompany = async (companyId, companyName, action) => {
         console.log(`Deleting ${companyId}...`)
-        const confirmDelete = confirm(`Are you sure you want to delete the following company? : ${companyName}`);
+        const confirmDelete = confirm(`Are you sure you want to ${action} the following company? : ${companyName}`);
         if (!confirmDelete) return;
         try {
             await deleteCompanyMutation({
@@ -227,9 +267,9 @@ function AdminPage() {
                             </tr>
                         ))}
 
-                        {users.length === 1 && (
+                        {userPage.length === 0 && (
                             <tr>
-                                <td colSpan={5} className="p-4 text-center text-gray-500">No other users found.</td>
+                                <td colSpan={4} className="p-4 text-center text-gray-500">No users match your search, or no users found.</td>
                             </tr>
                         )}
                     </tbody>
@@ -240,10 +280,10 @@ function AdminPage() {
             )}
 
 
-            {/*********************************** Display all companies ***********************************/}
+            {/*********************************** Display all VERIFIED companies ***********************************/}
             {companies && (
             <div className="bg-white shadow-md rounded-lg border p-6 mb-8 overflow-x-auto">
-                <h2 className="text-xl font-semibold mb-4">All Companies</h2>
+                <h2 className="text-xl font-semibold mb-4">All Verified Companies</h2>
                 {filteredCompanies.length > 1 ? (
                     <span className="text-gray-500 text-sm">{filteredCompanies.length} companies</span>
                 ): (
@@ -280,16 +320,16 @@ function AdminPage() {
                                 <div className="flex justify-end gap-3">
                                     {/* DELETE COMPANY BUTTON */}
                                     <button className="px-1.5 py-1.5 font-medium text-sm rounded-md bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1 transition"
-                                        onClick={() => deleteCompany(company.companyId, company.companyName)}
+                                        onClick={() => deleteCompany(company.companyId, company.companyName, 'delete')}
                                     >Delete</button>
                                 </div>
                             </td>
                             </tr>
                         ))}
 
-                        {users.length === 1 && (
+                        {companyPage.length === 0 && (
                             <tr>
-                                <td colSpan={5} className="p-4 text-center text-gray-500">No other users found.</td>
+                                <td colSpan={4} className="p-4 text-center text-gray-500">There are no approved companies.</td>
                             </tr>
                         )}
                     </tbody>
@@ -297,6 +337,72 @@ function AdminPage() {
                 </table>
                 {/* SHOW COMPANY PAGINATION CONTROLS */}
                 {companyPagination}
+            </div>
+            )}
+
+
+
+            {/*********************************** Display all UNVERIFIED companies ***********************************/}
+            {companies && (
+            <div className="bg-white shadow-md rounded-lg border p-6 mb-8 overflow-x-auto">
+                <h2 className="text-xl font-semibold mb-4">All Unverified Companies</h2>
+                {unverifiedCompanies.length > 1 ? (
+                    <span className="text-gray-500 text-sm">{unverifiedCompanies.length} companies</span>
+                ): (
+                    <span className="text-gray-500 text-sm">{unverifiedCompanies.length} companies</span>
+                )}
+
+                {/* COMPANY SEARCH BAR */}
+                <div className="flex items-center justify-between mb-4">
+                    {/* Search bar */}
+                    <input type="text" className="p-2 border rounded-md w-1/2" value={unverifiedCompanySearch} placeholder="Search by name, email, and industry..."
+                        onChange={(e) => setUnverifiedCompanySearch(e.target.value)}
+                    />
+                </div>
+
+                <table className="w-full border-collapse">
+                    <thead>
+                        <tr className="border-b bg-gray-50 text-left text-sm font-semibold text-gray-700">
+                        <th className="p-3">Name</th>
+                        <th className="p-3">Email</th>
+                        <th className="p-3">Industry</th>
+                        <th className="p-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {/* SHOW ALL COMPANIES */}
+                        {unverifiedPage.map(company => (
+                            <tr key={company.companyId} className="border-b hover:bg-gray-50 transition">
+                            <td className="p-3 font-medium">{company.companyName}</td>
+                            <td className="p-3 text-gray-600">{company.email}</td>
+                            <td className="p-3 text-gray-600">{company.industry}</td>
+
+                            <td className="p-3 text-right">
+                                <div className="flex justify-end gap-3">
+                                    {/* DELETE COMPANY BUTTON */}
+                                    <button className="px-1.5 py-1.5 font-medium text-sm rounded-md bg-green-600 text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1 transition"
+                                        onClick={() => approveCompany(company.companyId, company.companyName)}
+                                    >Approve</button>
+                                    {/* DENY COMPANY BUTTON */}
+                                    <button className="px-1.5 py-1.5 font-medium text-sm rounded-md bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1 transition"
+                                        onClick={() => deleteCompany(company.companyId, company.companyName, 'deny')}
+                                    >Deny</button>
+                                </div>
+                            </td>
+                            </tr>
+                        ))}
+
+                        {unverifiedPage.length === 0 && (
+                            <tr>
+                                <td colSpan={4} className="p-4 text-center text-gray-500">There are no companies awaiting admin approval.</td>
+                            </tr>
+                        )}
+                    </tbody>
+                    
+                </table>
+                {/* SHOW COMPANY PAGINATION CONTROLS */}
+                {unverifiedPagination}
             </div>
             )}
 

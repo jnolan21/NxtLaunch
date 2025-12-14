@@ -20,6 +20,7 @@ function ApplicantSignup() {
     });
     const [message, setMessage] = useState("");
     const [errors, setErrors] = useState([]);
+    
 
     // Apollo GraphQL mutation hook
     const [register, {loading}] = useMutation(mutations.REGISTER_APPLICANT, {

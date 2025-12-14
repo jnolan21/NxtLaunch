@@ -591,16 +591,19 @@ export const resolvers = {
           },
         });
       }
+      // Declare lowercase email and username
+      const emailLowerCase = email.toLowerCase();
+      const usernameLowerCase = username.toLowerCase();
 
       // Make sure email is not taken
       try {
         const results = await dynamo.send(
           new QueryCommand({
             TableName: "Users",
-            IndexName: "email-index",
-            KeyConditionExpression: "email = :email ",
+            IndexName: "emailLowerCase-index",
+            KeyConditionExpression: "emailLowerCase = :emailLowerCase ",
             ExpressionAttributeValues: {
-              ":email": email,
+              ":emailLowerCase": emailLowerCase,
             },
             Limit: 1,
           })
@@ -620,15 +623,15 @@ export const resolvers = {
         });
       }
 
-      // Make sure username is not taken
+      // Make sure username (case insensitive) is not taken
       try {
         const results = await dynamo.send(
           new QueryCommand({
             TableName: "Users",
-            IndexName: "username-index",
-            KeyConditionExpression: "username = :username ",
+            IndexName: "usernameLowerCase-index",
+            KeyConditionExpression: "usernameLowerCase = :usernameLowerCase ",
             ExpressionAttributeValues: {
-              ":username": username,
+              ":usernameLowerCase": usernameLowerCase,
             },
             Limit: 1,
           })
@@ -654,7 +657,9 @@ export const resolvers = {
       const newUser = {
         userId,
         email,
+        emailLowerCase,
         username,
+        usernameLowerCase,
         firstName,
         lastName,
         password: hashedPassword,
@@ -700,6 +705,7 @@ export const resolvers = {
       // Valid input
       email = validation.checkEmail(email);
       password = validation.checkPassword(password);
+      const emailLowerCase = email.toLowerCase();
 
       // Get the user from DynamoDB
       let user;
@@ -707,10 +713,10 @@ export const resolvers = {
         const results = await dynamo.send(
           new QueryCommand({
             TableName: "Users",
-            IndexName: "email-index",
-            KeyConditionExpression: "email = :email",
+            IndexName: "emailLowerCase-index",
+            KeyConditionExpression: "emailLowerCase = :emailLowerCase",
             ExpressionAttributeValues: {
-              ":email": email,
+              ":emailLowerCase": emailLowerCase,
             },
             Limit: 1,
           })
@@ -789,9 +795,9 @@ export const resolvers = {
 
       // Validate inputs
       email = validation.checkEmail(email);
-      companyName = validation.checkString(companyName, "companyName");
-      industry = validation.checkString(industry, "industry");
-      website = validation.checkString(website, "website");
+      companyName = validation.checkCompanyName(companyName);
+      industry = validation.checkIndustry(industry);
+      website = validation.checkLink(website);
       location = validation.checkLocation(location);
       password = validation.checkPassword(password);
       confirmPassword = validation.checkPassword(confirmPassword);
@@ -802,15 +808,17 @@ export const resolvers = {
         });
       }
 
+      const emailLowerCase = email.toLowerCase();
+
       // Ensure email is not taken
       try {
         const results = await dynamo.send(
           new QueryCommand({
             TableName: "Companies",
-            IndexName: "email-index",
-            KeyConditionExpression: "email = :email",
+            IndexName: "emailLowerCase-index",
+            KeyConditionExpression: "emailLowerCase = :emailLowerCase",
             ExpressionAttributeValues: {
-              ":email": email,
+              ":emailLowerCase": emailLowerCase,
             },
             Limit: 1,
           })
@@ -840,10 +848,11 @@ export const resolvers = {
         industry,
         website,
         email,
+        emailLowerCase,
         location,
         password: hashedPassword,
         createdAt: new Date().toISOString(),
-        isVerified: true,
+        isVerified: false,
         documents: {},
         profilePicture: null,
         bio: null,
@@ -854,7 +863,6 @@ export const resolvers = {
         await dynamo.send(
           new PutCommand({
             TableName: "Companies",
-            Key: { companyId },
             Item: newCompany,
           })
         );
@@ -872,6 +880,7 @@ export const resolvers = {
     loginCompany: async (_, { email, password }) => {
       email = validation.checkEmail(email);
       password = validation.checkPassword(password);
+      const emailLowerCase = email.toLowerCase();
 
       // Fetch company by email
       let company;
@@ -879,10 +888,10 @@ export const resolvers = {
         const results = await dynamo.send(
           new QueryCommand({
             TableName: "Companies",
-            IndexName: "email-index",
-            KeyConditionExpression: "email = :email",
+            IndexName: "emailLowerCase-index",
+            KeyConditionExpression: "emailLowerCase = :emailLowerCase",
             ExpressionAttributeValues: {
-              ":email": email,
+              ":emailLowerCase": emailLowerCase,
             },
             Limit: 1,
           })
@@ -898,6 +907,13 @@ export const resolvers = {
       } catch (e) {
         throw new GraphQLError(e.message, {
           extensions: { code: "INTERNAL_SERVER_ERROR" },
+        });
+      }
+
+      // Only let companies login who have been approved by an admin!
+      if (!company.isVerified) {
+        throw new GraphQLError("Your company account is pending approval by an admin.", {
+          extensions: {code: "FORBIDDEN"}
         });
       }
 
@@ -1948,6 +1964,7 @@ export const resolvers = {
         if (args.email) {
           email = validation.checkEmail(args.email);
           updates["email"] = email;
+          updates["emailLowerCase"] = email.toLowerCase();
         }
       } catch (e) {
         errors.push(e.message);
@@ -1956,6 +1973,7 @@ export const resolvers = {
         if (args.username) {
           username = validation.checkUsername(args.username);
           updates["username"] = username;
+          updates["usernameLowerCase"] = username.toLowerCase();
         }
       } catch (e) {
         errors.push(e.message);
@@ -2018,7 +2036,7 @@ export const resolvers = {
       }
       try {
         if (args.company) {
-          company = validation.checkCompany(args.company);
+          company = validation.checkCompanyName(args.company);
           updates["company"] = company;
         }
       } catch (e) {
@@ -2143,7 +2161,7 @@ export const resolvers = {
       // 2) Validate companyName
       try {
         if (args.companyName) {
-          companyName = validation.checkCompany(args.companyName);
+          companyName = validation.checkCompanyName(args.companyName);
           updates["companyName"] = companyName;
         }
       } catch (e) {
@@ -2153,7 +2171,7 @@ export const resolvers = {
       // 3) Validate industry
       try {
         if (args.industry) {
-          industry = validation.checkName(args.industry);
+          industry = validation.checkIndustry(args.industry);
           updates["industry"] = industry;
         }
       } catch (e) {
@@ -2163,7 +2181,7 @@ export const resolvers = {
       // 4) Validate website
       try {
         if (args.website) {
-          website = validation.checkName(args.website);
+          website = validation.checkLink(args.website);
           updates["website"] = website;
         }
       } catch (e) {
@@ -2175,6 +2193,7 @@ export const resolvers = {
         if (args.email) {
           email = validation.checkEmail(args.email);
           updates["email"] = email;
+          updates["emailLowerCase"] = email.toLowerCase();
         }
       } catch (e) {
         errors.push(e.message);
@@ -2474,7 +2493,48 @@ export const resolvers = {
         });
       }
     },
-      
+
+    /* Let an admin verify a company */
+    approveCompany: async (_, args, {req}) => {
+      // 1) Only let admins approve companies
+      const admin = validation.isAdmin(req);
+
+      // 2) Validate ID
+      const companyId = validation.checkId(args.companyId);
+
+      // 3) Update 'isVerified' field to 'true' for the company
+      try {
+        const res = await dynamo.send(new UpdateCommand({
+          TableName: "Companies",
+          Key: {companyId},
+          UpdateExpression: "SET isVerified = :true",
+          ConditionExpression: "attribute_exists(companyId) AND isVerified = :false",
+          ExpressionAttributeValues: {
+            ":true": true,
+            ":false": false
+          },
+          ReturnValues: "ALL_NEW"
+        }));
+
+        const updatedCompany = res.Attributes;
+        delete updatedCompany.password;
+
+        // Clear Redis caches
+        await redis.del("companies");
+        await redis.del(`companyId:${companyId}`);
+        return updatedCompany;
+      } catch (e) {
+        console.error(`Failed to verify company in resolver: ${e.message}`);
+        if (e.name === "ConditionalCheckFailedException") {
+          throw new GraphQLError("Company not found or already approved.", {
+              extensions: { code: "BAD_REQUEST" }
+          });
+        }
+        throw new GraphQLError(`Failed to verify company: ${e.message}`, {
+          extensions: { code: "INTERNAL_SERVER_ERROR" }
+        });
+      }
+    }
 
   },
 
