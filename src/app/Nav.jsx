@@ -86,8 +86,8 @@ function Nav () {
         <nav className="nav">
             {/* Left part of the nav bar */}
             <div className="nav-logo">
-                <Link href="/">NxtLaunch</Link>
-                <Image src="/goat.jpeg" alt="logo" width={40} height={40} />
+                <Image src="/nxtlaunch.png" alt="logo" className="nav-logo-img" width={60} height={60} />
+                <Link href="/" className="nav-title">NxtLaunch</Link>
             </div>
 
             {/* Mobile toggle BUTTON */}
