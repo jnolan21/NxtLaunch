@@ -423,7 +423,7 @@ const CREATE_APPLICATION = gql`
       created_at
       updated_at
       listingId
-
+      interview_date
     }
   }
 `;
@@ -439,6 +439,7 @@ const GET_USER_APPLICATIONS = gql`
       status
       created_at
       updated_at
+      interview_date
     }
   }
 `;
@@ -449,12 +450,14 @@ const UPDATE_APPLICATION = gql`
     $appId: ID!
     $key: String!
     $value: String!
+    $interview_date: String
   ) {
     updateApplicationField(
       userId: $userId
       appId: $appId
       key: $key
       value: $value
+      interview_date: $interview_date
     ) {
       appId
       userId
@@ -463,6 +466,7 @@ const UPDATE_APPLICATION = gql`
       status
       created_at
       updated_at
+      interview_date
     }
   }
 `;
@@ -533,6 +537,7 @@ const CREATE_APPLICATION_LISTING = gql`
       description: $description
       deadline: $deadline
       pay: $pay
+      interview_date: null
     ) {
       listingId
       companyId
@@ -543,6 +548,7 @@ const CREATE_APPLICATION_LISTING = gql`
       pay
       createdAt
       updatedAt
+      interview_date
     }
   }
 `;

@@ -372,7 +372,7 @@ const exportedMethods = {
         key = this.checkString(key, 'application key');
 
         // 2) Make sure it's a valid field for an application
-        if (!(key === 'company') && !(key === 'position') && !(key === 'updated_at') && !(key === 'status') && !(key === 'created_at')) {
+        if (!(key === 'company') && !(key === 'position') && !(key === 'updated_at') && !(key === 'status') && !(key === 'created_at') && !(key === 'interview_date')) {
             throw new GraphQLError(`Invalid application field '${key}'.`, {
                 extensions: {code: "BAD_USER_INPUT"}
             });
@@ -392,10 +392,9 @@ const exportedMethods = {
                     extensions: {code: "BAD_USER_INPUT"}
                 });
             }
-        } else if (key === 'created_at' || key === 'updated_at') {
+        } else if (key === 'created_at' || key === 'updated_at' || key === 'interview_date') {
             // must be a valid date in the past, or today
-            value = this.checkString(value, "Value");
-            value = this.checkDate(value);
+            value = this.checkFutureDate(value);
         } else if (key === 'status') {
             // must be a 'Offer', 'Applied', or 'Rejected'
             value = this.checkString(value, "Value");
@@ -762,7 +761,87 @@ const exportedMethods = {
             });
         }
         return link
-    }
+    },
+
+    checkFutureDate(date) {
+        if (typeof date !== "string") {
+            throw new Error("'date' must be a string in the format mm/dd/yyyy");
+        }
+
+        const maxYear = new Date().getFullYear() + 10;
+        const options = { month: "2-digit", day: "2-digit", year: "numeric" };
+        const maxDate = new Date(
+            new Date().setFullYear(new Date().getFullYear() + 10)
+        ).toLocaleDateString("en-US", options);
+
+        const month = Number(date.substring(0, 2));
+        const day = Number(date.substring(3, 5));
+        const year = Number(date.substring(6, 10));
+
+        if (date.length !== 10 || isNaN(month) || isNaN(day) || isNaN(year)) {
+            throw new Error("'date' must be of the format: mm/dd/yyyy");
+        }
+        if (date[2] !== "/" || date[5] !== "/") {
+            throw new Error("'date' must be of the format: mm/dd/yyyy");
+        }
+
+        if (year < new Date().getFullYear() || year > maxYear) {
+            throw new Error(`'date' must be between today and ${maxDate}`);
+        }
+
+        if (month < 1 || month > 12) {
+            throw new Error(`'date' has an invalid month`);
+        }
+
+        let monthToDays = {
+            1: 31,
+            2: 28,
+            3: 31,
+            4: 30,
+            5: 31,
+            6: 30,
+            7: 31,
+            8: 31,
+            9: 30,
+            10: 31,
+            11: 30,
+            12: 31,
+        };
+
+        if ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0) {
+            monthToDays[2] = 29;
+        }
+
+        if (day < 1 || day > monthToDays[month]) {
+            throw new Error(
+                `'date', '${day}' is not a valid day for the month '${month}'`
+            );
+        }
+
+        const currentMonth = Number(
+            new Date().toLocaleDateString("en-US", options).substring(0, 2)
+        );
+        const currentDay = Number(
+            new Date().toLocaleDateString("en-US", options).substring(3, 5)
+        );
+        const currentYear = Number(
+            new Date().toLocaleDateString("en-US", options).substring(6, 10)
+        );
+
+        if (
+            year < currentYear ||
+            (year === currentYear && month < currentMonth) ||
+            (year === currentYear &&
+                month === currentMonth &&
+                day < currentDay)
+        ) {
+            throw new Error(
+                `'date' must be today or a future date up to: '${maxDate}'`
+            );
+        }
+
+        return date;
+    },
 };
 
 export default exportedMethods;

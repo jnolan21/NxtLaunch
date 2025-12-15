@@ -79,6 +79,7 @@ export const typeDefs = `#graphql
         status: String!
         created_at: String!
         updated_at: String!
+        interview_date: String
     }
 
     type DiscussionPost {
@@ -165,6 +166,7 @@ export const typeDefs = `#graphql
         created_at: String!
         updated_at: String!
         listingId: ID
+        interview_date: String
     }
 
     
@@ -286,6 +288,7 @@ export const typeDefs = `#graphql
             appId: ID!
             key: String!
             value: String!
+            interview_date: String
         ): Application!
 
         createApplicationListing(
