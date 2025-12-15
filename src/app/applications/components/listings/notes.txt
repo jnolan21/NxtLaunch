@@ -41,3 +41,17 @@
 //capitalize user first and last name on sign in
 
 //does logging in reveal too much info?
+
+//company lsitings on user profile page cannot be editbale 
+
+//if expired posting, (from company age) note that when they click on it.
+also users may be able to navigate to this page.. is that ok? (thru enterring manual URL )
+
+//add deadline & null to applications table?
+
+
+//url applcaitikn , just disable button if expired
+
+//clicking back into application does not idsable button 
+
+//capitialize location and company name on creation?

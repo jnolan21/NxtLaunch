@@ -77,7 +77,7 @@ export default function ListingDetailsPage() {
             <p><strong>Updated:</strong> {new Date(listing.updatedAt).toLocaleDateString()}</p>
             {user?.role !== "COMPANY" && (
                 <button onClick = {handleApply} className={styles.appliedButton} disabled = {applying || hasApplied || appliedLocally}>
-                    {hasApplied || appliedLocally ? "Already Applied" : applying? "Applying...": "Apply"}
+                    {hasApplied || appliedLocally ? "Already Added" : applying? "Adding...": "Add to Applications"}
                 </button>
             )}
         </div>
