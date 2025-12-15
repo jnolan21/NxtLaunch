@@ -782,6 +782,15 @@ const exportedMethods = {
         console.log("Validated dateTime:", dateTime);
         return dateTime;
     },
+
+    toDatetimeLocal(dateString) {
+        const d = new Date(dateString);
+
+        // Shift UTC → local time
+        const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+
+        return local.toISOString().slice(0, 16);
+    }
 };
 
 export default exportedMethods;

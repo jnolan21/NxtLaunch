@@ -58,3 +58,13 @@
 .buttonRow button:last-child {
   background: #aaa;
 }
+
+.buttonRow button:first-child {
+  background: linear-gradient(to right, #2563eb, #3b82f6);
+  color: white;
+}
+
+.buttonRow button:first-child:hover {
+  background: linear-gradient(to right, #1d4ed8, #2563eb);
+}
+

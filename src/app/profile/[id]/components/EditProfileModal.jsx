@@ -257,6 +257,9 @@ function EditProfileModal(props){
                 <div className={styles.formContainer}>
                     <form onSubmit={handleSubmit} className={styles.form}>
                         <div className={styles.formGroup}>
+                            <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mt-4 mb-4">
+                                Basic Info
+                            </h3>
                             {/* USERNAME */}
                             <label className={styles.label}>Username: </label>
                             <input 
@@ -404,6 +407,10 @@ function EditProfileModal(props){
                             {errors.company && (
                                 <p className={styles.errorText}>{errors.company}</p>
                             )}
+
+                            <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mt-8 mb-4">
+                                Careers, Interests, & Links
+                            </h3>
 
                             <label className={styles.label} ref={inputRefs.desiredRoles}>
                                 Desired Roles (max 10):</label>

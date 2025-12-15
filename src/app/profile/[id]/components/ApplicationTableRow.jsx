@@ -1,5 +1,6 @@
 import { useState } from "react";
 import styles from "./styling.module.css";
+import helpers from "@/lib/helpers";
 
 function ApplicationTableRow({ currentPageData, updateAppField, fieldErrors }) {
   const [editingDict, setEditingDict] = useState({});
@@ -23,6 +24,8 @@ function ApplicationTableRow({ currentPageData, updateAppField, fieldErrors }) {
         </td>
       );
     }
+
+
 
     // Output to display if the user is editing vs. not editing the cell
     return (
@@ -149,7 +152,7 @@ function ApplicationTableRow({ currentPageData, updateAppField, fieldErrors }) {
                 type="datetime-local"
                 value={
                   app.interview_date
-                    ? new Date(app.interview_date).toISOString().slice(0, 16)
+                    ? helpers.toDatetimeLocal(app.interview_date)
                     : ""
                 }
                 onChange={(e) =>
