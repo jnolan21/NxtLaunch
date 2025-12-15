@@ -81,7 +81,7 @@ export default function ListingDetailsPage() {
                     rel="noopener noreferrer"
                     className={styles.externalApplyButton}
                     >
-                    Apply on Company Website
+                    Official Application Link
                     </a>
                 </div>
                 )}
