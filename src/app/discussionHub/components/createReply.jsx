@@ -9,6 +9,7 @@ function CreateReply({ discussionId, parentId, onReplyCreated }) {
   const { user } = useAuth();
   const [replyContent, setReplyContent] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const [replyError, setReplyError] = useState("");
 
   const [createReply, { loading, error }] = useMutation(
     mutation.CREATE_REPLY,
@@ -32,6 +33,11 @@ function CreateReply({ discussionId, parentId, onReplyCreated }) {
     e.preventDefault();
     if (!user) return alert("You must be logged in to reply.");
 
+    if (replyContent.length < 1 || replyContent.length > 5000) {
+      setReplyError("Reply must be between 1 and 10,000 characters long");
+      return;
+    }
+
     await createReply({
       variables: {
         discussionId,
@@ -41,11 +47,12 @@ function CreateReply({ discussionId, parentId, onReplyCreated }) {
         depth: 0,
       },
     });
+
+    setReplyError("");
   };
 
   return (
     <div className={styles.replyWrapper}>
-      {/* --- SMALL BOX BEFORE CLICK --- */}
       {!expanded && (
         <div
           className={styles.replyCollapsed}

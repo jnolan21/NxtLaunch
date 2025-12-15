@@ -1,23 +1,20 @@
 "use client";
 
 
-import { useState } from "react";
 import { useQuery } from "@apollo/client/react";
 import queries from "@/app/graphql/queries";
 import styles from "../styling.module.css";
-import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 
 
 function NotificationModal({ notification, onClose }) {
-  if (!notification) return null;
-
-
   const { data, loading, error } = useQuery(queries.GET_USER_PROFILE, {
-    variables: { id: notification.senderId },
+    variables: { id: notification?.senderId || "" },
     fetchPolicy: "network-only",
+    skip: !notification?.senderId,
   });
 
+  if (!notification) return null;
 
   return (
     <div className={styles.modalOverlay} onClick={onClose}>

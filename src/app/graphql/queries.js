@@ -589,13 +589,13 @@ const GET_ALL_DISCUSSIONS = gql`
       discussionId
       title
       content
+      company
       author {
         userId
         firstName
         lastName
         isAdmin
       }
-      company
       createdAt
       updatedAt
       likeCount
