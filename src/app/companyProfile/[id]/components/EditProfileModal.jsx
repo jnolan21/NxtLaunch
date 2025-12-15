@@ -189,6 +189,10 @@ function EditProfileModal(props){
           />
         </div>
 
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mt-4 mb-4">
+          Company Details
+        </h3>
+
         {/* FORM */}
         <form onSubmit={handleSubmit} className={styles.form}>
           {/* COMPANY NAME */}

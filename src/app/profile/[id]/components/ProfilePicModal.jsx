@@ -35,6 +35,7 @@ function ProfilePicModal(props){
                 {/* Header of the modal */}
                 <div className={styles.header}>
                     <h2>Profile Picture</h2>
+                    <hr className="my-3 border-gray-200" />
                     <Image src={close} alt="Exit" width={28} height={28} className={styles.closeIcon} onClick={() => props.setShowModal(false)} />
                 </div>
 
@@ -47,7 +48,7 @@ function ProfilePicModal(props){
                 </div>
 
                 <div className={styles.actions}>
-                    <button className={styles.actionButton}
+                    <button className={`${styles.actionButton} ${styles.primaryAction}`}
                         onClick={() => {props.setShowModal(false); props.onUpdateClicked()}}
                     >Update Picture</button>
                     <button className={styles.actionButton} onClick={() => deleteProfilePic()} >Delete</button>

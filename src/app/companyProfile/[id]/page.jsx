@@ -63,10 +63,26 @@ function ProfilePage() {
     // Holds a temporary preview URL for cropping
     const [cropImage, setCropImage] = useState(null);
 
+    // Helper for code below
+    function endOfDay(date) {
+        const newDate = new Date(date);
+        date.setHours(23, 59, 59, 999);
+        return newDate
+    }
+
+    // Get all active/inactive applications and determine if the company's hiring
+    const listings = listingsData?.getApplicationListingsByCompany || [];
+    const currentTime = new Date();
+    const activeListings = listings.filter((l) => {
+        return endOfDay(l.deadline) > currentTime;
+    });
+    const closedListings = listings.filter((l) => {
+        return endOfDay(l.deadline) <= currentTime;
+    });
+    const isHiring = activeListings.length > 0;
+
     // Extract the user's data from the GraphQL query
     const company = data?.company;
-    console.log("Loaded company:", company);
-    console.log('company page id: ', id)
 
     // // Fetch the user's applications from DynamoDB
     // const {data: applicationData, loading: applicationsLoading} = useQuery(queries.GET_USER_APPLICATIONS, {
@@ -229,11 +245,14 @@ function ProfilePage() {
                 )} */}
 
                 {/*********************************** USER HEADER ***********************************/}
-                <div className="bg-white shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">
+                <div className="relative overflow-hidden bg-white shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-blue-500 to-blue-300" />
 
                     {/* PROFILE PICTURE */}
                     <div className="relative group w-[150px] h-[150px]"
-                        onClick={() => setShowProfilePicModal(true)}
+                        onClick={() => {
+                            if (!loadingProfilePic) setShowProfilePicModal(true);
+                        }}
                     >
                         {loadingProfilePic && (
                             <Image src="/loading.gif" alt="Profile Picture" width={150} height={150}
@@ -267,6 +286,11 @@ function ProfilePage() {
                                 setCropImage(url);
                             }}
                         />
+
+                        {/* HOVER OVERLAY FOR PICS */}
+                        <div className=" items-center justify-center absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex text-white text-sm font-semibold transition-opacity">
+                            Change
+                        </div>
                     </div>
                     
                     {/*********************************** USER MAIN INFO ***********************************/}
@@ -277,10 +301,22 @@ function ProfilePage() {
                         </button>
 
                         <h1 className="text-3xl font-bold">Welcome, {company.companyName}!</h1>
-                        <p className="text-gray-600 font-bold">Email: {company.email}</p>
-                        <p className="text-gray-600 font-semibold">Website: {company.website}</p>
-                        <p className="text-gray-600 font-semibold">Industry: {company.industry}</p>
-                        <p className="text-gray-600 font-semibold">Location: {company.location}</p>
+                        <p className="text-sm text-gray-500 font-medium flex items-center gap-2">
+                            Company Profile
+                            <Image src="/verified.png" alt="Verified" width={15} height={15} />
+                        </p>
+                        {isHiring && (
+                            <span className={styles.hiringBadge}>Actively Hiring</span>
+                        )}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 mt-2 text-sm">
+                            <p><span className="font-semibold text-gray-700">Email:</span> {company.email}</p>
+                            <p>
+                                <span className="font-semibold text-gray-700">Website:</span>{" "}
+                                <a href={company.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline" >{company.website}</a>
+                            </p>
+                            <p><span className="font-semibold text-gray-700">Industry:</span> {company.industry}</p>
+                            <p><span className="font-semibold text-gray-700">Location:</span> {company.location}</p>
+                        </div>
                         <p className="text-gray-500 text-sm mb-3">Joined {new Date(company.createdAt).toLocaleDateString()}</p>
                         {/* company bio */}
                         {company.bio && (
@@ -321,44 +357,86 @@ function ProfilePage() {
                         setShowModal={setShowEditModal}
                     />
                 )}
-            <div className={styles.jobPostings}>
-            <h2 className={styles.sectionTitle}>Job Postings</h2>
 
-            {listingsLoading && <p className={styles.muted}>Loading postings…</p>}
-            {listingsError && <p className={styles.error}>Error loading postings</p>}
 
-            {!listingsLoading &&
-                listingsData?.getApplicationListingsByCompany?.length === 0 && (
-                <p className={styles.muted}>No job postings yet.</p>
-            )}
+                {/* ACTIVE JOB LISTINGS */}
+                <div className={styles.jobPostings}>
+                    <h2 className="text-xl font-semibold flex items-center gap-2 mb-4">
+                        Active Job Postings
+                        <span className="text-sm font-normal text-gray-500">({activeListings.length})</span>
+                    </h2>
 
-            <ul className={styles.list}>
-                {listingsData?.getApplicationListingsByCompany?.map((listing) => (
-                <li
-                    key={listing.listingId}
-                    className={styles.listItem}
-                >
-            <Link href={`/applications/components/listings/${listing.listingId}`}>
-            <span className={styles.positionLink}>
-                {listing.position}
-            </span>
-            </Link>
-                    <button className={styles.savedCountButton}
-                    onClick={()=>{
-                        setActiveSavedBy(listing.savedBy || [])
-                        setShowSavedByModal(true)
-                    }}> Saved by {listing.savedCount ?? 0} </button>
-                </li>
-                ))}
-            </ul>
-            </div>
+                    {listingsLoading && <p className={styles.muted}>Loading postings…</p>}
+                    {listingsError && <p className={styles.error}>Error loading postings</p>}
+
+                    {/* NO ACTIVE LISTINGS */}
+                    {activeListings.length === 0 && (
+                        <p className={styles.muted}>No active job postings.</p>
+                    )}
+
+                    <ul className={styles.list}>
+                        {activeListings.map((listing) => (
+                            <li key={listing.listingId} className={styles.listItem}>
+                                <Link href={`/applications/components/listings/${listing.listingId}`}>
+                                    <span className={styles.positionLink}>
+                                        {listing.position}
+                                    </span>
+                                </Link>
+                                <button className={styles.savedCountButton}
+                                    onClick={()=>{
+                                        setActiveSavedBy(listing.savedBy || [])
+                                        setShowSavedByModal(true)
+                                    }}
+                                >Saved by {listing.savedCount ?? 0}</button>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+                {/* CLOSED JOB LISTINGS */}
+                <div className={styles.jobPostings}>
+                    <h2 className="text-xl font-semibold flex items-center gap-2 mb-4">
+                        Closed Job Postings
+                        <span className="text-sm font-normal text-gray-500">({closedListings.length})</span>
+                    </h2>
+
+                    {listingsLoading && <p className={styles.muted}>Loading postings…</p>}
+                    {listingsError && <p className={styles.error}>Error loading postings</p>}
+
+                    {/* NO ACTIVE LISTINGS */}
+                    {closedListings.length === 0 && (
+                        <p className={styles.muted}>No closed job postings.</p>
+                    )}
+
+                    <ul className={styles.list}>
+                        {closedListings.map((listing) => (
+                            <li key={listing.listingId} className={styles.listItem}>
+                                <Link href={`/applications/components/listings/${listing.listingId}`}>
+                                    <span className={styles.positionLink}>
+                                        {listing.position}
+                                    </span>
+                                </Link>
+                                <span className="text-xs text-gray-500">Closed</span>
+                                <button className={styles.savedCountButton}
+                                    onClick={()=>{
+                                        setActiveSavedBy(listing.savedBy || [])
+                                        setShowSavedByModal(true)
+                                    }}
+                                >Saved by {listing.savedCount ?? 0}</button>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
                 {showSavedByModal && (
                     <SavedByModal 
                     userIds={activeSavedBy}
                     onClose={()=> setShowSavedByModal(false)}
                     />
                 )}
-            </div>
+        </div>
+
+
         );
     } else {
         /****************************************************************************************/
@@ -369,6 +447,7 @@ function ProfilePage() {
 
                 {/* USER HEADER (includes: name, username, email, joined date) */}
                 <div className="bg-white shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-blue-500 to-blue-300" />
 
                     {/* PROFILE PICTURE */}
                     <div className="relative group w-[150px] h-[150px]"
@@ -377,17 +456,68 @@ function ProfilePage() {
                         <Image src={profilePicUrl || defaultProfilePic} alt="Profile Picture" width={150} height={150}
                             className="rounded-full object-cover border-4 border-gray-200 shadow-md"
                         />
+
+                        {/* HOVER OVERLAY FOR PICS */}
+                        <div className=" items-center justify-center absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex text-white text-sm font-semibold transition-opacity">
+                            View
+                        </div>
                     </div>
                     
                     {/* USER INFO */}
                     <div>
                         <h1 className="text-3xl font-bold mb-2">{company.companyName}&apos;s Profile</h1>
-                        <p className="text-gray-600">Email: {company.email}</p>
-                        <p className="text-gray-600">Website: {company.Website}</p>
-                        <p className="text-gray-600 font-semibold">Industry: {company.industry}</p>
-                        <p className="text-gray-600 font-semibold">Location: {company.location}</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 mt-2 text-sm">
+                            <p className="text-sm text-gray-500 font-medium flex items-center gap-2">
+                                Company Profile
+                                <Image src="/verified.png" alt="Verified" width={20} height={20} />
+                            </p>
+                            {isHiring && (
+                                <span className={styles.hiringBadge}>Actively Hiring</span>
+                            )}
+                            <p><span className="font-semibold text-gray-700">Email:</span> {company.email}</p>
+                            <p>
+                                <span className="font-semibold text-gray-700">Website:</span>{" "}
+                                <a href={company.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline" >{company.website}</a>
+                            </p>
+                            <p><span className="font-semibold text-gray-700">Industry:</span> {company.industry}</p>
+                            <p><span className="font-semibold text-gray-700">Location:</span> {company.location}</p>
+                        </div>
                         <p className="text-gray-600">Joined: {new Date(company.createdAt).toLocaleDateString()}</p>
                     </div>
+                </div>
+
+                {/* ACTIVE JOB LISTINGS */}
+                <div className={styles.jobPostings}>
+                    <h2 className="text-xl font-semibold flex items-center gap-2 mb-4">
+                        Active Job Postings
+                        <span className="text-sm font-normal text-gray-500">({activeListings.length})</span>
+                    </h2>
+
+                    {listingsLoading && <p className={styles.muted}>Loading postings…</p>}
+                    {listingsError && <p className={styles.error}>Error loading postings</p>}
+
+                    {/* NO ACTIVE LISTINGS */}
+                    {activeListings.length === 0 && (
+                        <p className={styles.muted}>No active job postings.</p>
+                    )}
+
+                    <ul className={styles.list}>
+                        {activeListings.map((listing) => (
+                            <li key={listing.listingId} className={styles.listItem}>
+                                <Link href={`/applications/components/listings/${listing.listingId}`}>
+                                    <span className={styles.positionLink}>
+                                        {listing.position}
+                                    </span>
+                                </Link>
+                                <button className={styles.savedCountButton}
+                                    onClick={()=>{
+                                        setActiveSavedBy(listing.savedBy || [])
+                                        setShowSavedByModal(true)
+                                    }}
+                                >Saved by {listing.savedCount ?? 0}</button>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
                 
 

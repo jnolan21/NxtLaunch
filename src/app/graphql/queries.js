@@ -537,7 +537,6 @@ const CREATE_APPLICATION_LISTING = gql`
       description: $description
       deadline: $deadline
       pay: $pay
-      interview_date: null
     ) {
       listingId
       companyId
@@ -548,7 +547,6 @@ const CREATE_APPLICATION_LISTING = gql`
       pay
       createdAt
       updatedAt
-      interview_date
     }
   }
 `;

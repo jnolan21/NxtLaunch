@@ -31,7 +31,13 @@
 }
 
 body {
-  background: white;
+  min-height: 100vh;
+  background: linear-gradient(
+    to bottom,
+    #eff6ff,   /* blue-50 */
+    #ffffff
+  );
+  background-attachment: fixed;
   color: var(--foreground);
   font-family:Verdana, Tahoma, sans-serif
 }
