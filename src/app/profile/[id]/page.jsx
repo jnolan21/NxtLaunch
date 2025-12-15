@@ -24,7 +24,7 @@ function ProfilePage() {
     const {id} = useParams();
 
     // Get the profile data for the user being viewed
-    const {data, loading, error} = useQuery(queries.GET_USER_PROFILE, {
+    const {data, loading, error, refetch} = useQuery(queries.GET_USER_PROFILE, {
         variables: {id}
     });
     // GraphQL mutations
@@ -202,7 +202,7 @@ function ProfilePage() {
                 }
             })
             // Refresh the UI so the new file appears
-            router.refresh();
+            refetch();
             return key;
         } catch (e) {
             console.error(`File upload error: ${e.message}`);
@@ -287,7 +287,7 @@ function ProfilePage() {
                 key
             }
         });
-        router.refresh();
+        await refetch();
     }
 
     // Open a hidden file input for the profile picture

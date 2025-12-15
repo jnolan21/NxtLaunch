@@ -275,7 +275,7 @@ function EditProfileModal(props){
             onChange={(e) =>
               setFormData((p) => ({ ...p, bio: e.target.value }))
             }
-            className={`${styles.textarea} ${fieldError("bio")}`}
+            className={`${styles.input} ${fieldError("bio")}`}
           ></textarea>
           {errors.bio && <p className={styles.errorText}>{errors.bio}</p>}
 

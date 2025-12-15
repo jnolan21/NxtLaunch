@@ -132,7 +132,9 @@ function ProfilePage() {
         auth.user?.role === "COMPANY" &&
         auth.user?.companyId === id;
 
-   
+    function openProfilePictureSelection() {
+        document.getElementById("profilePicInput").click();
+    }  
 
     // Upload the cropped profile picture
     async function uploadProfilePicture(selectedFile) {
@@ -292,7 +294,6 @@ function ProfilePage() {
                 {/* Display profile pic modal */}
                 {showProfilePicModal && (
                     <ProfilePicModal
-                        deleteFile={deleteFile}
                         profilePicUrl={profilePicUrl}
                         setShowModal={setShowProfilePicModal}
                         company={company}

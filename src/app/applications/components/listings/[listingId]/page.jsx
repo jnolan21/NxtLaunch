@@ -19,7 +19,7 @@ export default function ListingDetailsPage() {
             skip: !listingId,
         }
     );
-    const{data: userAppsData,loading: appsLoading,} = 
+    const{data: userAppsData,loading: appsLoading, refetch: refetchUserApplications} = 
     useQuery (queries.GET_USER_APPLICATIONS,{
             variables: {userId: user?.userId},
             skip: !user || user.role === "COMPANY"
@@ -47,6 +47,7 @@ export default function ListingDetailsPage() {
                     listingId: listing.listingId 
                 }
             })
+            await refetchUserApplications(); // refetch the users' applications to prevent stale data
             alert("Application submitted!")
         }
         catch(e){
