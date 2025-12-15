@@ -37,15 +37,12 @@ function DiscussionHub() {
   switch (sortType) {
 
     case "mostLikes":
-      console.log("Sorting by MOST_LIKED");
       sortedDiscussions.sort((a, b) => b.likeCount - a.likeCount);
       break;
     case "mostReplies":
-      console.log("Sorting by MOST_REPLIED");
       sortedDiscussions.sort((a, b) => b.replyCount - a.replyCount);
       break;
     case "mostViews":
-      console.log("Sorting by MOST_VIEWED");
       sortedDiscussions.sort((a, b) => b.views - a.views);
       break;
     case "newest":
@@ -76,15 +73,10 @@ function DiscussionHub() {
 
 
 
-  console.log("Sorted Discussions:", sortedDiscussions);
-
-  
-
-
   return (
     <div className={styles.pageContainer}>
       <h1 className={styles.title}>Discussion Hub</h1>
-      <p className={styles.subtitle}>
+      <p className={styles.headerSubtitle}>
         Here you can communicate with fellow peers about jobs
       </p>
 
@@ -105,7 +97,6 @@ function DiscussionHub() {
         searchCompanyTerm={searchCompanyTerm} 
         setSearchCompanyTerm={setSearchCompanyTerm} 
       />
-      {console.log("Current sort type:", sortType)}
 
       {/* <button
         className={styles.buttonPrimary}
@@ -125,6 +116,8 @@ function DiscussionHub() {
         </div>
       )}
 
+      {discussions.length === 0 && (<p className={styles.noDiscussions}>No discussions found.</p>)}
+
       <div className={styles.discussionList}>
         {sortedDiscussions.slice(0, isVisible).map((discussion) => (
           <div key={discussion.discussionId} className={styles.discussionItem}>
@@ -140,6 +133,9 @@ function DiscussionHub() {
                   </span>
                 ))}
               </div>
+            )}
+            {discussion.company && (
+              <p className={styles.subtitle}>Company: {discussion.company}</p>
             )}
             <p className={styles.subtitle}>
               By User:{" "}

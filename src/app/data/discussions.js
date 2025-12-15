@@ -65,6 +65,7 @@ let exportedMethods = {
           },
         })
       );
+      //console.log("getAllDiscussions results:", results);
 
       return results.Items || [];
     } catch (e) {
