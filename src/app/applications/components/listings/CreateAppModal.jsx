@@ -96,7 +96,10 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
         try{
             await createApplication({
                 variables: {
-                    userId, company: formattedCompany, position: formattedPosition
+                    userId,
+                    company: formattedCompany, 
+                    position: formattedPosition,
+                    applicationLink: applicationLink || null
                 }
             })
         }

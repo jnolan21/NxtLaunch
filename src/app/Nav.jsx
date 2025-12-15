@@ -39,6 +39,9 @@ function Nav () {
                 (link.auth === "admin" && user?.isAdmin === true)
             )
             .map(link => {
+                if (link.dynamic && user?.isAdmin) {
+                    return null;
+                }
                 // Dynamic profile link modification
                 if (link.dynamic && user) {
                     // Company profile
@@ -57,7 +60,8 @@ function Nav () {
                     };
                 }
                 return link;
-            });
+            })
+            .filter(Boolean);
     };
 
 

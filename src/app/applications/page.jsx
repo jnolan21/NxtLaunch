@@ -5,9 +5,6 @@ import CreateApplication from './components/listings/page';
 
 
 export default function Applications() {
-  
-
-
 
     return (
     <div >
@@ -16,6 +13,5 @@ export default function Applications() {
 
     </div>
   );
-
-
+  
 }
