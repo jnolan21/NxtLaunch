@@ -28,11 +28,6 @@ import { LambdaClient, InvokeCommand } from "@aws-sdk/client-lambda";
 
 
 // DynamoDB table name
-
-
-
-    
-
 export const resolvers = {
     ApplicationListing: {
       savedCount: (parent) => parent.savedBy?.length ?? 0,
