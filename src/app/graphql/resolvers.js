@@ -403,6 +403,7 @@ export const resolvers = {
           "EX",
           300
         );
+
         return discussions;
       } catch (e) {
         throw new GraphQLError(e.message, {
@@ -1679,6 +1680,7 @@ export const resolvers = {
       discussionId = validation.checkId(discussionId);
       content = validation.checkContent(content);
       authorId = validation.checkId(authorId);
+
       if (parentId) {
         parentId = validation.checkId(parentId);
       }
@@ -1693,6 +1695,12 @@ export const resolvers = {
           depth,
         });
 
+        const authorOfDiscussion = await discussionData.getDiscussionById(discussionId);
+        console.log("Author of discussion:", authorOfDiscussion.authorId);
+
+        console.log("Reply authorId:", authorId, "Payload userId:", payload.userId, "ParentId:", parentId);
+        if (authorId !== authorOfDiscussion.authorId && parentId == discussionId) {
+          console.log("Creating reply notification via Lambda");
         const lambda = new LambdaClient({
             region: process.env.AWS_REGION || "us-east-2"
             });
@@ -1721,6 +1729,7 @@ export const resolvers = {
           Payload: JSON.stringify(payloadData),
         }));
         console.log("Lambda invoked");
+        }
         await redis.del(`discussionId:${discussionId}:replies`);
 
         await redis.del(`discussionId:${discussionId}`);
@@ -2717,18 +2726,7 @@ export const resolvers = {
       }
     },
 
-    company: async (parent) => {
-      if (!parent.companyId) return null;
-      try {
-        const res = await dynamo.send(new GetCommand({
-          TableName: "Companies",
-          Key: {companyId: parent.companyId}
-        }));
-        return res.Item || null;
-      } catch (e) {
-        console.error(`Failed to fetch company in company resolver: ${e.message}`);
-      }
-    }
+    
   },
 
   Reply: {

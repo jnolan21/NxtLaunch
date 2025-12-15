@@ -24,22 +24,22 @@ function NotificationsPage() {
   });
 
   const [markAsRead] = useMutation(mutations.MARK_NOTIFICATION_AS_READ, {
-    refetchQueries: [
-      { query: queries.GET_USER_PROFILE, variables: { id: userId } },
-    ],
+    refetchQueries: [{ query: queries.GET_USER_PROFILE, variables: { id: userId } }],
   });
 
   const [deleteNotification] = useMutation(mutations.DELETE_NOTIFICATION, {
-    refetchQueries: [
-      { query: queries.GET_USER_PROFILE, variables: { id: userId } },
-    ],
+    refetchQueries: [{ query: queries.GET_USER_PROFILE, variables: { id: userId } }],
   });
 
-    const notifications = data?.user?.notifications || [];
+  const notifications = data?.user?.notifications || [];
 
-    const filteredNotifications = useMemo(() => {
+  const filteredNotifications = useMemo(() => {
+    const term = search.toLowerCase().trim();
+    if (!term) return notifications;
+
     return notifications.filter((n) =>
-      n.title.toLowerCase().includes(search.toLowerCase())
+      (n.title && n.title.toLowerCase().includes(term)) ||
+      (n.message && n.message.toLowerCase().includes(term))
     );
   }, [notifications, search]);
 
@@ -53,8 +53,6 @@ function NotificationsPage() {
     );
   };
 
-
-
   const toggleSelectAll = () => {
     if (allSelected) {
       setSelectedIds([]);
@@ -65,22 +63,14 @@ function NotificationsPage() {
 
   const markSelectedAsRead = async () => {
     for (const id of selectedIds) {
-      await markAsRead({
-        variables: { notificationId: id, userId },
-      });
+      await markAsRead({ variables: { notificationId: id, userId } });
     }
     setSelectedIds([]);
   };
 
-
-
-  
-
   if (!userId) return <p>Loading user...</p>;
   if (loading) return <p>Loading notifications...</p>;
   if (error) return <p>Error loading notifications</p>;
-
-  
 
   return (
     <div className={styles.pageContainer}>
@@ -91,11 +81,7 @@ function NotificationsPage() {
 
       <div className={styles.toolbar}>
         <label className={styles.selectAll}>
-          <input
-            type="checkbox"
-            checked={allSelected}
-            onChange={toggleSelectAll}
-          />
+          <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
           Select all
         </label>
 
@@ -115,12 +101,8 @@ function NotificationsPage() {
           {filteredNotifications.map((n) => (
             <div
               key={n.notificationId}
-              className={`${styles.row} ${
-                n.isRead ? styles.read : styles.unread
-              }`}
-              onClick={() => {
-                setSelectedNotification(n)
-              }}
+              className={`${styles.row} ${n.isRead ? styles.read : styles.unread}`}
+              onClick={() => setSelectedNotification(n)}
             >
               <label
                 className={styles.checkboxWrapper}
@@ -130,7 +112,6 @@ function NotificationsPage() {
                   type="checkbox"
                   checked={selectedIds.includes(n.notificationId)}
                   onChange={() => toggleSelect(n.notificationId)}
-                  onClick={(e) => e.stopPropagation()}
                 />
                 <span className={styles.fakeCheckbox} />
               </label>
@@ -140,15 +121,19 @@ function NotificationsPage() {
               <span className={styles.date}>
                 {new Date(n.createdAt).toLocaleDateString()}
               </span>
+
               <div className={styles.deleteButtonContainer}>
-                <button className={styles.deleteButton}
-                    onClick={async (e) => {
-                  e.stopPropagation();
-                  await deleteNotification({
-                    variables: { notificationId: n.notificationId, userId },
-                  });
-                }}
-                >Delete</button>
+                <button
+                  className={styles.deleteButton}
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    await deleteNotification({
+                      variables: { notificationId: n.notificationId, userId },
+                    });
+                  }}
+                >
+                  Delete
+                </button>
               </div>
             </div>
           ))}
@@ -158,10 +143,15 @@ function NotificationsPage() {
       <NotificationModal
         notification={selectedNotification}
         onClose={() => {
-            setSelectedNotification(null)
+          if (selectedNotification && !selectedNotification.isRead) {
             markAsRead({
-              variables: { notificationId: selectedNotification?.notificationId, userId },
+              variables: {
+                notificationId: selectedNotification.notificationId,
+                userId,
+              },
             });
+          }
+          setSelectedNotification(null);
         }}
       />
     </div>
