@@ -1867,6 +1867,8 @@ export const resolvers = {
       const listingId = uuid();
       const timestamp = new Date().toISOString();
 
+      const link = validation.checkLink(args.link);
+
       const item = {
         listingId,
         companyId: args.companyId,
@@ -1875,6 +1877,7 @@ export const resolvers = {
         description: args.description,
         deadline: args.deadline,
         pay: args.pay || null,
+        link: link,
         createdAt: timestamp,
         updatedAt: timestamp,
         savedBy: [],

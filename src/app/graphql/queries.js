@@ -497,6 +497,7 @@ const GET_APPLICATION_LISTING = gql`
       description
       deadline
       pay
+      link
       createdAt
       updatedAt
     }
@@ -513,6 +514,7 @@ const GET_APPLICATION_LISTINGS_BY_COMPANY = gql`
       description
       deadline
       pay
+      link
       createdAt
       updatedAt
       savedCount
@@ -529,6 +531,7 @@ const CREATE_APPLICATION_LISTING = gql`
     $description: String!
     $deadline: String!
     $pay: String
+    $link: String!
   ) {
     createApplicationListing(
       companyId: $companyId
@@ -537,6 +540,7 @@ const CREATE_APPLICATION_LISTING = gql`
       description: $description
       deadline: $deadline
       pay: $pay
+      link: $link
     ) {
       listingId
       companyId
@@ -545,6 +549,7 @@ const CREATE_APPLICATION_LISTING = gql`
       description
       deadline
       pay
+      link
       createdAt
       updatedAt
     }

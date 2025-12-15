@@ -192,3 +192,21 @@ position: fixed;
   cursor: not-allowed;
   opacity: 1; 
 }
+
+
+.externalApplyButton {
+  display: block;
+  padding: 10px 16px;
+  background-color: #2563eb;
+  color: white;
+  text-align: center;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 600;
+  margin: auto;
+  margin-bottom: 10px;
+}
+
+.externalApplyButton:hover {
+  background-color: #1e40af;
+}
