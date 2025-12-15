@@ -73,6 +73,20 @@ export default function ListingDetailsPage() {
                 <p><strong>Deadline:</strong> {new Date(listing.deadline).toLocaleDateString()}</p>
                 {listing.pay && <p><strong>Pay:</strong> {listing.pay}</p>}
             </div>
+            {listing.link && (
+                <div className={styles.applySection}>
+                    <a
+                    href={listing.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.externalApplyButton}
+                    >
+                    Official Application Link
+                    </a>
+                </div>
+                )}
+
+
             <p><strong>Created:</strong> {new Date(listing.createdAt).toLocaleDateString()}</p>
             <p><strong>Updated:</strong> {new Date(listing.updatedAt).toLocaleDateString()}</p>
             {user?.role !== "COMPANY" && (
