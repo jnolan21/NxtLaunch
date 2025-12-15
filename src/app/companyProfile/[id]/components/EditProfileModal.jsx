@@ -86,6 +86,7 @@ function EditProfileModal(props){
         }
         try {
             if (formData.bio) bio = helpers.checkBio(formData.bio);
+            else bio = "";
         } catch (e) {
             validationErrors['bio'] = e.message;
         }

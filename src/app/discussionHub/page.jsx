@@ -31,6 +31,7 @@ function DiscussionHub() {
 
 
   const discussions = data.getAllDiscussions;
+  console.log("DISCUSSIONS DIRECT:", discussions)
   let sortedDiscussions = [...discussions];
 
   switch (sortType) {

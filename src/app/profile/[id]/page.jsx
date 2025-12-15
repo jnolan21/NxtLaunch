@@ -363,6 +363,10 @@ function ProfilePage() {
 
                         <h1 className="text-3xl font-bold">Welcome, {user.firstName} {user.lastName}!</h1>
                         <p className="text-gray-600 font-semibold">Username: @{user.username}</p>
+                        <p className="text-gray-600">Email: {user.email}</p>
+                        {user.phone && (
+                            <p className="text-gray-600">Phone Number: {user.phone}</p>
+                        )}
                         <p className="text-gray-500 text-sm mb-3">Joined {new Date(user.createdAt).toLocaleDateString()}</p>
                         {/* User bio */}
                         {user.bio && (
