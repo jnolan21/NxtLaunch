@@ -23,6 +23,9 @@ function ApplicationsTable({user, applications}) {
     const [fieldErrors, setFieldErrors] = useState({});
     const [updateApplicationMutation] = useMutation(queries.UPDATE_APPLICATION);
 
+    // Interview time error state
+    const [timeError, setTimeError] = useState("");
+
     // Copy the data from the user's profile into component's local state on mount or change in data
     useEffect(() => {
         setLocalData(applications);
@@ -128,8 +131,10 @@ function ApplicationsTable({user, applications}) {
             else if (field === 'position') newValue = helpers.checkPosition(newValue);
             else if (field === 'status') newValue = helpers.checkStatus(newValue);
             else if (field === 'interview_date') {
-                newValue = helpers.checkFutureDate(helpers.toMMDDYYYY(newValue));
-                newValue = helpers.toYYYYMMDD(newValue);
+                console.log("Original interview date value:", newValue);
+                newValue = helpers.checkFutureDateAndTime(newValue);
+                //newValue = helpers.checkFutureDate(helpers.toMMDDYYYY(newValue));
+                //newValue = helpers.toYYYYMMDD(newValue);
             }
             // Clear any errors for this field
             setFieldErrors(prev => ({ ...prev, [fieldKey]: null }));

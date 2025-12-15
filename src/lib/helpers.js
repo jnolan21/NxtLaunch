@@ -707,7 +707,81 @@ const exportedMethods = {
     toYYYYMMDD(dateStr) {
         const [month, day, year] = dateStr.split("/");
         return `${year}-${month}-${day}`;
-    }
+    },
+    checkFutureDateAndTime(dateTime) {
+        if (typeof dateTime !== "string") {
+            throw new Error(
+                "'dateTime' must be a string in the format mm/dd/yyyyTHH:MM"
+            );
+        }
+
+        const [datePart, timePart] = dateTime.split("T");
+        if (!timePart || timePart.length !== 5 || timePart[2] !== ":") {
+            throw new Error(
+                "'dateTime' must be a string in the format mm/dd/yyyyTHH:MM"
+            );
+        }
+        
+        const [year, month, day] = datePart.split("-");
+
+        const hour = Number(timePart.substring(0, 2));
+        const minute = Number(timePart.substring(3, 5));
+
+        if (datePart.length !== 10 || isNaN(month) || isNaN(day) || isNaN(year)) {
+            throw new Error("'dateTime' must be of the format: mm/dd/yyyyTHH:MM");
+        }
+        if (year < new Date().getFullYear()) {
+            throw new Error(`'dateTime' year cannot be in the past`);
+        }
+
+        if (month < 1 || month > 12) {
+            throw new Error(`'dateTime' has an invalid month`);
+        }
+
+        let monthToDays = {
+            1: 31,
+            2: 28,
+            3: 31,
+            4: 30,
+            5: 31,
+            6: 30,
+            7: 31,
+            8: 31,
+            9: 30,
+            10: 31,
+            11: 30,
+            12: 31,
+        };
+
+        if ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0) {
+            monthToDays[2] = 29;
+        }
+
+        if (day < 1 || day > monthToDays[month]) {
+            throw new Error(
+                `'dateTime', '${day}' is not a valid day for the month '${month}'`
+            );
+        }
+
+        if (isNaN(hour) || hour < 0 || hour > 23) {
+            throw new Error(`'dateTime' has an invalid hour`);
+        }
+
+        if (isNaN(minute) || minute < 0 || minute > 59) {
+            throw new Error(`'dateTime' has an invalid minute`);
+        }
+
+        const inputDate = new Date(year, month - 1, day, hour, minute);
+        const currentDate = new Date();
+
+        if (inputDate < currentDate) {
+            throw new Error(
+                `'dateTime' must be the current date/time or a future date/time`
+            );
+        }
+        console.log("Validated dateTime:", dateTime);
+        return dateTime;
+    },
 };
 
 export default exportedMethods;

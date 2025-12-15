@@ -1581,10 +1581,6 @@ export const resolvers = {
       let userId = validation.checkId(args.userId);
       let appId = validation.checkId(args.appId);
       let key = validation.checkApplicationField(args.key);
-      if (typeof args.value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.value)) {
-        const [year, month, day] = args.value.split("-");
-        args.value = `${month}/${day}/${year}`;
-      }
       console.log(`Updating application ${appId} field ${key} to value: ${args.value}`);
       let value = validation.checkApplicationValue(key, args.value);
       const now = new Date().toISOString();
