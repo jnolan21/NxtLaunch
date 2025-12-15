@@ -2006,8 +2006,7 @@ export const resolvers = {
       try {
         if (args.school !== undefined) {
           const school = validation.checkNonMandatoryString(args.school, "School");
-          updates.school =
-            school === "" ? null : validation.checkSchool(school);
+          updates.school = (school === "") ? null : validation.checkSchool(school);
         }
       } catch (e) {
         errors.push(e.message);
@@ -2015,8 +2014,7 @@ export const resolvers = {
       try {
         if (args.major !== undefined) {
           const major = validation.checkNonMandatoryString(args.major, "Major");
-          updates.major =
-            major === "" ? null : validation.checkMajor(major);
+          updates.major = (major === "") ? null : validation.checkMajor(major);
         }
       } catch (e) {
         errors.push(e.message);
@@ -2024,8 +2022,7 @@ export const resolvers = {
       try {
         if (args.location !== undefined) {
           const location = validation.checkNonMandatoryString(args.location, "Location");
-          updates.location =
-            location === "" ? null : validation.checkLocation(location);
+          updates.location = (location === "") ? null : validation.checkLocation(location);
         }
       } catch (e) {
         errors.push(e.message);
@@ -2034,8 +2031,7 @@ export const resolvers = {
         if (args.graduationDate !== undefined) {
           const graduationDate =
             validation.checkNonMandatoryString(args.graduationDate, "Graduation Date");
-          updates.graduationDate =
-            graduationDate === "" ? null : validation.checkGraduationDate(graduationDate);
+          updates.graduationDate = (graduationDate === "") ? null : validation.checkGraduationDate(graduationDate);
         }
       } catch (e) {
         errors.push(e.message);
@@ -2043,8 +2039,7 @@ export const resolvers = {
       try {
         if (args.bio !== undefined) {
           const bio = validation.checkNonMandatoryString(args.bio, "Bio");
-          updates.bio =
-            bio === "" ? null : validation.checkBio(bio);
+          updates.bio = (bio === "") ? null : validation.checkBio(bio);
         }
       } catch (e) {
         errors.push(e.message);
@@ -2052,32 +2047,28 @@ export const resolvers = {
       try {
         if (args.company !== undefined) {
           const company = validation.checkNonMandatoryString(args.company, "Company");
-          updates.company =
-            company === "" ? null : validation.checkCompanyName(company);
+          updates.company = (company === "") ? null : validation.checkCompanyName(company);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
         if (args.desiredRoles !== undefined) {
-          updates.desiredRoles =
-            args.desiredRoles.length === 0 ? [] : validation.checkDesiredRoles(args.desiredRoles);
+          updates.desiredRoles = (args.desiredRoles.length === 0) ? [] : validation.checkDesiredRoles(args.desiredRoles);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
         if (args.interests !== undefined) {
-          updates.interests =
-            args.interests.length === 0 ? [] : validation.checkInterests(args.interests);
+          updates.interests = (args.interests.length === 0) ? [] : validation.checkInterests(args.interests);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
         if (args.links !== undefined) {
-          updates.links =
-            args.links.length === 0 ? [] : validation.checkLinks(args.links);
+          updates.links = (args.links.length === 0) ? [] : validation.checkLinks(args.links);
         }
       } catch (e) {
         errors.push(e.message);
@@ -2086,8 +2077,7 @@ export const resolvers = {
         console.log("ARGS PHONE:", args.phone)
         if (args.phone !== undefined) {
           const phone = validation.checkNonMandatoryString(args.phone, "Phone");
-          updates.phone =
-            phone === "" ? null : validation.checkPhone(phone);
+          updates.phone = (phone === "") ? null : validation.checkPhone(phone);
           console.log('phone:',phone)
         }
       } catch (e) {
@@ -2283,8 +2273,7 @@ export const resolvers = {
       try {
         if (args.bio !== undefined) {
           const bio = validation.checkNonMandatoryString(args.bio, "Bio");
-          updates.bio =
-            bio === "" ? null : validation.checkBio(bio);
+          updates.bio = (bio === "") ? null : validation.checkBio(bio);
         }
       } catch (e) {
         errors.push(e.message);
