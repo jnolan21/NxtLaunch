@@ -32,12 +32,19 @@ function Nav () {
        if (loading) return [];
 
         return links
-            .filter(link =>
-                link.auth === "any" ||
-                (link.auth === "auth" && user) ||
-                (link.auth === "guest" && !user) ||
-                (link.auth === "admin" && user?.isAdmin === true)
-            )
+            .filter(link => {
+                // Hide notifications for companies
+                if (link.link === "/notifications" && user?.role === "COMPANY") {
+                    return false;
+                }
+                
+                return (
+                    link.auth === "any" ||
+                    (link.auth === "auth" && user) ||
+                    (link.auth === "guest" && !user) ||
+                    (link.auth === "admin" && user?.isAdmin === true)
+                );
+            })
             .map(link => {
                 if (link.dynamic && user?.isAdmin) {
                     return null;

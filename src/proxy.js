@@ -81,6 +81,19 @@ export function proxy(req) {
         }
     }
 
+    if (pathname.startsWith("/notifications")) {
+        if (!user) {
+            url.pathname = "/login";
+            // Redirect to '/login' if the user isn't logged in
+            return NextResponse.redirect(url);
+        }
+        if (user.role === "COMPANY") {
+            url.pathname = "/";
+            // Redirect to home if the user is a company
+            return NextResponse.redirect(url);
+        }
+    }
+
     return NextResponse.next();
 }
 
@@ -93,6 +106,7 @@ export const config = {
     "/login",
     "/signup",
     "/admin",
+    "/notifications",
     "/discussionHub",
     "/discussionHub/:id*",
     "/applications"
