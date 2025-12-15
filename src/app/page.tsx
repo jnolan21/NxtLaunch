@@ -132,49 +132,85 @@ export default function Home() {
 
   // Function to display the companies using our site
   function CompanyTrust() {
-    const companies = ["Google", "Meta", "Amazon", "JPMorgan Chase", "Microsoft", "Goldman Sachs"];
+    const companies = [
+      { name: "Google", url: "https://www.google.com" },
+      { name: "Meta", url: "https://about.meta.com" },
+      { name: "Amazon", url: "https://www.amazon.com" },
+      { name: "JPMorgan Chase", url: "https://www.jpmorganchase.com" },
+      { name: "Microsoft", url: "https://www.microsoft.com" },
+      { name: "Goldman Sachs", url: "https://www.goldmansachs.com" },
+    ];
 
-    // return the animated JSX
     return (
-      <motion.section className="py-16 text-center"
-        initial={{ opacity: 0, y: 20}}
-        whileInView={{ opacity: 1, y: 0}}
+      <motion.section
+        className="py-16 text-center"
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
-        transition={{duration: 0.6 }}
+        transition={{ duration: 0.6 }}
       >
-        <p className="text-sm uppercase tracking-wide text-gray-500 mb-6">Used by candidates applying to roles at</p>
+        <p className="text-sm uppercase tracking-wide text-gray-500 mb-6">
+          Used by candidates applying to roles at
+        </p>
+
         <div className="flex flex-wrap justify-center gap-x-10 gap-y-6 text-lg font-semibold text-gray-700">
-          {/* MAP ALL COMPANIES */}
           {companies.map((company) => (
-            <span key={company} className="opacity-80 hover:opacity-100 transition">{company}</span>
+            <a
+              key={company.name}
+              href={company.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="opacity-80 hover:opacity-100 hover:text-blue-600 transition underline-offset-4 hover:underline"
+            >
+              {company.name}
+            </a>
           ))}
         </div>
       </motion.section>
-    )
+    );
   }
+
 
   // Function to display the schools of students using our site
   function UniversityTrust() {
-    const schools = ["Stevens Institute of Technology", "Harvard University", "University of Pennsylvania", "Columbia University", "NYU", "MIT"];
+    const schools = [
+      { name: "Stevens Institute of Technology", url: "https://www.stevens.edu" },
+      { name: "Harvard University", url: "https://www.harvard.edu" },
+      { name: "University of Pennsylvania", url: "https://www.upenn.edu" },
+      { name: "Columbia University", url: "https://www.columbia.edu" },
+      { name: "NYU", url: "https://www.nyu.edu" },
+      { name: "MIT", url: "https://www.mit.edu" },
+    ];
 
-    // return the animated JSX
     return (
-      <motion.section className="py-16 bg-blue-50/50 text-center rounded-2xl mx-auto max-w-6xl"
-        initial={{ opacity: 0, y: 20}}
-        whileInView={{ opacity: 1, y: 0}}
+      <motion.section
+        className="py-16 bg-blue-50/50 text-center rounded-2xl mx-auto max-w-6xl"
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
-        transition={{duration: 0.6 }}
+        transition={{ duration: 0.6 }}
       >
-        <h3 className="text-2xl font-bold text-gray-900 mb-6">Trusted by Students At</h3>
+        <h3 className="text-2xl font-bold text-gray-900 mb-6">
+          Trusted by Students At
+        </h3>
+
         <div className="flex flex-wrap justify-center gap-x-10 gap-y-6 text-gray-700 font-medium">
-          {/* MAP ALL SCHOOLS */}
           {schools.map((school) => (
-            <span key={school} className="opacity-80 hover:opacity-100 transition">{school}</span>
+            <a
+              key={school.name}
+              href={school.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="opacity-80 hover:opacity-100 hover:text-blue-600 transition underline-offset-4 hover:underline"
+            >
+              {school.name}
+            </a>
           ))}
         </div>
       </motion.section>
-    )
+    );
   }
+
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white px-6">
