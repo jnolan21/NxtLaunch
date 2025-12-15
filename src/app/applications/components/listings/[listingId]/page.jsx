@@ -6,6 +6,8 @@ import { useParams } from "next/navigation";
 import styles from '../styling.module.css';
 import {useAuth} from "@/context/AuthContext";
 import {useState} from 'react'
+import Link from "next/link";
+
 
 export default function ListingDetailsPage() {
     const {user} = useAuth();
@@ -67,7 +69,14 @@ export default function ListingDetailsPage() {
     return (
         <div className={styles.container}>
             <h1 className={styles.position}>{listing.position}</h1>
-            <h3 className={styles.company}>{listing.companyName}</h3>
+            <h3 className={styles.company0}>
+                <Link
+                    href={`/companyProfile/${listing.companyId}`}
+                    className={styles.companyLink}
+                >
+                    {listing.companyName}
+                </Link>
+                </h3>
             <div className={styles.details}>
                 <p><strong>Description:</strong> {listing.description}</p>
                 <p><strong>Deadline:</strong> {new Date(listing.deadline).toLocaleDateString()}</p>
@@ -81,7 +90,7 @@ export default function ListingDetailsPage() {
                     rel="noopener noreferrer"
                     className={styles.externalApplyButton}
                     >
-                    Apply on Company Website
+                    Official Application Link
                     </a>
                 </div>
                 )}
