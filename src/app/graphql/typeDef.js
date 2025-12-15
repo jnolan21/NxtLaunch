@@ -178,6 +178,7 @@ export const typeDefs = `#graphql
         description: String! 
         deadline: String!
         pay: String
+        link: String!
         createdAt: String!
         updatedAt: String!
         savedBy: [ID!]!
@@ -298,6 +299,7 @@ export const typeDefs = `#graphql
             description: String!
             deadline: String!
             pay: String
+            link: String
         ): ApplicationListing!
 
         updateApplicationListing(

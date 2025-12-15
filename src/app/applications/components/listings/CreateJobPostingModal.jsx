@@ -27,6 +27,10 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
     const [deadlineError, setdeadlineError] = useState('')
     const [payError, setPayError] = useState('')
 
+    const [link, setLink] = useState("")
+    const [linkError, setLinkError] = useState("")
+
+
     //see if a string has letters
     function containsLetters(str) {
         return /[a-zA-Z]/.test(str);
@@ -123,6 +127,19 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
             setPayError("Pay details are too long.")
             isValid = false
         }
+
+        if (link.trim() === "") {
+            setLinkError("Application link is required.")
+            isValid = false
+        }
+        else if (!/^https?:\/\/.+/.test(link)) {
+            setLinkError("Link must start with http:// or https://")
+            isValid = false
+        }
+        else {
+            setLinkError("")
+        }
+
         return isValid
     }
 
@@ -140,8 +157,9 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
                     companyName: user.companyName, 
                     position: capitalizeFirst(position), 
                     description: capitalizeFirst(description),
-                    deadline: new Date().toISOString(), 
-                    pay: capitalizeFirst(pay)
+                    deadline: new Date(`${deadline}T23:59:59.999Z`).toISOString(), 
+                    pay: capitalizeFirst(pay),
+                    link: link.trim()
                 }
             })
         }
@@ -201,6 +219,18 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
                         {payError && <p className={styles.error}>{payError}</p>}
 
                     </div>
+                    <div className={styles.formGroup}>
+                        <label>Application Link:</label>
+                        <input
+                            type="url"
+                            value={link}
+                            onChange={(e) => setLink(e.target.value)}
+                            placeholder="https://company.com/careers/job-123"
+                            required
+                        />
+                        {linkError && <p className={styles.error}>{linkError}</p>}
+                    </div>
+
                     <div className = {styles.buttonRow}>
                         <button type="button" className={styles.buttonn} onClick={()=>onClose()}>
                             Cancel

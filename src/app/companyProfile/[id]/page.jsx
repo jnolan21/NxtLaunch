@@ -66,7 +66,7 @@ function ProfilePage() {
     // Helper for code below
     function endOfDay(date) {
         const newDate = new Date(date);
-        date.setHours(23, 59, 59, 999);
+        newDate.setHours(23, 59, 59, 999);
         return newDate
     }
 
