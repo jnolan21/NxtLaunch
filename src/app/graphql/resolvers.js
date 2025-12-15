@@ -1696,11 +1696,8 @@ export const resolvers = {
         });
 
         const authorOfDiscussion = await discussionData.getDiscussionById(discussionId);
-        console.log("Author of discussion:", authorOfDiscussion.authorId);
-
-        console.log("Reply authorId:", authorId, "Payload userId:", payload.userId, "ParentId:", parentId);
         if (authorId !== authorOfDiscussion.authorId && parentId == discussionId) {
-          console.log("Creating reply notification via Lambda");
+          
         const lambda = new LambdaClient({
             region: process.env.AWS_REGION || "us-east-2"
             });
@@ -1722,13 +1719,13 @@ export const resolvers = {
           message: `${username} replied to your discussion.`,
         }
 
-        console.log("Invoking createDiscussionNotification lambda:", process.env.LAMBDA_FUNCTION_NAME);
+        
         await lambda.send(new InvokeCommand({
           FunctionName: process.env.LAMBDA_FUNCTION_NAME || "function",
           InvocationType: "Event",  
           Payload: JSON.stringify(payloadData),
         }));
-        console.log("Lambda invoked");
+
         }
         await redis.del(`discussionId:${discussionId}:replies`);
 
