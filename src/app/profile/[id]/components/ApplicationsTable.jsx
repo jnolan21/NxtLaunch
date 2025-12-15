@@ -127,6 +127,10 @@ function ApplicationsTable({user, applications}) {
             if (field === 'company') newValue = helpers.checkCompany(newValue);
             else if (field === 'position') newValue = helpers.checkPosition(newValue);
             else if (field === 'status') newValue = helpers.checkStatus(newValue);
+            else if (field === 'interview_date') {
+                newValue = helpers.checkFutureDate(helpers.toMMDDYYYY(newValue));
+                newValue = helpers.toYYYYMMDD(newValue);
+            }
             // Clear any errors for this field
             setFieldErrors(prev => ({ ...prev, [fieldKey]: null }));
         } catch (e) {
@@ -139,8 +143,8 @@ function ApplicationsTable({user, applications}) {
         setLocalData(prev => prev.map(item =>
             item.appId === app.appId ? { ...item, [field]: newValue } : item
         ));
-
         // 3) Send backend frequest to submit the change to DynamoDB 'applications' table
+
         try {
             await updateApplicationMutation({
                 variables: {
@@ -180,6 +184,7 @@ function ApplicationsTable({user, applications}) {
                         <option value="created_at">Applied On</option>
                         <option value="updated_at">Updated On</option>
                         <option value="status">Status</option>
+                        <option value="interview_date">Interview Date</option>
                     </select>
                 </div>
 
@@ -217,6 +222,7 @@ function ApplicationsTable({user, applications}) {
                             <th className="px-4 py-2 text-left">Applied On</th>
                             <th className="px-4 py-2 text-left">Updated On</th>
                             <th className="px-4 py-2 text-left">Status</th>
+                            <th className="px-4 py-2 text-left">Interview Date</th>
                         </tr>
                     </thead>
 

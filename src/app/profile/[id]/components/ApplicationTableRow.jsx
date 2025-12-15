@@ -75,8 +75,8 @@ function ApplicationTableRow({ currentPageData, updateAppField, fieldErrors }) {
                     { key: 'company', value: app.company },
                     { key: 'position', value: app.position },
                     { key: 'created_at', value: new Date(app.created_at).toLocaleDateString(), editable: false },
-                    { key: 'updated_at', value: new Date(app.updated_at).toLocaleDateString(), editable: false }
-                ];
+                    { key: 'updated_at', value: new Date(app.updated_at).toLocaleDateString(), editable: false },
+                    ];
 
                 return (
                     <tr key={app.appId} className="hover:bg-gray-50">
@@ -97,6 +97,15 @@ function ApplicationTableRow({ currentPageData, updateAppField, fieldErrors }) {
                                 <option value="Rejected">REJECTED</option>
                             </select>
                         </td>
+                        {/* 'interview_date' cell content */}
+                        <td className="px-4 py-2 border border-gray-200">
+                            <input
+                                type="date"
+                                value={app.interview_date ? app.interview_date.split('T')[0] : ''}
+                                onChange={event => updateAppField(app, 'interview_date', event.target.value)}
+                                className="border rounded px-2 py-1 w-full"
+                            />
+                        </td>   
                     </tr>
                 );
             })}

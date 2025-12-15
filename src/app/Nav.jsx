@@ -17,7 +17,7 @@ function Nav () {
         {link: "/admin", label: "Admin", auth: "admin"},
         {link: "/signup", label: "Sign Up", auth: "guest"},
         {link: "/login", label: "Login", auth: "guest"},
-        {link: "/applications", label: "Applications", auth: "auth"},
+        {link: "/applications", label: "Job Postings", auth: "auth"},
         {link: "/discussionHub", label: "Discussions", auth: "auth"},
         {link: "/notifications", label: "Notifications", auth: "auth"},
     ];
