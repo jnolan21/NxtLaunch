@@ -408,7 +408,7 @@ export const resolvers = {
       } catch (e) {
         throw new GraphQLError(e.message, {
           extensions: { code: "INTERNAL_SERVER_ERROR" },
-        });
+        });2
       }
     },
     getDiscussionById: async (_, { id }) => {
@@ -2001,81 +2001,81 @@ export const resolvers = {
         errors.push(e.message);
       }
       try {
-        if (args.school) {
-          school = validation.checkSchool(args.school);
-          updates["school"] = school;
+        if (args.school !== undefined) {
+          const school = validation.checkNonMandatoryString(args.school, "School");
+          updates.school = (school === "") ? null : validation.checkSchool(school);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
-        if (args.major) {
-          major = validation.checkMajor(args.major);
-          updates["major"] = major;
+        if (args.major !== undefined) {
+          const major = validation.checkNonMandatoryString(args.major, "Major");
+          updates.major = (major === "") ? null : validation.checkMajor(major);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
-        if (args.location) {
-          location = validation.checkLocation(args.location);
-          updates["location"] = location;
+        if (args.location !== undefined) {
+          const location = validation.checkNonMandatoryString(args.location, "Location");
+          updates.location = (location === "") ? null : validation.checkLocation(location);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
-        if (args.graduationDate) {
-          graduationDate = validation.checkGraduationDate(args.graduationDate);
-          updates["graduationDate"] = graduationDate;
+        if (args.graduationDate !== undefined) {
+          const graduationDate =
+            validation.checkNonMandatoryString(args.graduationDate, "Graduation Date");
+          updates.graduationDate = (graduationDate === "") ? null : validation.checkGraduationDate(graduationDate);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
-        if (args.bio) {
-          bio = validation.checkBio(args.bio);
-          updates["bio"] = bio;
+        if (args.bio !== undefined) {
+          const bio = validation.checkNonMandatoryString(args.bio, "Bio");
+          updates.bio = (bio === "") ? null : validation.checkBio(bio);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
-        if (args.company) {
-          company = validation.checkCompanyName(args.company);
-          updates["company"] = company;
+        if (args.company !== undefined) {
+          const company = validation.checkNonMandatoryString(args.company, "Company");
+          updates.company = (company === "") ? null : validation.checkCompanyName(company);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
-        if (args.desiredRoles) {
-          desiredRoles = validation.checkDesiredRoles(args.desiredRoles);
-          updates["desiredRoles"] = desiredRoles;
+        if (args.desiredRoles !== undefined) {
+          updates.desiredRoles = (args.desiredRoles.length === 0) ? [] : validation.checkDesiredRoles(args.desiredRoles);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
-        if (args.interests) {
-          interests = validation.checkInterests(args.interests);
-          updates["interests"] = interests;
+        if (args.interests !== undefined) {
+          updates.interests = (args.interests.length === 0) ? [] : validation.checkInterests(args.interests);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
-        if (args.links) {
-          links = validation.checkLinks(args.links);
-          updates["links"] = links;
+        if (args.links !== undefined) {
+          updates.links = (args.links.length === 0) ? [] : validation.checkLinks(args.links);
         }
       } catch (e) {
         errors.push(e.message);
       }
       try {
-        if (args.phone) {
-          phone = validation.checkPhone(args.phone);
-          updates["phone"] = phone;
+        console.log("ARGS PHONE:", args.phone)
+        if (args.phone !== undefined) {
+          const phone = validation.checkNonMandatoryString(args.phone, "Phone");
+          updates.phone = (phone === "") ? null : validation.checkPhone(phone);
+          console.log('phone:',phone)
         }
       } catch (e) {
         errors.push(e.message);
@@ -2158,6 +2158,7 @@ export const resolvers = {
       // Now, join the parts of the update into one, comma-separated list to SET each key:value pair in Dynamo
       const updateExpression = `SET ${partsOfTheUpdate.join(", ")}`;
 
+      console.log("UPDATE EXPRESSION:", updateExpression)
       // DynamoDB call to update
       let updatedUser;
       try {
@@ -2267,9 +2268,9 @@ export const resolvers = {
 
       // 7) Validate bio
       try {
-        if (args.bio) {
-          bio = validation.checkBio(args.bio);
-          updates["bio"] = bio;
+        if (args.bio !== undefined) {
+          const bio = validation.checkNonMandatoryString(args.bio, "Bio");
+          updates.bio = (bio === "") ? null : validation.checkBio(bio);
         }
       } catch (e) {
         errors.push(e.message);

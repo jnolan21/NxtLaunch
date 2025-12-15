@@ -23,6 +23,17 @@ const exportedMethods = {
         return str.trim();
     },
 
+    // Verifies that a string input is string, and returns the trimmed string
+    checkNonMandatoryString(str, str_name) {
+        if (str === undefined) return undefined;
+        if (typeof str !== "string") {
+            throw new GraphQLError(`${str_name} must be a string.`, {
+                extensions: {code: 'BAD_USER_INPUT'}
+            });
+        }
+        return str.trim();
+    },
+
     // Verifies that 'id' is a valid uuid
     checkId(id) {
         if (id === undefined) {

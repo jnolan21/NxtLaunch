@@ -100,46 +100,55 @@ function EditProfileModal(props){
         }
         try {
             if (formData.phone) phone = helpers.checkPhone(formData.phone);
+            else phone = ""
         } catch (e) {
             validationErrors['phone'] = e.message;
         }
         try {
             if (formData.bio) bio = helpers.checkBio(formData.bio);
+            else bio = ""
         } catch (e) {
             validationErrors['bio'] = e.message;
         }
         try {
             if (formData.school) school = helpers.checkSchool(formData.school);
+            else school = ""
         } catch (e) {
             validationErrors['school'] = e.message;
         }
         try {
             if (formData.major) major = helpers.checkMajor(formData.major);
+            else major = ""
         } catch (e) {
             validationErrors['major'] = e.message;
         }
         try {
             if (formData.location) location = helpers.checkLocation(formData.location);
+            else location = ""
         } catch (e) {
             validationErrors['location'] = e.message;
         }
         try {
             if (formData.graduationDate) graduationDate = helpers.checkGraduationDate(formData.graduationDate);
+            else graduationDate = ""
         } catch (e) {
             validationErrors['graduationDate'] = e.message;
         }
         try {
             if (formData.company) company = helpers.checkCompany(formData.company);
+            else company = "";
         } catch (e) {
             validationErrors['company'] = e.message;
         }
         try {
             if (formData.desiredRoles) desiredRoles = helpers.checkDesiredRoles(formData.desiredRoles);
+            else desiredRoles = [];
         } catch (e) {
             validationErrors['desiredRoles'] = e.message;
         }
         try {
             if (formData.interests) interests = helpers.checkInterests(formData.interests);
+            else interests = [];
         } catch (e) {
             validationErrors['interests'] = e.message;
         }
@@ -310,6 +319,7 @@ function EditProfileModal(props){
                                 type="text" 
                                 ref={inputRefs.phone}
                                 value={formData.phone} 
+                                placeholder="###-###-####"
                                 onChange={(e) => setFormData(prev => ({...prev, phone: e.target.value}))}
                                 className={`${styles.input} ${fieldError("phone")}`}
                             />
