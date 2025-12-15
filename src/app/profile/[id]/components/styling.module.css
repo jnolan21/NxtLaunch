@@ -2,7 +2,7 @@
 
 
 .buttonPrimary{
-    background-color: #3b82f6;
+    background: linear-gradient(to right, #2563eb, #3b82f6);
     color:white;
     border-radius: 14px;
     padding: 6px;
@@ -552,3 +552,14 @@
   margin-bottom: 10px;
   padding: 10px;
 }
+
+.primaryAction {
+  background: linear-gradient(to right, #2563eb, #3b82f6);
+  color: white;
+  border: none;
+}
+
+.primaryAction:hover {
+  background: linear-gradient(to right, #1d4ed8, #2563eb);
+}
+

@@ -314,22 +314,27 @@ function ProfilePage() {
                 )}
 
                 {/*********************************** USER HEADER ***********************************/}
-                <div className="bg-white shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">
+                <div className="relative overflow-hidden bg-white/90 backdrop-blur-sm shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-blue-500 to-blue-300" />
 
                     {/* PROFILE PICTURE */}
-                    <div className="relative group w-[150px] h-[150px]"
+                    <div className="relative group w-[150px] h-[150px] cursor-pointer"
                         onClick={() => setShowProfilePicModal(true)}
                     >
-                        {loadingProfilePic && (
-                            <Image src="/loading.gif" alt="Profile Picture" width={150} height={150}
-                                className="rounded-full object-cover border-4 border-gray-200 shadow-md"
-                            />
-                        )}
-                        {!loadingProfilePic && (
+                        {/* IMAGE */}
+                        {!loadingProfilePic? (
                             <Image src={profilePicUrl || defaultProfilePic} alt="Profile Picture" width={150} height={150}
                                 className="rounded-full object-cover border-4 border-gray-200 shadow-md"
                             />
+                        ) : (
+                            <Image src="/loading.gif" alt="Loading" width={150} height={150}
+                                className="rounded-full object-cover border-4 border-gray-200 shadow-md"
+                            />
                         )}
+                        {/* HOVER OVERLAY FOR PICS */}
+                        <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-sm font-semibold transition-opacity">
+                            Change
+                        </div>
 
                         {/* Hidden Upload Input that gets triggered when the "Update Picture" button is clicked */}
                         <input id="profilePicInput" type="file" accept="image/*" className="hidden"
@@ -377,8 +382,11 @@ function ProfilePage() {
 
                 {/*********************************** ABOUT SECTION ***********************************/}
                 {(user.school || user.major || user.graduationDate || user.company || user.location || (user.desiredRoles && user.desiredRoles.length > 0)) && (
-                    <div className="bg-white shadow-md border rounded-lg p-6 space-y-4 mb-4">
-                        <h2 className="text-xl font-semibold mb-2">About</h2>
+                    <div className="bg-white/90 backdrop-blur-sm shadow-md border rounded-lg p-6 space-y-4 mb-4">
+                        <h2 className="text-xl font-semibold mb-3 flex items-center gap-2">
+                            <span className="bg-blue-500 w-1.5 h-6 rounded-full"></span>
+                            About
+                        </h2>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             {user.school && (
                                 <p><span className="font-medium">School:</span> {user.school}</p>
@@ -405,12 +413,15 @@ function ProfilePage() {
 
                 {/*********************************** INTERESTS SECTION ***********************************/}
                 {user.interests && user.interests.length > 0 && (
-                    <div className="bg-white shadow-md border rounded-lg p-6 mb-4">
-                        <h2 className="text-xl font-semibold mb-3">Interests</h2>
+                    <div className="bg-white/90 backdrop-blur-sm shadow-md border rounded-lg p-6 mb-4">
+                        <h2 className="text-xl font-semibold mb-3 flex items-center gap-2">
+                            <span className="bg-blue-500 w-1.5 h-6 rounded-full"></span>
+                            Interests
+                        </h2>
 
                         <div className="flex flex-wrap gap-2">
                             {user.interests.map((interest, i) => (
-                                <span key={i} className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-medium">
+                                <span key={i} className="bg-blue-100/70 text-blue-800 text-sm rounded-full px-3 py-1 font-semibold shadow-sm">
                                     {interest}
                                 </span>
                             ))}
@@ -420,8 +431,11 @@ function ProfilePage() {
 
                 {/*********************************** LINKS ***********************************/}
                 {user.links && user.links.length > 0 && (
-                    <div className="bg-white shadow-md border rounded-lg p-6 mb-4">
-                        <h2 className="text-xl font-semibold mb-3">Links</h2>
+                    <div className="bg-white/90 backdrop-blur-sm shadow-md border rounded-lg p-6 mb-4">
+                        <h2 className="text-xl font-semibold mb-3 flex items-center gap-2">
+                            <span className="bg-blue-500 w-1.5 h-6 rounded-full"></span>
+                            Links
+                        </h2>
 
                         <div className="flex flex-wrap gap-3">
                             {user.links.map((link, i) => (
@@ -434,8 +448,11 @@ function ProfilePage() {
                 )}
 
                 {/*********************************** FILE UPLOAD SECTION ***********************************/}
-                <div className="mb-8 bg-white shadow-md border rounded-lg p-6">
-                    <h2 className="text-xl font-semibold mb-4">Upload Resume / Document</h2>
+                <div className="mb-8 bg-white/90 backdrop-blur-sm shadow-md border rounded-lg p-6">
+                        <h2 className="text-xl font-semibold mb-3 flex items-center gap-2">
+                            <span className="bg-blue-500 w-1.5 h-6 rounded-full"></span>
+                            Upload Resumes / Documents
+                        </h2>
                     <div>
                         {/* Input to pick a file */}
                         <input type="file" onChange={(e) => setFile(e.target.files[0])} className="border border-black-300 p-3 rounded-md mb-2" />
@@ -462,8 +479,11 @@ function ProfilePage() {
                 </div>
 
                 {/*********************************** Display the user's resume(s) ***********************************/}
-                <div className="bg-white shadow-md rounded-lg border p-6 mb-8">
-                    <h2 className="text-xl font-semibold mb-4">Resumes</h2>
+                <div className="bg-white/90 backdrop-blur-sm shadow-md rounded-lg border p-6 mb-8">
+                        <h2 className="text-xl font-semibold mb-3 flex items-center gap-2">
+                            <span className="bg-blue-500 w-1.5 h-6 rounded-full"></span>
+                            Resumes
+                        </h2>
                     <ul className="space-y-3">
                         {/* No resumes uploaded */}
                         {Object.entries(user.resumes || {}).length === 0 && (
@@ -489,9 +509,12 @@ function ProfilePage() {
                 </div>
 
                 {/*********************************** Display the user's document(s) ***********************************/}
-                <div className="bg-white shadow-md rounded-lg p-6 border mb-8">
+                <div className="bg-white/90 backdrop-blur-sm shadow-md rounded-lg p-6 border mb-8">
                     {/* Display the user's other documents */}
-                    <h2 className="text-xl font-semibold mb-4">Documents</h2>
+                        <h2 className="text-xl font-semibold mb-3 flex items-center gap-2">
+                            <span className="bg-blue-500 w-1.5 h-6 rounded-full"></span>
+                            Documents
+                        </h2>
                     <ul className="space-y-3">
                         {Object.entries(user.documents || {}).length === 0 && (
                             <p className="text-gray-500">No documents uploaded.</p>
@@ -561,15 +584,26 @@ function ProfilePage() {
             <div className="profile-page max-w-7xl mx-auto p-6">
 
                 {/* USER HEADER (includes: name, username, email, joined date) */}
-                <div className="bg-white shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">
+                <div className="bg-white/90 backdrop-blur-sm shadow-md border rounded-lg p-6 mb-8 flex items-center gap-6">
 
                     {/* PROFILE PICTURE */}
-                    <div className="relative group w-[150px] h-[150px]"
+                    <div className="relative group w-[150px] h-[150px] cursor-pointer"
                         onClick={() => setShowProfilePicModal(true)}
                     >
-                        <Image src={profilePicUrl || defaultProfilePic} alt="Profile Picture" width={150} height={150}
-                            className="rounded-full object-cover border-4 border-gray-200 shadow-md"
-                        />
+                        {/* IMAGE */}
+                        {!loadingProfilePic? (
+                            <Image src={profilePicUrl || defaultProfilePic} alt="Profile Picture" width={150} height={150}
+                                className="rounded-full object-cover border-4 border-gray-200 shadow-md"
+                            />
+                        ) : (
+                            <Image src="/loading.gif" alt="Loading" width={150} height={150}
+                                className="rounded-full object-cover border-4 border-gray-200 shadow-md"
+                            />
+                        )}
+                        {/* HOVER OVERLAY FOR PICS */}
+                        <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-sm font-semibold transition-opacity">
+                            View
+                        </div>
                     </div>
                     
                     {/*********************************** USER MAIN INFO ***********************************/}
@@ -587,7 +621,7 @@ function ProfilePage() {
 
                 {/*********************************** ABOUT SECTION ***********************************/}
                 {(user.school || user.major || user.graduationDate || user.company || user.location || (user.desiredRoles && user.desiredRoles.length > 0)) && (
-                    <div className="bg-white shadow-md border rounded-lg p-6 space-y-4 mb-4">
+                    <div className="bg-white/90 backdrop-blur-sm shadow-md border rounded-lg p-6 space-y-4 mb-4">
                         <h2 className="text-xl font-semibold mb-2">About</h2>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             {user.school && (
@@ -615,7 +649,7 @@ function ProfilePage() {
 
                 {/*********************************** INTERESTS SECTION ***********************************/}
                 {user.interests && user.interests.length > 0 && (
-                    <div className="bg-white shadow-md border rounded-lg p-6 mb-4">
+                    <div className="bg-white/90 backdrop-blur-sm shadow-md border rounded-lg p-6 mb-4">
                         <h2 className="text-xl font-semibold mb-3">Interests</h2>
 
                         <div className="flex flex-wrap gap-2">
@@ -630,7 +664,7 @@ function ProfilePage() {
 
                 {/*********************************** LINKS ***********************************/}
                 {user.links && user.links.length > 0 && (
-                    <div className="bg-white shadow-md border rounded-lg p-6">
+                    <div className="bg-white/90 backdrop-blur-sm shadow-md border rounded-lg p-6">
                         <h2 className="text-xl font-semibold mb-3">Links</h2>
 
                         <div className="flex flex-wrap gap-3">
@@ -644,7 +678,7 @@ function ProfilePage() {
                 )}
 
                 {/* Display the user's resume(s) */}
-                <div className="bg-white shadow-md rounded-lg p-6 mb-8">
+                <div className="bg-white/90 backdrop-blur-sm shadow-md rounded-lg p-6 mb-8">
                     <h2 className="text-xl font-semibold mb-4">Resumes</h2>
                     <ul className="space-y-3">
                         {/* No resumes uploaded */}
@@ -669,7 +703,7 @@ function ProfilePage() {
                 </div>
 
                 {/* Display the user's document(s) */}
-                <div className="bg-white shadow-md rounded-lg p-6 mb-8">
+                <div className="bg-white/90 backdrop-blur-sm shadow-md rounded-lg p-6 mb-8">
                     {/* Display the user's other documents */}
                     <h2 className="text-xl font-semibold mb-4">Documents</h2>
                     <ul className="space-y-3">

@@ -41,6 +41,7 @@ export default function SavedByModal({ userIds, onClose }) {
     <div className={styles.modalBackdrop}>
       <div className={styles.modal}>
         <h3 className={styles.applicants}>Applicants</h3>
+        <hr className="my-2 border-gray-200" />
         <ul className={styles.modalList}>
           {userIds.map((id) => (
             <SavedUser key={id} userId={id} />
