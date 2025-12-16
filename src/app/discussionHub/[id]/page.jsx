@@ -62,7 +62,6 @@ function DiscussionById() {
     }
   }, [data]);
 
-
   const [createDiscussionLike, { loading: likeLoading }] = useMutation(
     mutations.CREATE_DISCUSSION_LIKE
   );
@@ -129,19 +128,19 @@ function DiscussionById() {
     }
   };
 
-
   return (
-    <motion.div className={styles.threadContainer}
-      initial={{opacity: 0, y: 20 }}
+    <motion.div
+      className={styles.threadContainer}
+      initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
       {/* Edit Button - Only show if user owns this discussion */}
+
       {user && discussion.author.userId === user.userId && (
         <button
           onClick={() => setShowEditModal(true)}
-          className={styles.editButton}
-          style={{ position: 'absolute', top: '12px', right: '12px' }}
+          className={`${styles.editButton} ${styles.editButtonAbsolute}`}
         >
           Edit
         </button>
@@ -152,7 +151,7 @@ function DiscussionById() {
         {/* Author */}
         <Link
           href={`/profile/${discussion.author.userId}`}
-          className={`${styles.authorName} hover:underline text-blue-600`}
+          className={`${styles.authorName} ${styles.hoverUnderline} ${styles.textBlue600}`}
         >
           {discussion.author.firstName} {discussion.author.lastName}
         </Link>
@@ -161,9 +160,7 @@ function DiscussionById() {
         {discussion.company && (
           <>
             <span className={styles.dot}>•</span>
-            <span
-              className={`${styles.companyName} `}
-            >
+            <span className={`${styles.companyName} `}>
               {discussion.company}
             </span>
           </>
@@ -243,19 +240,22 @@ function DiscussionById() {
       )}
 
       {/* Replies */}
-      <div className={styles.commentSection}>
-        <h2 className={styles.commentsTitle}>Replies</h2>
-      </div>
+      {user && user.role !== "COMPANY" && (
+        <div className={styles.commentSection}>
+          <h2 className={styles.commentsTitle}>Replies</h2>
+        </div>
+      )}
 
       {repliesLoading ? (
         <p>Loading replies...</p>
       ) : repliesError ? (
         <p>Error loading replies: {repliesError.message}</p>
-      ) : replyTree.length === 0 ? (
+      ) : replyTree.length === 0 && user.role !== "COMPANY" ? (
         <p className={styles.noReplies}>No replies yet. Be the first!</p>
       ) : (
         replyTree.map((reply, i) => (
-          <motion.div key={reply.replyId}
+          <motion.div
+            key={reply.replyId}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}

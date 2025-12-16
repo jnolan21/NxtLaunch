@@ -643,14 +643,14 @@ const exportedMethods = {
     checkFutureDateAndTime(dateTime) {
         if (typeof dateTime !== "string") {
             throw new Error(
-                "'dateTime' must be a string in the format mm/dd/yyyyTHH:MM"
+                "Interview Time must be a string in the format mm/dd/yyyyTHH:MM"
             );
         }
 
         const [datePart, timePart] = dateTime.split("T");
         if (!timePart || timePart.length !== 5 || timePart[2] !== ":") {
             throw new Error(
-                "'dateTime' must be a string in the format mm/dd/yyyyTHH:MM"
+                "Interview Time must be a string in the format mm/dd/yyyyTHH:MM"
             );
         }
         
@@ -660,14 +660,14 @@ const exportedMethods = {
         const minute = Number(timePart.substring(3, 5));
 
         if (datePart.length !== 10 || isNaN(month) || isNaN(day) || isNaN(year)) {
-            throw new Error("'dateTime' must be of the format: mm/dd/yyyyTHH:MM");
+            throw new Error("Interview Time must be of the format: mm/dd/yyyyTHH:MM");
         }
         if (year < new Date().getFullYear()) {
-            throw new Error(`'dateTime' year cannot be in the past`);
+            throw new Error(`Interview Time year cannot be in the past`);
         }
 
         if (month < 1 || month > 12) {
-            throw new Error(`'dateTime' has an invalid month`);
+            throw new Error(`Interview Time has an invalid month`);
         }
 
         let monthToDays = {
@@ -708,7 +708,7 @@ const exportedMethods = {
 
         if (inputDate < currentDate) {
             throw new Error(
-                `'dateTime' must be the current date/time or a future date/time`
+                `Interview Time must be the current date/time or a future date/time`
             );
         }
         return dateTime.trim();
