@@ -34,9 +34,8 @@ export default function ListingDetailsPage() {
         queries.CREATE_APPLICATION
     )
         const listing = data?.getApplicationListing;
-    if (!listing) notFound()
+    
 
-    const listing = data?.getApplicationListing;
 
     const isCompanyOwner =
         user?.role === "COMPANY" && user?.companyId === listing?.companyId;
@@ -48,7 +47,7 @@ export default function ListingDetailsPage() {
         variables: { listingId },
         skip: !isCompanyOwner,
     });
-
+    //if (!listing) notFound()
     if (!listingId) return <p>Loading...</p>;
     if (listingLoading) return <p>Loading...</p>;
     if (error) return <p>Error loading listing.</p>;
