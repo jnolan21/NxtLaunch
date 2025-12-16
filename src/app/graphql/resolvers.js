@@ -1644,7 +1644,6 @@ export const resolvers = {
         status: "Applied",
         created_at: timestamp,
         updated_at: timestamp,
-        interview_date: null,
       };
 
       if (listingId) {

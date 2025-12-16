@@ -10,6 +10,33 @@ function ConfirmModal(props){
     const [deleteDiscussion] = useMutation(
         mutation.DELETE_DISCUSSION,
         {
+            variables: { discussionId: props.discussionId },
+
+            update(cache) {
+            cache.evict({
+                id: cache.identify({
+                __typename: "DiscussionPost",
+                discussionId: props.discussionId,
+                }),
+            });
+
+            cache.modify({
+                fields: {
+                getAllDiscussions(existingRefs = [], { readField }) {
+                    return existingRefs.filter(
+                    ref => readField("discussionId", ref) !== props.discussionId
+                    );
+                },
+                getAllDiscussionsByUserId(existingRefs = [], { readField }) {
+                    return existingRefs.filter(
+                    ref => readField("discussionId", ref) !== props.discussionId
+                    );
+                },
+                },
+            });
+            cache.gc();
+            },
+
             onCompleted: () => {
                 setIsProcessing(false);
                 props.onDeletionSuccess(props.discussionId);
