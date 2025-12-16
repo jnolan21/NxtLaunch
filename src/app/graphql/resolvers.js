@@ -188,6 +188,14 @@ export const resolvers = {
         });
       }
 
+      // Only return if company is verified
+      if (!res.Item.isVerified) {
+        console.log("'company' resolver: company not verified")
+        throw new GraphQLError("Company is not verified.", {
+          extensions: { code: "NOT_FOUND" },
+        });
+      }
+
       return res.Item;
     },
     companies: async(_, __, {req}) => {
@@ -320,6 +328,13 @@ export const resolvers = {
             TableName: "ApplicationListings",
           })
         );
+
+        if (!res.Item || !res.Item.isVerified) {
+          console.log("'getApplicationListings' resolver: company not verified")
+          throw new GraphQLError("Company not verified", {
+            extensions: { code: "NOT_FOUND" },
+          });
+        }
 
         const listings = res.Items || [];
 
