@@ -5,6 +5,7 @@ import {useMutation} from "@apollo/client/react"
 import mutations from "@/app/graphql/queries"
 import {useAuth} from "@/context/AuthContext"
 import styles from './styling.module.css'
+import helpers from '@/lib/helpers.js'
 
 export default function CreateApplicationModal({isOpen, onClose, refetch }){
     const auth = useAuth() //get user
@@ -45,6 +46,7 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
 
     const validate = () => {
         let isValid = true 
+        /*
         if (company.trim()=== ""){
             setCompanyError('Company name is required.')
             isValid = false
@@ -64,7 +66,6 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
         else{
             setCompanyError('')
         }
-
         if(position.trim() === ''){
             isValid = false
             setPositionError("Position is required.")
@@ -82,6 +83,25 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
         }
         else{
             setPositionError('')
+        }
+        */
+        // Check company
+        try {
+            helpers.checkCompanyName(company.trim());
+            setCompanyError("");
+        } catch (e) {
+            console.log("Company:", e.message);
+            setCompanyError(e.message);
+            isValid = false;
+        }
+        // Check position
+        try {
+            helpers.checkPosition(position.trim());
+            setPositionError("");
+        } catch (e) {
+            console.log("Position:", e.message);
+            setPositionError(e.message);
+            isValid = false;
         }
         return isValid
     }
@@ -139,7 +159,7 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
                             {formLoading? "Submitting...": "Create"}
                         </button>
                     </div>
-                    {error && <p className={styles.error}>Error:{error.message}</p>}
+                    {error && <p className={styles.error}>{error.message}</p>}
                     {success && <p className={styles.success}>Application Created!</p>}
                 </form>
 

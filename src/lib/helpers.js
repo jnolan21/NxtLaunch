@@ -358,6 +358,7 @@ const exportedMethods = {
             throw new Error("Company Name cannot be greater than 100 characters.")
         }
         const regex = /^[a-zA-Z0-9 &.,'-]+$/;
+        console.log(companyName)
         if (!regex.test(companyName)) {
             throw new Error("Company Name can only include letters, numbers, spaces, and the characters & . , ' -");
         }
@@ -558,7 +559,7 @@ const exportedMethods = {
         }
 
         return position.trim();
-        },
+    },
     checkFutureDate(date) {
         if (typeof date !== "string") {
             throw new Error("'date' must be a string in the format mm/dd/yyyy");
