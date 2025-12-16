@@ -213,6 +213,7 @@
     0 1px 3px rgba(0,0,0,0.05);
   border: 1px solid #e9e9e9;
   animation: fadeUp 0.4s ease;
+  position: relative;
 }
 
 @keyframes fadeUp {
@@ -706,4 +707,19 @@
   background-color: #4b5563;
 }
 
+/* ---------- EDIT BUTTON POSITIONING ---------- */
+.editButtonAbsolute {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+/* ---------- TAILWIND-LIKE UTILITIES ---------- */
+.hoverUnderline:hover {
+  text-decoration: underline;
+}
+
+.textBlue600 {
+  color: #2563eb;
+}
 

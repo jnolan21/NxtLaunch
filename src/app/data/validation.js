@@ -767,7 +767,7 @@ const exportedMethods = {
         }
 
         if (day < 1 || day > monthToDays[month]) {
-            throw new Error(
+            throw new GraphQLError(
                 `'date', '${day}' is not a valid day for the month '${month}'`
             );
         }
@@ -789,7 +789,7 @@ const exportedMethods = {
                 month === currentMonth &&
                 day < currentDay)
         ) {
-            throw new Error(
+            throw new GraphQLError(
                 `'date' must be today or a future date up to: '${maxDate}'`
             );
         }
@@ -799,14 +799,14 @@ const exportedMethods = {
 
     checkFutureDateAndTime(dateTime) {
         if (typeof dateTime !== "string") {
-            throw new Error(
+            throw new GraphQLError(
                 "'dateTime' must be a string in the format mm/dd/yyyyTHH:MM"
             );
         }
 
         const [datePart, timePart] = dateTime.split("T");
         if (!timePart || timePart.length !== 5 || timePart[2] !== ":") {
-            throw new Error(
+            throw new GraphQLError(
                 "'dateTime' must be a string in the format mm/dd/yyyyTHH:MM"
             );
         }
@@ -817,14 +817,14 @@ const exportedMethods = {
         const minute = Number(timePart.substring(3, 5));
 
         if (datePart.length !== 10 || isNaN(month) || isNaN(day) || isNaN(year)) {
-            throw new Error("'dateTime' must be of the format: mm/dd/yyyyTHH:MM");
+            throw new GraphQLError("'dateTime' must be of the format: mm/dd/yyyyTHH:MM");
         }
         if (year < new Date().getFullYear()) {
-            throw new Error(`'dateTime' year cannot be in the past`);
+            throw new GraphQLError(`'dateTime' year cannot be in the past`);
         }
 
         if (month < 1 || month > 12) {
-            throw new Error(`'dateTime' has an invalid month`);
+            throw new GraphQLError(`'dateTime' has an invalid month`);
         }
 
         let monthToDays = {
@@ -847,24 +847,24 @@ const exportedMethods = {
         }
 
         if (day < 1 || day > monthToDays[month]) {
-            throw new Error(
+            throw new GraphQLError(
                 `'dateTime', '${day}' is not a valid day for the month '${month}'`
             );
         }
 
         if (isNaN(hour) || hour < 0 || hour > 23) {
-            throw new Error(`'dateTime' has an invalid hour`);
+            throw new GraphQLError(`'dateTime' has an invalid hour`);
         }
 
         if (isNaN(minute) || minute < 0 || minute > 59) {
-            throw new Error(`'dateTime' has an invalid minute`);
+            throw new GraphQLError(`'dateTime' has an invalid minute`);
         }
 
         const inputDate = new Date(year, month - 1, day, hour, minute);
         const currentDate = new Date();
 
         if (inputDate < currentDate) {
-            throw new Error(
+            throw new GraphQLError(
                 `'dateTime' must be the current date/time or a future date/time`
             );
         }

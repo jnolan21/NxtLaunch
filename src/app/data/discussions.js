@@ -77,7 +77,7 @@ let exportedMethods = {
     if (tags.length > 0) {
       tags = validation.checkTags(tags);
     }
-    if (company !== "") {
+    if (company !== "" && company !== null) {
       company = validation.checkCompanyName(company);
     }
 

@@ -1796,6 +1796,7 @@ export const resolvers = {
         });
         await redis.del(`allDiscussions`);
         await redis.del(`discussionId:${discussion.discussionId}`);
+        await redis.del(`userId:${authorId}:discussions`);
         await redis.set(
           `discussionId:${discussion.discussionId}`,
           JSON.stringify(discussion),
@@ -1822,10 +1823,9 @@ export const resolvers = {
       content = validation.checkContent(content);
       console.log("Editing discussion with tags:", tags);
       if (tags.length > 0) {
-        console.log("Validating tags:", tags);
         tags = validation.checkTags(tags);
       }
-      if (company) {
+      if (company !== "" && company !== null) {
         company = validation.checkCompanyName(company);
       }
 
@@ -1869,8 +1869,8 @@ export const resolvers = {
 
       const payload = jwt.verify(token, process.env.JWT_SECRET);
       const discussion = await discussionData.getDiscussionById(discussionId);
-      if (payload.userId !== discussion.authorId && payload.role !== "ADMIN") {
-        throw new GraphQLError("You can only delete your own discussions");
+      if (payload.userId !== discussion.authorId && payload.isAdmin !== true) {
+        throw new GraphQLError("You can only delete your own discussions test");
       }
 
       if (payload.role === "COMPANY") {
