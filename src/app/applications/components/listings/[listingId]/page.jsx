@@ -8,6 +8,8 @@ import {useAuth} from "@/context/AuthContext";
 import {useState} from 'react'
 import Link from "next/link";
 
+import Link from "next/link";
+
 
 export default function ListingDetailsPage() {
     const {user} = useAuth();
@@ -64,6 +66,15 @@ export default function ListingDetailsPage() {
             app.company === listing.companyName && 
             app.position === listing.position
     )
+    
+    const today = new Date()
+    today.setHours(0,0,0,0)
+    function isActive(deadline) {
+        deadline = new Date(listing.deadline)
+        return deadline >= today;
+    }
+   
+    
 
 
     return (
@@ -79,9 +90,21 @@ export default function ListingDetailsPage() {
                 </h3>
             <div className={styles.details}>
                 <p><strong>Description:</strong> {listing.description}</p>
-                <p><strong>Deadline:</strong> {new Date(listing.deadline).toLocaleDateString()}</p>
+                <p className={styles.deadline}><strong>Deadline:</strong> {new Date(listing.deadline).toLocaleDateString()}</p>
                 {listing.pay && <p><strong>Pay:</strong> {listing.pay}</p>}
             </div>
+
+
+
+            <p className={styles.createUpd}><strong>Created:</strong> {new Date(listing.createdAt).toLocaleDateString()}</p>
+            <p ><strong>Updated:</strong> {new Date(listing.updatedAt).toLocaleDateString()}</p>
+            
+            <div className={styles.applyActions}>
+            {user?.role !== "COMPANY" && (
+                <button onClick = {handleApply} className={styles.appliedButton} disabled = {applying || hasApplied || appliedLocally || !isActive(listing.deadline)}>
+                    {hasApplied || appliedLocally ? "Already Added" : applying? "Adding...": !isActive(listing.deadline)? "Expired": "Add to Applications"}
+                </button>
+            )}
             {listing.link && (
                 <div className={styles.applySection}>
                     <a
@@ -94,15 +117,7 @@ export default function ListingDetailsPage() {
                     </a>
                 </div>
                 )}
-
-
-            <p><strong>Created:</strong> {new Date(listing.createdAt).toLocaleDateString()}</p>
-            <p><strong>Updated:</strong> {new Date(listing.updatedAt).toLocaleDateString()}</p>
-            {user?.role !== "COMPANY" && (
-                <button onClick = {handleApply} className={styles.appliedButton} disabled = {applying || hasApplied || appliedLocally}>
-                    {hasApplied || appliedLocally ? "Already Applied" : applying? "Applying...": "Apply"}
-                </button>
-            )}
+        </div>
         </div>
     );
 }

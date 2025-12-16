@@ -99,7 +99,6 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
                     userId,
                     company: formattedCompany, 
                     position: formattedPosition,
-                    applicationLink: applicationLink || null
                 }
             })
         }

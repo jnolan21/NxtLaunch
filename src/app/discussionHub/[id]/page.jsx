@@ -143,12 +143,11 @@ function DiscussionById() {
         {discussion.company && (
           <>
             <span className={styles.dot}>•</span>
-            <Link
-              href={`/company/${discussion.company.companyId}`}
-              className={`${styles.companyName} hover:underline text-purple-700`}
+            <span
+              className={`${styles.companyName} `}
             >
-              {discussion.company.companyName}
-            </Link>
+              {discussion.company}
+            </span>
           </>
         )}
 

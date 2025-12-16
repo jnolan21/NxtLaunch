@@ -74,6 +74,7 @@ export const typeDefs = `#graphql
     type Application {
         appId: ID!
         userId: ID!
+        listingId: ID
         company: String!
         position: String!
         status: String!

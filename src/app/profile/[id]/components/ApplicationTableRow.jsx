@@ -15,11 +15,16 @@ function ApplicationTableRow({ currentPageData, updateAppField, fieldErrors }) {
     const value = col.value;
     const isEditing = editingDict[key] ?? false;
     const isHovering = hoveringDict[key] ?? false;
-
+    const isListingLocked = app.listingId && (col.key === "company" || col.key === "position");
     // If the column is either 'updated_at' or 'created_at' don't let the user edit them
-    if (col.editable === false) {
+    if (col.editable === false || isListingLocked) {
       return (
-        <td key={key} className="px-4 py-2 border border-gray-200">
+        <td key={key} className="px-4 py-2 border border-gray-200 text-gray-600 cursor-not-allowed"
+        title={
+        isListingLocked
+          ? "This field is locked because this application came from a listing"
+          : undefined
+      }>
           {value}
         </td>
       );
@@ -115,6 +120,7 @@ function ApplicationTableRow({ currentPageData, updateAppField, fieldErrors }) {
         return (
           <tr key={app.appId} className="hover:bg-gray-50">
             {/* Map each columns to it's own cell with the row */}
+            
             {columns.map((col) => generateCellContent(app, col))}
 
             {/* 'status' cell content */}
@@ -168,9 +174,10 @@ function ApplicationTableRow({ currentPageData, updateAppField, fieldErrors }) {
               )}
             </td>
           </tr>
-        );
+       );
       })}
     </>
+   
   );
 }
 
