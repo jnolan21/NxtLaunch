@@ -1,5 +1,3 @@
-// lambda/createInterviewNotification.js NOT USED BUT THIS IS OUR LAMBDA FILE INSIDE OF AWS LAMBDA FUNCTION
-
 import {
   DynamoDBClient,
   ScanCommand,
@@ -15,7 +13,7 @@ const ses = new SESClient({});
 const APPLICATIONS_TABLE = "applications";
 const USERS_TABLE = "Users";
 const NOTIFICATIONS_TABLE = "Notifications";
-const FROM_EMAIL = "alupia2705@gmail.com"; // MUST be SES verified and replaced with actual sender
+const FROM_EMAIL = "alupia2705@gmail.com"; // MUST be SES verified
 
 function getESTNow() {
   return new Date(
@@ -40,61 +38,55 @@ export const handler = async () => {
       })
     );
 
-    console.log("Scan result", scanResult);
-
     for (const item of scanResult.Items ?? []) {
-      console.log("Interview Date: ", item.interview_date.S)
-      console.log("Now Time: ", now)
       if (!item.interview_date?.S || !item.userId?.S || !item.company?.S) {
         continue;
       }
 
       const interviewTime = new Date(item.interview_date.S);
 
-      if (interviewTime >= start && interviewTime < end) {
-        const userId = item.userId.S;
-        const company = item.company.S;
+      if (interviewTime < start || interviewTime >= end) {
+        continue;
+      }
 
-        // Fetch user email from Users table
-        const userResult = await dynamo.send(
-          new GetItemCommand({
-            TableName: USERS_TABLE,
-            Key: { userId: { S: userId } },
-          })
-        );
-        console.log("User result", userResult)
-        const email = userResult.Item?.email?.S;
-        if (!email) continue;
+      const userId = item.userId.S;
+      const company = item.company.S;
 
-        // Create notification
-        await dynamo.send(
-          new PutItemCommand({
-            TableName: NOTIFICATIONS_TABLE,
-            Item: {
-              notificationId: { S: randomUUID() },
-              userId: { S: userId },
-              type: { S: "INTERVIEW_REMINDER" },
-              title: { S: "Interview Tomorrow" },
-              message: {
-                S: `You have an interview with ${company} tomorrow at ${interviewTime.toLocaleTimeString()}`,
-              },
-              createdAt: { S: new Date().toISOString() },
-              isRead: { BOOL: false },
+      const userResult = await dynamo.send(
+        new GetItemCommand({
+          TableName: USERS_TABLE,
+          Key: { userId: { S: userId } },
+        })
+      );
+
+      const email = userResult.Item?.email?.S;
+      if (!email) continue;
+
+      // Create notification
+      await dynamo.send(
+        new PutItemCommand({
+          TableName: NOTIFICATIONS_TABLE,
+          Item: {
+            notificationId: { S: randomUUID() },
+            userId: { S: userId },
+            type: { S: "INTERVIEW_REMINDER" },
+            title: { S: "Interview Tomorrow" },
+            message: {
+              S: `You have an interview with ${company} tomorrow at ${interviewTime.toLocaleTimeString()}`,
             },
-          })
-        );
+            createdAt: { S: new Date().toISOString() },
+            isRead: { BOOL: false },
+          },
+        })
+      );
 
-        // Send email
+      try {
         await ses.send(
           new SendEmailCommand({
             Source: FROM_EMAIL,
-            Destination: {
-              ToAddresses: [email],
-            },
+            Destination: { ToAddresses: [email] },
             Message: {
-              Subject: {
-                Data: "Interview Reminder",
-              },
+              Subject: { Data: "Interview Reminder" },
               Body: {
                 Text: {
                   Data: `Reminder: Your interview with ${company} is scheduled for ${interviewTime.toLocaleString()}.`,
@@ -103,15 +95,21 @@ export const handler = async () => {
             },
           })
         );
-
-        processed++;
+      } catch (error) {
+        if (error.name === "MessageRejected") {
+          console.warn(`Skipping email — address not verified: ${email}`);
+        } else {
+          throw error;
+        }
       }
+
+      processed++;
     }
 
     lastEvaluatedKey = scanResult.LastEvaluatedKey;
   } while (lastEvaluatedKey);
 
-  console.log("Processed: ", processed)
+  console.log("Processed:", processed);
 
   return {
     success: true,
