@@ -8,8 +8,6 @@ import {useAuth} from "@/context/AuthContext";
 import {useState} from 'react'
 import Link from "next/link";
 
-import Link from "next/link";
-
 
 export default function ListingDetailsPage() {
     const {user} = useAuth();
