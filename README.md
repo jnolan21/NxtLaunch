@@ -48,4 +48,38 @@ Ctrl + C
 Or, if using Docker Compose:
 docker compose down
 
-Extra Note: If your email is not verified on my AWS account, then the email notification will not work, but you should still get a notification inside of the notifications table.
+
+
+
+***Logins***
+
+**User**
+email: alupia@stevens.edu
+password: Abcd1234****
+
+Notes:
+- Not an admin user, but can be made an admin. 
+- Feel free to make your own user as well, if you want it as an admin you will have to login to the admin account already made. This is by design.
+
+**Admin**
+email:
+alupia2705@gmail.com
+password: Abcd1234****
+
+Notes: 
+- Admins can not be created, but that admin can make people admins
+
+
+**Company**
+email: alupia2705@gmail.com
+password: Abcd1234****
+
+Notes: Feel Free to make your own company!!
+
+
+Final Notes:
+- If your email is not verified on my AWS account, then the email notification will not work, but you should still get a notification inside of the notifications table.
+- 
+
+
+
