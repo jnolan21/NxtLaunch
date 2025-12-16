@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import {useParams} from "next/navigation";
 import Image from "next/image";
 import SavedByModal from "./components/SavedByModal"
+import {notFound} from "next/navigation";
 
 // import ApplicationsTable from './components/ApplicationsTable';
 import ProfilePicModal from './components/ProfilePicModal';
@@ -36,6 +37,7 @@ function ProfilePage() {
         error: listingsError,
     } = useQuery(queries.GET_APPLICATION_LISTINGS_BY_COMPANY, {
         variables: {companyId: id },
+        skip: !data?.company
         });
 
     // GraphQL mutations
@@ -131,17 +133,14 @@ function ProfilePage() {
             />
         );
     }
-    if (error) {
-        return (
-            console.log('error', error),
-            <p>Error loading your profile.</p>
-        );
+    if (error || listingsError) {
+        console.log("Apollo error:", error);
+        if (error.message?.includes("Company is not verified") || error.message?.includes("NOT_FOUND")) {
+            notFound();
+        }
+        return <p>Something went wrong loading this profile.</p>;
     }
-    if (!data?.company) {
-        return (
-            <p>Company not found.</p>
-        );
-    }
+
 
     // Check if the current user owns this profile
     const isOwner =

@@ -5,7 +5,7 @@ export const typeDefs = `#graphql
         users: [User]
         me: User
 
-        company(id: ID!): Company
+        company(id: ID!): Company!
         companies: [Company]
         meCompany: Company
 
