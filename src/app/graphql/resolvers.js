@@ -329,13 +329,6 @@ export const resolvers = {
           })
         );
 
-        if (!res.Item || !res.Item.isVerified) {
-          console.log("'getApplicationListings' resolver: company not verified")
-          throw new GraphQLError("Company not verified", {
-            extensions: { code: "NOT_FOUND" },
-          });
-        }
-
         const listings = res.Items || [];
 
         return listings;
