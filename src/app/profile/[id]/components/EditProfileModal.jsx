@@ -566,7 +566,7 @@ function EditProfileModal(props){
                                     <div className={styles.linkField}>
                                         <label className={styles.smallLabel}>URL:</label>
                                         <input
-                                            type="text" 
+                                            type="url" 
                                             value={linkObj.url} 
                                             onChange={(e) => {
                                                 const newLinks = [...formData.links];
