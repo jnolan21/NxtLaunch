@@ -1553,7 +1553,8 @@ export const resolvers = {
       let userId = validation.checkId(args.userId);
       let company = validation.checkString(args.company, "company");
       let position = validation.checkString(args.position, "position");
-      let listingId = null
+
+      let listingId;
       if(args.listingId){
         listingId = validation.checkId(args.listingId)
       }
@@ -1563,7 +1564,6 @@ export const resolvers = {
       // This is the item that will be saved + cached + returned
       const item = {
         appId,
-        listingId,
         userId,
         company,
         position,
@@ -1572,6 +1572,11 @@ export const resolvers = {
         updated_at: timestamp,
         interview_date: null,
       };
+
+      if (listingId) {
+        item.listingId = listingId;
+      }
+      
       try {
         // 2) Insert application into 'applications' DynamoDB table
         await dynamo.send(
