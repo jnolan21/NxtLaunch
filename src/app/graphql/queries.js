@@ -710,6 +710,20 @@ const GET_LIKES_BY_REPLY_ID = gql`
     }
   }
 `;
+const GET_APPLICANTS_BY_LISTING = gql`
+  query GetApplicantsByListing($listingId: ID!) {
+    getApplicantsByListing(listingId: $listingId) {
+      userId
+      firstName
+      lastName
+      username
+      profilePicture
+      school
+      major
+    }
+  }
+`;
+
 
 
 let exported = {
@@ -767,6 +781,8 @@ let exported = {
   DELETE_COMPANY_PROFILE_PICTURE,
   GET_LIKES_BY_DISCUSSION_ID,
   GET_LIKES_BY_REPLY_ID,
+
+  GET_APPLICANTS_BY_LISTING
 
 };
 

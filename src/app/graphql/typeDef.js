@@ -26,6 +26,8 @@ export const typeDefs = `#graphql
         getLikesByDiscussionId(discussionId: ID!): [Like!]!
         getLikesByReplyId(discussionId: ID!, replyId: ID!): [Like!]!
 
+        getApplicantsByListing(listingId: ID!): [User!]!
+
     }
 
     type User {

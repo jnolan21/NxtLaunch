@@ -532,9 +532,75 @@ export const resolvers = {
         });
       }
     },
+    getApplicantsByListing: async (_, { listingId }, { req }) => {
+      // Auth: company only
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
 
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      if (payload.role !== "COMPANY") {
+        throw new GraphQLError("Only companies can view applicants", {
+          extensions: { code: "FORBIDDEN" }
+        });
+      }
 
-    
+      listingId = validation.checkId(listingId);
+
+      try {
+        // Verify listing ownership
+        const listingRes = await dynamo.send(
+          new GetCommand({
+            TableName: "ApplicationListings",
+            Key: { listingId },
+          })
+        );
+
+        if (!listingRes.Item) throw new GraphQLError("Listing not found");
+
+        if (listingRes.Item.companyId !== payload.companyId) {
+          throw new GraphQLError("Not authorized", {
+            extensions: { code: "FORBIDDEN" },
+          });
+        }
+
+        // Query applications via GSI
+        const appsRes = await dynamo.send(
+          new QueryCommand({
+            TableName: "applications",
+            IndexName: "listingId-index",
+            KeyConditionExpression: "listingId = :l",
+            ExpressionAttributeValues: {
+              ":l": listingId,
+            },
+          })
+        );
+
+        const applications = appsRes.Items || [];
+        if (applications.length === 0) return [];
+
+        const userIds = [...new Set(applications.map(a => a.userId))];
+
+        // Fetch user profiles
+        const usersRes = await dynamo.send(
+          new BatchGetCommand({
+            RequestItems: {
+              Users: {
+                Keys: userIds.map(userId => ({ userId })),
+                ProjectionExpression:
+                  "userId, firstName, lastName, username, profilePicture, school, major",
+              },
+            },
+          })
+        );
+
+        return usersRes.Responses?.Users || [];
+      } catch (e) {
+        console.error("getApplicantsByListing error:", e);
+        throw new GraphQLError("Failed to fetch applicants");
+      }
+  
+    }
   },
 
   //MUTATIONS
