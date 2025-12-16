@@ -1573,6 +1573,12 @@ export const resolvers = {
       if(args.listingId){
         listingId = validation.checkId(args.listingId)
       }
+      let companyId;
+      console.log("COMAPNY:", companyId)
+      if(args.companyId){
+        companyId = validation.checkId(args.companyId)
+      }
+
       const appId = uuid();
       const timestamp = new Date().toISOString();
 
@@ -1590,6 +1596,9 @@ export const resolvers = {
 
       if (listingId) {
         item.listingId = listingId;
+      }
+      if (companyId) {
+        item.companyId = companyId;
       }
       
       try {

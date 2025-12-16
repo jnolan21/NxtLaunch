@@ -78,6 +78,7 @@ export const typeDefs = `#graphql
         userId: ID!
         listingId: ID
         company: String!
+        companyId: ID
         position: String!
         status: String!
         created_at: String!
@@ -170,6 +171,7 @@ export const typeDefs = `#graphql
         updated_at: String!
         listingId: ID
         interview_date: String
+        companyId: ID
     }
 
     
@@ -283,6 +285,7 @@ export const typeDefs = `#graphql
         createApplication(
             userId: ID!
             listingId: ID
+            companyId: ID
             company: String!
             position: String!
         ): CreateApplicationResponse!
