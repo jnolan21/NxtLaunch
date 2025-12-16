@@ -253,4 +253,28 @@ position: fixed;
   margin-top: 10px;
 }
 
+.applicantsSection {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.applicantList {
+  list-style: none;
+  padding: 0;
+}
+
+.applicantItem {
+  margin: 0.5rem 0;
+}
+
+.applicantLink {
+  color: #2563eb;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.applicantLink:hover {
+  text-decoration: underline;
+}
 

@@ -5,7 +5,7 @@ export const typeDefs = `#graphql
         users: [User]
         me: User
 
-        company(id: ID!): Company
+        company(id: ID!): Company!
         companies: [Company]
         meCompany: Company
 
@@ -25,6 +25,8 @@ export const typeDefs = `#graphql
 
         getLikesByDiscussionId(discussionId: ID!): [Like!]!
         getLikesByReplyId(discussionId: ID!, replyId: ID!): [Like!]!
+
+        getApplicantsByListing(listingId: ID!): [User!]!
 
     }
 

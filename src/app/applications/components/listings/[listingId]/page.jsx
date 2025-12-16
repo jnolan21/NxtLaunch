@@ -13,8 +13,10 @@ import {notFound} from "next/navigation"
 export default function ListingDetailsPage() {
     const {user} = useAuth();
     const params = useParams();
-    const listingId = typeof params.listingId === "string" ? params.listingId : undefined
-    const [appliedLocally, setAppliedLocally] = useState(false)
+    const listingId = typeof params.listingId === "string" ? params.listingId : undefined;
+
+    const [appliedLocally, setAppliedLocally] = useState(false);
+
     const { data, loading: listingLoading, error } = useQuery(
     queries.GET_APPLICATION_LISTING,
         {
@@ -33,8 +35,22 @@ export default function ListingDetailsPage() {
     )
         const listing = data?.getApplicationListing;
     if (!listing) notFound()
-    if (!listingId) return <p>Loading...</p>
-    if(listingLoading) return <p>Loading...</p>
+
+    const listing = data?.getApplicationListing;
+
+    const isCompanyOwner =
+        user?.role === "COMPANY" && user?.companyId === listing?.companyId;
+
+    const {
+        data: applicantsData,
+        loading: applicantsLoading,
+    } = useQuery(queries.GET_APPLICANTS_BY_LISTING, {
+        variables: { listingId },
+        skip: !isCompanyOwner,
+    });
+
+    if (!listingId) return <p>Loading...</p>;
+    if (listingLoading) return <p>Loading...</p>;
     if (error) return <p>Error loading listing.</p>;
     
 
@@ -74,8 +90,6 @@ export default function ListingDetailsPage() {
         return deadline >= today;
     }
    
-    
-
 
     return (
         <div className={styles.container}>
@@ -118,6 +132,30 @@ export default function ListingDetailsPage() {
                 </div>
                 )}
         </div>
+        {isCompanyOwner && (
+            <div className={styles.applicantsSection}>
+            <h2 className={styles.applicantsTitle}>Applicants</h2>
+
+            {applicantsLoading ? (
+                <p>Loading applicants...</p>
+            ) : applicantsData?.getApplicantsByListing.length === 0 ? (
+                <p>No applicants yet.</p>
+            ) : (
+                <ul className={styles.applicantList}>
+                {applicantsData.getApplicantsByListing.map((u) => (
+                    <li key={u.userId} className={styles.applicantItem}>
+                    <Link
+                        href={`/profile/${u.userId}`}
+                        className={styles.applicantLink}
+                    >
+                        {u.firstName} {u.lastName}
+                    </Link>
+                    </li>
+                ))}
+                </ul>
+            )}
+            </div>
+        )}
         </div>
     );
 }

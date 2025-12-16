@@ -188,6 +188,14 @@ export const resolvers = {
         });
       }
 
+      // Only return if company is verified
+      if (!res.Item.isVerified) {
+        console.log("'company' resolver: company not verified")
+        throw new GraphQLError("Company is not verified.", {
+          extensions: { code: "NOT_FOUND" },
+        });
+      }
+
       return res.Item;
     },
     companies: async(_, __, {req}) => {
@@ -320,6 +328,13 @@ export const resolvers = {
             TableName: "ApplicationListings",
           })
         );
+
+        // if (!res.Item || !res.Item.isVerified) {
+        //   console.log("'getApplicationListings' resolver: company not verified")
+        //   throw new GraphQLError("Company not verified", {
+        //     extensions: { code: "NOT_FOUND" },
+        //   });
+        // }
 
         const listings = res.Items || [];
 
@@ -532,9 +547,75 @@ export const resolvers = {
         });
       }
     },
+    getApplicantsByListing: async (_, { listingId }, { req }) => {
+      // Auth: company only
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
 
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      if (payload.role !== "COMPANY") {
+        throw new GraphQLError("Only companies can view applicants", {
+          extensions: { code: "FORBIDDEN" }
+        });
+      }
 
-    
+      listingId = validation.checkId(listingId);
+
+      try {
+        // Verify listing ownership
+        const listingRes = await dynamo.send(
+          new GetCommand({
+            TableName: "ApplicationListings",
+            Key: { listingId },
+          })
+        );
+
+        if (!listingRes.Item) throw new GraphQLError("Listing not found");
+
+        if (listingRes.Item.companyId !== payload.companyId) {
+          throw new GraphQLError("Not authorized", {
+            extensions: { code: "FORBIDDEN" },
+          });
+        }
+
+        // Query applications via GSI
+        const appsRes = await dynamo.send(
+          new QueryCommand({
+            TableName: "applications",
+            IndexName: "listingId-index",
+            KeyConditionExpression: "listingId = :l",
+            ExpressionAttributeValues: {
+              ":l": listingId,
+            },
+          })
+        );
+
+        const applications = appsRes.Items || [];
+        if (applications.length === 0) return [];
+
+        const userIds = [...new Set(applications.map(a => a.userId))];
+
+        // Fetch user profiles
+        const usersRes = await dynamo.send(
+          new BatchGetCommand({
+            RequestItems: {
+              Users: {
+                Keys: userIds.map(userId => ({ userId })),
+                ProjectionExpression:
+                  "userId, firstName, lastName, username, profilePicture, school, major",
+              },
+            },
+          })
+        );
+
+        return usersRes.Responses?.Users || [];
+      } catch (e) {
+        console.error("getApplicantsByListing error:", e);
+        throw new GraphQLError("Failed to fetch applicants");
+      }
+  
+    }
   },
 
   //MUTATIONS
@@ -1487,7 +1568,8 @@ export const resolvers = {
       let userId = validation.checkId(args.userId);
       let company = validation.checkString(args.company, "company");
       let position = validation.checkString(args.position, "position");
-      let listingId = null
+
+      let listingId;
       if(args.listingId){
         listingId = validation.checkId(args.listingId)
       }
@@ -1497,7 +1579,6 @@ export const resolvers = {
       // This is the item that will be saved + cached + returned
       const item = {
         appId,
-        listingId,
         userId,
         company,
         position,
@@ -1506,6 +1587,11 @@ export const resolvers = {
         updated_at: timestamp,
         interview_date: null,
       };
+
+      if (listingId) {
+        item.listingId = listingId;
+      }
+      
       try {
         // 2) Insert application into 'applications' DynamoDB table
         await dynamo.send(
