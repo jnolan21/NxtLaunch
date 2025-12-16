@@ -121,6 +121,11 @@ export default function ListingDetailsPage() {
                     {hasApplied || appliedLocally ? "Already Added" : applying? "Adding...": !isActive(listing.deadline)? "Expired": "Add to Applications"}
                 </button>
             )}
+            {user?.role === "COMPANY" && !isActive(listing.deadline) && (
+                 <span
+                    className={styles.expiredBadge}
+                >Expired</span>
+            )}
             {listing.link && (
                 <div className={styles.applySection}>
                     <a

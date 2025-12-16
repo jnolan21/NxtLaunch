@@ -278,3 +278,16 @@ position: fixed;
   text-decoration: underline;
 }
 
+.expiredBadge {
+  display: inline-block;
+  padding: 6px 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #991b1b;
+  background-color: #fee2e2;
+  border-radius: 9999px;
+  border: 1px solid #fecaca;
+  text-align: center;
+}
+
+
