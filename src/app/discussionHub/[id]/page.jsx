@@ -10,6 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 import ReplyItem from "../components/replyItem";
 import CreateReply from "../components/createReply";
+import EditModal from "../../profile/[id]/components/EditModal.jsx";
 
 function DiscussionById() {
   const { id } = useParams();
@@ -51,6 +52,7 @@ function DiscussionById() {
 
   const [likedByUser, setLikedByUser] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
+  const [showEditModal, setShowEditModal] = useState(false);
 
   useEffect(() => {
     if (data?.getDiscussionById) {
@@ -128,7 +130,18 @@ function DiscussionById() {
 
 
   return (
-    <div className={styles.threadContainer}>
+    <div className={styles.threadContainer} style={{ position: 'relative' }}>
+      {/* Edit Button - Only show if user owns this discussion */}
+      {user && discussion.author.userId === user.userId && (
+        <button
+          onClick={() => setShowEditModal(true)}
+          className={styles.editButton}
+          style={{ position: 'absolute', top: '12px', right: '12px' }}
+        >
+          Edit
+        </button>
+      )}
+
       {/* Meta info: author + company + time */}
       <div className={styles.threadMeta}>
         {/* Author */}
@@ -213,7 +226,6 @@ function DiscussionById() {
       )}
 
       {/* Create top-level reply */}
-      {/* Create top-level reply */}
       {user && user.role !== "COMPANY" && (
         <div className={styles.createReplySection}>
           <CreateReply
@@ -240,6 +252,19 @@ function DiscussionById() {
         replyTree.map((reply) => (
           <ReplyItem key={reply.replyId} reply={reply} discussionId={id} />
         ))
+      )}
+
+      {/* Edit Modal */}
+      {showEditModal && (
+        <EditModal
+          discussion={discussion}
+          onEditSuccess={(updatedDiscussion) => {
+            // Refetch to get the updated discussion
+            refetchDiscussion();
+            setShowEditModal(false);
+          }}
+          setShowEditModal={setShowEditModal}
+        />
       )}
     </div>
   );

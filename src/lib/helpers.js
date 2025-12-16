@@ -639,12 +639,12 @@ const exportedMethods = {
 
         return date.trim();
     },
-    // yyyy-MM-dd → mm/dd/yyyy
+    // yyyy-MM-dd -> mm/dd/yyyy
     toMMDDYYYY(dateStr) {
         const [year, month, day] = dateStr.split("-");
         return `${month}/${day}/${year}`;
     },
-    // mm/dd/yyyy → yyyy-MM-dd
+    // mm/dd/yyyy -> yyyy-MM-dd
     toYYYYMMDD(dateStr) {
         const [month, day, year] = dateStr.split("/");
         return `${year}-${month}-${day}`;
@@ -727,7 +727,7 @@ const exportedMethods = {
     toDatetimeLocal(dateString) {
         const d = new Date(dateString);
 
-        // Shift UTC → local time
+        // Shift UTC ->local time
         const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
 
         return local.toISOString().slice(0, 16);
