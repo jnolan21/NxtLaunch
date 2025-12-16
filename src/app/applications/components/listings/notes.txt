@@ -1,44 +1,25 @@
 
 
 //redis (get app listings, get app listings by company, ?delete listing, ?update listing, ?create listing )
-//tying apps to users
 
-//making sure companies are positng, verifying companies 
-//company user just posts?
 
 //loading?
 
-//change from applicaitons to postings, put create applciaiton on profile page
-//fix alications not showing on profile 
+//fix alications not showing on profile immediately 
 
 
-
-
-
-//let users add postings to profile 
-
-
-//companies notifications page 
-
-
-//company profile page show link to postin g with num of saved to profiles 
 
 //capitalzie company name and company positon, first letter of descriptipoon. 
 
-//when saving automatically, profile page doesn't update without refreshing 
+//deleting a post needs to show automatically 
 
-//link app table to job posting? think abotu deletes and sstuff
-
-//allow companies to edit  job postings 
-
-//duplicate personal applications?
+//application link
 
 //capitalize user first and last name on sign in
 
-//does logging in reveal too much info?
 
 
-//if expired posting, (from company age) note that when they click on it.
+//if expired posting, (from company page) note that when they click on it.
 also users may be able to navigate to this page.. is that ok? (thru enterring manual URL )
 
 
@@ -50,7 +31,7 @@ also users may be able to navigate to this page.. is that ok? (thru enterring ma
 //add profile pic to job listing [id]?
 
 
-//middleware ot check if company is validated so their profile cannot be viewab el 
-
-
 //what happens to deleted listings?
+
+
+//DOCKER

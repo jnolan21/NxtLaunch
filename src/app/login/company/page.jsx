@@ -6,6 +6,7 @@ import { useMutation } from "@apollo/client/react";
 import mutations from "@/app/graphql/queries";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import helpers from '@/lib/helpers.js'
 
 function CompanyLoginPage() {
     const router = useRouter();
@@ -46,12 +47,28 @@ function CompanyLoginPage() {
         }
     }, [auth.user, auth.loading, router]);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         setMessage("");
-
+        let formEmail, formPassword
+        try{
+            formEmail = helpers.checkEmail(email)
+        }
+        catch(e){
+            console.log(`Frontend login error: ${e.message}`)
+            setMessage('Invalid login credentials.')
+            return
+        }
+        try{
+            formPassword = helpers.checkPassword(password)
+        }
+        catch(e){
+            console.log(`Frontend login error: ${e.message}`)
+            setMessage('Invalid login credentials.')
+            return;
+        }
         login({
-            variables: { email, password }
+            variables: { email: formEmail, password: formPassword }
         });
     };
 

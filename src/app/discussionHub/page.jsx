@@ -10,6 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import CreateDiscussion from "./components/createDiscussion";
 import SortBar from "./components/sortBar";
 import ConfirmModal from "@/app/profile/[id]/components/ConfirmModal";
+import { motion, AnimatePresence } from "framer-motion";
 
 function DiscussionHub() {
   const { data, loading, error } = useQuery(queries.GET_ALL_DISCUSSIONS);
@@ -89,19 +90,25 @@ function DiscussionHub() {
   }
 
   return (
-    <div className={styles.pageContainer}>
+    <motion.div className={styles.pageContainer}
+      initial={{opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
+    >
       <h1 className={styles.title}>Discussion Hub</h1>
       <p className={styles.headerSubtitle}>
         Here you can communicate with fellow peers about jobs
       </p>
 
       {user && user.role !== "COMPANY" && (
-        <button
+        <motion.button
           className={styles.buttonPrimary}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{scale: 0.97 }}
           onClick={() => setShowModal(true)}
         >
           Create Discussion
-        </button>
+        </motion.button>
       )}
 
       <SortBar
@@ -113,16 +120,26 @@ function DiscussionHub() {
         setSearchCompanyTerm={setSearchCompanyTerm}
       />
 
-      {showModal && user && user.role !== "COMPANY" && (
-        <div className={styles.modalDiv}>
-          <div className={styles.modalcontent}>
-            <span className={styles.close} onClick={() => setShowModal(false)}>
-              &times;
-            </span>
-            <CreateDiscussion closeModal={() => setShowModal(false)} />
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {showModal && user && user.role !== "COMPANY" && (
+          <motion.div className={styles.modalDiv}
+            initial={{ opacity: 0 }}
+            animate={{opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div className={styles.modalcontent}
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+              transition={{ duration: 0.25, ease: "easeOut"}}
+            >
+              <span className={styles.close} onClick={() => setShowModal(false)}
+              >&times;</span>
+              <CreateDiscussion closeModal={() => setShowModal(false)} />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {discussions.length === 0 && (
         <p className={styles.noDiscussions}>No discussions found.</p>
@@ -130,7 +147,12 @@ function DiscussionHub() {
 
       <div className={styles.discussionList}>
         {sortedDiscussions.slice(0, isVisible).map((discussion) => (
-          <div key={discussion.discussionId} className={`${styles.discussionItem} ${styles.discussionItemRelative}`}>
+          <motion.div key={discussion.discussionId} className={`${styles.discussionItem} ${styles.discussionItemRelative}`}
+            initial={{ opacity: 0, y: 15}}
+            animate={{ opacity: 1, y: 0 }}
+            whileHover={{ scale: 1.01 }}
+            transition={{duration: 0.3 }}
+          >
             {/* Delete Button - Only for Admins */}
             {user && user.isAdmin && (
               <button
@@ -185,7 +207,7 @@ function DiscussionHub() {
             >
               View Discussion
             </Link>
-          </div>
+          </motion.div>
         ))}
       </div>
       {isVisible < data.getAllDiscussions.length && (
@@ -205,7 +227,8 @@ function DiscussionHub() {
           onDeletionSuccess={handleDeletionSuccess}
         />
       )}
-    </div>
+    </motion.div>
+
   );
 }
 
