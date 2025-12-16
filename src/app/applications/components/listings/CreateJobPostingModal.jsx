@@ -35,10 +35,13 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
     function containsLetters(str) {
         return /[a-zA-Z]/.test(str);
     }
-    function capitalizeFirst(str){
+    function capitalizeFirst(str, title){
         if(!str) return str;
         const trimmed = str.trim()
-        return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+        if(!title) return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+        return trimmed
+        .split(/\s+/)
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(" ");
     }
 
     const [createListing] = useMutation(mutations.CREATE_APPLICATION_LISTING, {
@@ -155,7 +158,7 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
                 variables: {
                     companyId: userId, 
                     companyName: user.companyName, 
-                    position: capitalizeFirst(position), 
+                    position: capitalizeFirst(position, "title"), 
                     description: capitalizeFirst(description),
                     deadline: new Date(`${deadline}T23:59:59.999Z`).toISOString(), 
                     pay: capitalizeFirst(pay),

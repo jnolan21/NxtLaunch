@@ -13,6 +13,8 @@
 
 //deleting a post needs to show automatically 
 
+//application link
+
 //capitalize user first and last name on sign in
 
 
