@@ -615,7 +615,46 @@ export const resolvers = {
         throw new GraphQLError("Failed to fetch applicants");
       }
   
-    }
+    },
+
+    getAllDiscussionsByUserId: async (_, { userId }, { req }) => {
+      // Auth: applicant only
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      if (payload.role !== "APPLICANT") {
+        throw new GraphQLError("Only applicants can view their discussions", {
+          extensions: { code: "FORBIDDEN" }
+        });
+      }
+
+      userId = validation.checkId(userId);
+
+      try {
+        // Query discussions via GSI
+        const cachedDiscussions = await redis.get(`userId:${userId}:discussions`);
+        if (cachedDiscussions) {
+          console.log("Returning cached discussions for userId:", userId, JSON.parse(cachedDiscussions));
+          return JSON.parse(cachedDiscussions);
+        }
+        const discussions = await discussionData.getAllDiscussionsByUserId(userId);
+        console.log("discussions for userId:", userId, discussions);
+
+        await redis.set(
+          `userId:${userId}:discussions`,
+          JSON.stringify(discussions),
+          "EX",
+          300
+        );
+
+        return discussions;
+      } catch (e) {
+        console.error("getAllDiscussionsByUserId error:", e);
+        throw new GraphQLError("Failed to fetch discussions");
+      }
+    },
   },
 
   //MUTATIONS
@@ -1741,6 +1780,7 @@ export const resolvers = {
           company
         });
         await redis.del(`allDiscussions`);
+        await redis.del(`discussionId:${discussion.discussionId}`);
         await redis.set(
           `discussionId:${discussion.discussionId}`,
           JSON.stringify(discussion),
@@ -1749,6 +1789,86 @@ export const resolvers = {
         ); // 5 minutes
 
         return discussion;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+
+    editDiscussion: async (_, { discussionId, title, content, tags, company }, { req }) => {
+
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      discussionId = validation.checkId(discussionId);
+      title = validation.checkTitleName(title, "title");
+      content = validation.checkContent(content);
+      console.log("Editing discussion with tags:", tags);
+      if (tags.length > 0) {
+        console.log("Validating tags:", tags);
+        tags = validation.checkTags(tags);
+      }
+      if (company) {
+        company = validation.checkCompanyName(company);
+      }
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      const discussion = await discussionData.getDiscussionById(discussionId);
+      if (payload.userId !== discussion.authorId) {
+        throw new GraphQLError("You can only edit your own discussions");
+      }
+
+      if (payload.role === "COMPANY") {
+        throw new GraphQLError("Companies cannot edit discussions");
+      }
+
+      try {
+        const discussion = await discussionData.editDiscussion({
+          discussionId,
+          title,
+          content,
+          company,
+          tags,
+          company
+        });
+        await redis.del(`allDiscussions`);
+        await redis.del(`discussionId:${discussionId}`);
+        await redis.del(`userId:${discussion.authorId}:discussions`);
+        return discussion;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+
+    deleteDiscussion: async (_, { discussionId }, { req }) => {
+
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      discussionId = validation.checkId(discussionId);
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      const discussion = await discussionData.getDiscussionById(discussionId);
+      if (payload.userId !== discussion.authorId && payload.role !== "ADMIN") {
+        throw new GraphQLError("You can only delete your own discussions");
+      }
+
+      if (payload.role === "COMPANY") {
+        throw new GraphQLError("Companies cannot delete discussions");
+      }
+
+      try {
+        const result = await discussionData.deleteDiscussion(discussionId);
+        await redis.del(`allDiscussions`);
+        await redis.del(`discussionId:${discussionId}`);
+        await redis.del(`discussionId:${discussionId}:replies`);
+        await redis.del(`userId:${discussion.authorId}:discussions`);
+        return result;
       } catch (e) {
         throw new GraphQLError(e.message, {
           extensions: { code: "BAD_USER_INPUT" },
@@ -1825,6 +1945,80 @@ export const resolvers = {
         return reply;
       } catch (e) {
         console.log(e);
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+
+
+    editReply: async (_, { replyId, content, discussionId }, { req }) => {
+
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      console.log("Editing reply:", replyId, content, discussionId);
+
+      replyId = validation.checkId(replyId);
+      content = validation.checkContent(content);
+      discussionId = validation.checkId(discussionId);
+
+      console.log('test')
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      const reply = await discussionData.getReplyById(replyId, discussionId);
+      if (payload.userId !== reply.authorId) {
+        throw new GraphQLError("You can only edit your own replies");
+      }
+
+      if (payload.role === "COMPANY") {
+        throw new GraphQLError("Companies cannot edit discussions");
+      }
+
+      console.log("Editing reply:", replyId, "with content:", content, "in discussion:", discussionId);
+
+      try {
+        const updatedReply = await discussionData.editReply({
+          discussionId,
+          replyId,
+          content,
+        });
+        await redis.del(`discussionId:${discussionId}:replies`);
+        await redis.del(`discussionId:${discussionId}`);
+        return updatedReply;
+      } catch (e) {
+        throw new GraphQLError(e.message, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+    },
+
+    deleteReply: async (_, { replyId, discussionId }, { req }) => {
+
+      const cookie = req.headers.get("cookie") || "";
+      const token = cookie.split("auth_token=")[1]?.split(";")[0];
+      if (!token) throw new GraphQLError("Not authenticated");
+
+      replyId = validation.checkId(replyId);
+      discussionId = validation.checkId(discussionId);
+
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      const reply = await discussionData.getReplyById(replyId, discussionId);
+      if (payload.userId !== reply.authorId && payload.role !== "ADMIN") {
+        throw new GraphQLError("You can only delete your own replies");
+      }
+
+      if (payload.role === "COMPANY") {
+        throw new GraphQLError("Companies cannot delete discussions");
+      }
+
+      try {
+        const result = await discussionData.deleteReply(replyId, discussionId);
+        await redis.del(`discussionId:${discussionId}:replies`);
+        await redis.del(`discussionId:${discussionId}`);
+        return result;
+      } catch (e) {
         throw new GraphQLError(e.message, {
           extensions: { code: "BAD_USER_INPUT" },
         });

@@ -36,6 +36,83 @@ const CREATE_DISCUSSION = gql`
     }
 `;
 
+const EDIT_DISCUSSION = gql`
+    mutation EditDiscussion(
+        $discussionId: ID!
+        $title: String
+        $content: String
+        $company: String
+        $tags: [String!]
+    ) {
+        editDiscussion(
+            discussionId: $discussionId
+            title: $title
+            content: $content
+            company: $company
+            tags: $tags
+        ) {
+            discussionId
+            title
+            content
+            author {
+                userId
+                firstName
+                lastName
+                isAdmin
+            }
+            company
+            createdAt
+            updatedAt
+            likeCount
+            replyCount
+            tags
+            views
+            likedByUser
+        }
+    }
+`;
+
+const DELETE_DISCUSSION = gql`
+    mutation DeleteDiscussion($discussionId: ID!) {
+        deleteDiscussion(discussionId: $discussionId)
+    }
+`;
+
+const EDIT_REPLY = gql`
+    mutation EditReply(
+        $discussionId: ID!
+        $replyId: ID!
+        $content: String!
+    ) {
+        editReply(
+            discussionId: $discussionId
+            replyId: $replyId 
+            content: $content
+        ) {
+            replyId
+            discussionId
+            content
+            depth
+            author {
+                userId
+                firstName
+                lastName
+            }
+            parentId
+            createdAt
+            updatedAt
+            likeCount
+            likedByUser
+        }
+    }
+`;
+
+const DELETE_REPLY = gql`
+    mutation DeleteReply($discussionId: ID!, $replyId: ID!) {
+        deleteReply(discussionId: $discussionId, replyId: $replyId)
+    }
+`;
+
 const CREATE_REPLY = gql`
   mutation CreateReply(
     $discussionId: ID!
@@ -322,7 +399,7 @@ const APPROVE_COMPANY = gql`
       isVerified
     }
   }
-`
+`;
 
 let exported = {  
     CREATE_DISCUSSION,
@@ -340,7 +417,11 @@ let exported = {
     CREATE_NOTIFICATION,
     DELETE_NOTIFICATION,
     MARK_NOTIFICATION_AS_READ,
-    APPROVE_COMPANY
+    APPROVE_COMPANY,
+    EDIT_DISCUSSION,
+    DELETE_DISCUSSION,
+    EDIT_REPLY,
+    DELETE_REPLY,
 };
 
 export default exported;

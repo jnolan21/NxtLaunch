@@ -17,6 +17,7 @@ import ProfilePicModal from './components/ProfilePicModal';
 import ProfileCropModal from './components/ProfileCropModal'
 import ViewProfilePicModal from './components/ViewProfilePicModal'
 import EditProfileModal from './components/EditProfileModal'
+import MyDiscussions from './components/MyDiscussions';
 
 function ProfilePage() {
     const router = useRouter();
@@ -541,7 +542,8 @@ function ProfilePage() {
 
                 {/*********************************** Display the user's applications ***********************************/}
                 <ApplicationsTable user={user} applications={applicationData?.getUserApplications || []} />
-                
+                {/* Display the user's discussions */}
+                <MyDiscussions userId={user.userId} />
                 {/* Display profile pic modal */}
                 {showProfilePicModal && (
                     <ProfilePicModal
@@ -726,6 +728,10 @@ function ProfilePage() {
                         ))}
                     </ul>
                 </div>
+
+                
+                
+
 
                 {/* Display profile pic modal */}
                 {showProfilePicModal && (

@@ -28,6 +28,10 @@ export const typeDefs = `#graphql
 
         getApplicantsByListing(listingId: ID!): [User!]!
 
+        getAllDiscussionsByUserId(
+            userId: ID!
+        ): [DiscussionPost!]
+
     }
 
     type User {
@@ -422,6 +426,31 @@ export const typeDefs = `#graphql
             notificationId: ID!
             userId: ID!
         ): Notification!
+
+        editDiscussion(
+            discussionId: ID!
+            title: String
+            content: String
+            company: String
+            tags: [String!]
+        ): DiscussionPost!
+
+        deleteDiscussion(
+            discussionId: ID!
+        ): Boolean!
+
+        editReply(
+            discussionId: ID!
+            replyId: ID!
+            content: String!
+        ): Reply!
+
+        deleteReply(
+            discussionId: ID!
+            replyId: ID!
+        ): Boolean!
+
+
     }
 
 `;

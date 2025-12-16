@@ -643,6 +643,30 @@ const GET_DISCUSSION_BY_ID = gql`
   }
 `;
 
+const GET_ALL_DISCUSSIONS_BY_USER_ID = gql`
+  query GetAllDiscussionsByUserId($userId: ID!) {
+    getAllDiscussionsByUserId(userId: $userId) {
+      discussionId
+      title
+      content
+      author {
+        userId
+        firstName
+        lastName
+        isAdmin
+      }
+      company
+      createdAt
+      updatedAt
+      likeCount
+      replyCount
+      tags
+      views
+      likedByUser
+    }
+  }
+`;
+
 const DELETE_USER_PROFILE_PICTURE = gql`
   mutation DeleteUserProfilePicture($userId: ID!, $key: String!) {
     deleteUserProfilePicture(userId: $userId, key: $key)
@@ -785,7 +809,8 @@ let exported = {
   GET_LIKES_BY_DISCUSSION_ID,
   GET_LIKES_BY_REPLY_ID,
 
-  GET_APPLICANTS_BY_LISTING
+  GET_APPLICANTS_BY_LISTING,
+  GET_ALL_DISCUSSIONS_BY_USER_ID,
 
 };
 
