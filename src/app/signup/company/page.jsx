@@ -119,6 +119,7 @@ function CompanySignup() {
                     value={formData.industry}
                     onChange={(e) => setFormData(prev => ({...prev, industry: e.target.value}))}
                     required
+                    className="border mb-4"
                 >
                     <option value="">Select an Industry</option>
 
