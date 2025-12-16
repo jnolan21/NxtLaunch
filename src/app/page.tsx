@@ -215,7 +215,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white px-6">
       {/* HERO SECTION */}
-      <main className="mx-auto max-w-4xl py-24 flex flex-col items-center text-center gap-10">
+      <section className="mx-auto max-w-4xl py-24 flex flex-col items-center text-center gap-10">
 
         {/* LEFT */}
         <motion.div className="flex flex-col gap-6 items-center max-w-3xl"
@@ -276,7 +276,7 @@ export default function Home() {
           <TestimonialCarousel />
         </motion.div>
 
-      </main>
+      </section>
 
       <section className="mx-auto max-w-7xl py-24 grid grid-cols-1 md:grid-cols-2 gap-12 items-start">
         {/* ALL COMPANIES */}
