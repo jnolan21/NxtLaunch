@@ -8,7 +8,7 @@ export default function Home() {
   const auth = useAuth();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-linear-to-b from-blue-50 to-white font-sans px-6">
-      <main className="flex w-full max-w-4xl flex-col items-center justify-center gap-12 py-10">
+      <div className="flex w-full max-w-4xl flex-col items-center justify-center gap-12 py-10">
 
         {/* Hero Section */}
         <div className="flex flex-col items-center text-center gap-6 sm:items-start sm:text-left">
@@ -91,7 +91,7 @@ export default function Home() {
           </div>
         )}
 
-      </main>
+      </div>
 
       {/* Footer */}
       <footer className="mt-auto py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">

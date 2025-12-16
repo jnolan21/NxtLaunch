@@ -27,7 +27,7 @@ function ReplyItem({ reply, discussionId, onReplyCreated }) {
   const [unlikeReply] = useMutation(mutations.UNLIKE_REPLY);
   const [editReply] = useMutation(mutations.EDIT_REPLY);
 
-  const [error, setError] = "";
+  const [error, setError] = useState("");
 
   const handleLike = async () => {
     if (!user) return;

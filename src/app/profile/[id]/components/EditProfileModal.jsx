@@ -333,7 +333,6 @@ function EditProfileModal(props){
                             {/* BIO */}
                             <label className={styles.label}>Bio: </label>
                             <textarea 
-                                type="text"
                                 ref={inputRefs.bio} 
                                 value={formData.bio} 
                                 onChange={(e) => setFormData(prev => ({...prev, bio: e.target.value}))}
