@@ -1803,6 +1803,8 @@ export const resolvers = {
         });
         await redis.del(`allDiscussions`);
         await redis.del(`discussionId:${discussion.discussionId}`);
+        await redis.del(`userId:${authorId}:discussions`);
+
         await redis.set(
           `discussionId:${discussion.discussionId}`,
           JSON.stringify(discussion),

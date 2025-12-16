@@ -19,7 +19,13 @@ function CreateDiscussion({ closeModal }) {
   const [runCreateDiscussion, { data, loading, error }] = useMutation(
     mutation.CREATE_DISCUSSION,
     {
-      refetchQueries: [{ query: queries.GET_ALL_DISCUSSIONS }],
+      refetchQueries: [
+        { query: queries.GET_ALL_DISCUSSIONS },
+      {
+        query: queries.GET_ALL_DISCUSSIONS_BY_USER_ID,
+         variables: { userId: userData?.me?.userId },
+      }],
+     
       awaitRefetchQueries: true,
       onCompleted: () => {
         setTitle("");
