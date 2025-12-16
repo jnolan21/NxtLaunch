@@ -47,33 +47,33 @@ function CompanySignup() {
         let companyName, industry, website, email, location, password, confirmPassword;
         console.log(formData)
         try {
-            email = helpers.checkEmail(formData.email);
+            email = helpers.checkEmail(formData.email).trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
         try {
-            companyName = helpers.checkCompanyName(formData.companyName);
+            companyName = helpers.checkCompanyName(formData.companyName).trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
         try {
-            industry = helpers.checkIndustry(formData.industry);
+            industry = helpers.checkIndustry(formData.industry).trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
         try {
-            location = helpers.checkLocation(formData.location);
+            location = helpers.checkLocation(formData.location).trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
         try {
-            website = helpers.checkLink(formData.website);
+            website = helpers.checkLink(formData.website).trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
         try {
-            password = helpers.checkPassword(formData.password);
-            confirmPassword = helpers.checkPassword(formData.confirmPassword);
+            password = helpers.checkPassword(formData.password).trim();
+            confirmPassword = helpers.checkPassword(formData.confirmPassword).trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
