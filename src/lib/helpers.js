@@ -28,7 +28,7 @@ const exportedMethods = {
         if (!validate(id)) {
             throw new Error(`Invalid UUID: ${id}`);
         }
-        return id;
+        return id.trim();
     },
 
     checkName(name, str_name) {
@@ -47,7 +47,7 @@ const exportedMethods = {
                 throw new Error(`Error: ${str_name} cannot contain numbers.`);
             }
         }
-        return name;
+        return name.trim();
     },
 
     checkUsername(username) {
@@ -69,7 +69,7 @@ const exportedMethods = {
                 throw new Error(`Username can only contain letters and numbers.`);
             }
         }
-        return username;
+        return username.trim();
     },
 
     checkEmail(email) {
@@ -90,7 +90,7 @@ const exportedMethods = {
         if (!regex.test(email)) {
             throw new Error("Invalid email format.");
         }
-        return email;
+        return email.trim();
     },
 
     checkPassword(password) {
@@ -125,7 +125,7 @@ const exportedMethods = {
                 "Password must contain at least one lowercase letter, uppercase letter, number, and symbol."
             );
         }
-        return password;
+        return password.trim();
     },
 
     checkDate(date) {
@@ -197,7 +197,7 @@ const exportedMethods = {
             );
         }
 
-        return date;
+        return date.trim();
     },
 
     checkFileName(fileName) {
@@ -234,7 +234,7 @@ const exportedMethods = {
             );
         }
 
-        return fileName;
+        return fileName.trim();
     },
 
     checkFileType(fileType) {
@@ -259,7 +259,7 @@ const exportedMethods = {
             throw new Error(`Unsupported file type: ${fileType}`);
         }
 
-        return fileType;
+        return fileType.trim();
     },
 
     fileNameMatchesType(fileName, fileType) {
@@ -285,7 +285,7 @@ const exportedMethods = {
             throw new Error(`Invalid application field '${key}'.`);
         }
 
-        return key;
+        return key.trim();
     },
 
     checkApplicationValue(key, value) {
@@ -312,7 +312,7 @@ const exportedMethods = {
             );
         }
 
-        return value;
+        return value.trim();
     },
 
     checkTitleName(title) {
@@ -326,7 +326,7 @@ const exportedMethods = {
         if (title.length < 5 || title.length > 100) {
             throw new Error("Title must be between 5 and 100 characters.");
         }
-        return title;
+        return title.trim();
     },
 
     checkSchool(school) {
@@ -334,7 +334,7 @@ const exportedMethods = {
         if (school.length > 100) {
             throw new Error("School cannot be greater than 100 characters.");
         }
-        return school;
+        return school.trim();
     },
 
     checkMajor(major) {
@@ -342,7 +342,7 @@ const exportedMethods = {
         if (major.length > 100) {
             throw new Error("Major cannot be greater than 100 characters.");
         }
-        return major;
+        return major.trim();
     },
 
     checkLocation(location) {
@@ -359,7 +359,7 @@ const exportedMethods = {
             throw new Error("Location cannot be greater than 100 characters.");
         }
 
-        return location;
+        return location.trim();
     },
 
     checkGraduationDate(date) {
@@ -378,7 +378,7 @@ const exportedMethods = {
                 `Graduation year must be between 1950 and ${currentYear + 10}.`
             );
         }
-        return date;
+        return date.trim();
     },
 
     checkBio(bio) {
@@ -392,7 +392,7 @@ const exportedMethods = {
             throw new Error("Bio cannot contain <script> tags or HTML.");
         }
 
-        return bio;
+        return bio.trim();
     },
 
     checkCompany(company) {
@@ -400,7 +400,7 @@ const exportedMethods = {
         if (company.length > 100) {
             throw new Error("Company cannot be greater than 100 characters.");
         }
-        return company;
+        return company.trim();
     },
 
     checkCompanyName(companyName) {
@@ -412,7 +412,7 @@ const exportedMethods = {
         if (!regex.test(companyName)) {
             throw new Error("Company Name can only include letters, numbers, spaces, and the characters & . , ' -");
         }
-        return companyName;
+        return companyName.trim();
     },
 
     checkIndustry(industry) {
@@ -424,7 +424,7 @@ const exportedMethods = {
         if (!regex.test(industry)) {
             throw new Error("industry can only include letters, numbers, spaces, and the characters & . , ' -");
         }
-        return industry;
+        return industry.trim();
     },
 
     checkDesiredRoles(roles) {
@@ -443,7 +443,7 @@ const exportedMethods = {
             final.push(role);
         }
 
-        return final;
+        return final.trim();
     },
 
     checkInterests(interests) {
@@ -462,7 +462,7 @@ const exportedMethods = {
             final.push(interest);
         }
 
-        return final;
+        return final.trim();
     },
 
     checkLink(link) {
@@ -479,7 +479,7 @@ const exportedMethods = {
         if (link.length > 300) {
             throw new Error("A URL link cannot be greater than 300 characters.");
         }
-        return link
+        return link.trim();
     },
 
     checkLinks(links) {
@@ -525,7 +525,7 @@ const exportedMethods = {
             final.push({ label, url });
         }
 
-        return final;
+        return final.trim();
     },
 
     checkPhone(phone, id) {
@@ -554,7 +554,7 @@ const exportedMethods = {
                 throw new Error('Invalid phone format: ###-###-####');
             }
         }
-        return phone;
+        return phone.trim();
     },
 
     checkCompany(company) {
@@ -581,7 +581,7 @@ const exportedMethods = {
         if (htmlInjection.test(company)) {
             throw new Error("Company name cannot contain HTML.");
         }
-        return company;
+        return company.trim();
     },
 
     checkStatus(status) {
@@ -589,7 +589,7 @@ const exportedMethods = {
         if (status !== "Offer" && status !== "Rejected" && status !== "Applied") {
             throw new Error('Invalid application status, must be "Applied", "Offer", or "Rejected".')
         }
-        return status;
+        return status.trim();
     },
 
     checkPosition(position) {
@@ -617,7 +617,7 @@ const exportedMethods = {
             throw new Error("Position title cannot contain HTML.");
         }
 
-        return position;
+        return position.trim();
         },
     checkFutureDate(date) {
         if (typeof date !== "string") {
@@ -696,7 +696,7 @@ const exportedMethods = {
             );
         }
 
-        return date;
+        return date.trim();
     },
     // yyyy-MM-dd → mm/dd/yyyy
     toMMDDYYYY(dateStr) {
@@ -780,7 +780,7 @@ const exportedMethods = {
             );
         }
         console.log("Validated dateTime:", dateTime);
-        return dateTime;
+        return dateTime.trim();
     },
 
     toDatetimeLocal(dateString) {
