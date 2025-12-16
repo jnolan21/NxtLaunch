@@ -19,7 +19,5 @@
 //add profile pic to job listing [id]?
 
 
-//what happens to deleted listings?
-
 
 //DOCKER
