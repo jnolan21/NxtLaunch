@@ -65,7 +65,8 @@ export default function ListingDetailsPage() {
                     userId: user.userId,
                     company: listing.companyName,
                     position: listing.position,
-                    listingId: listing.listingId 
+                    listingId: listing.listingId,
+                    companyId: listing.companyId
                 }
             })
             await refetchUserApplications(); // refetch the users' applications to prevent stale data
