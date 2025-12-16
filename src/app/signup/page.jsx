@@ -7,20 +7,8 @@ import { useAuth } from "@/context/AuthContext";
 export default function Home() {
   const auth = useAuth();
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 dark:bg-white font-sans px-6">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-linear-to-b from-blue-50 to-white font-sans px-6">
       <main className="flex w-full max-w-4xl flex-col items-center justify-center gap-12 py-10">
-        {/* Logo */}
-        {/*
-        <Image
-          className="dark:invert"
-          src="/chestnuts.jpeg"
-          alt="NxtLaunch Logo"
-          width={250}
-          height={40}
-          priority
-        />
-        */}
-
 
         {/* Hero Section */}
         <div className="flex flex-col items-center text-center gap-6 sm:items-start sm:text-left">
@@ -35,18 +23,18 @@ export default function Home() {
         </div>
 
         {!auth.user && (
-          <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-0 relative border-2 py-15">
+          <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-0 relative bg-white rounded-2xl shadow-lg overflow-hidden">
 
             {/* Vertical Divider (Desktop) */}
-            <div className="hidden md:block absolute left-1/2 top-0 h-full w-px bg-zinc-300 dark:bg-zinc-700"></div>
+            <div className="hidden md:block absolute left-1/2 top-10 bottom-10 w-px bg-blue-100"></div>
 
             {/* LEFT SIDE — COMPANIES */}
-            <div className="flex flex-col items-center md:items-start text-center md:text-left gap-6 px-10">
-              <span className="text-xs font-semibold tracking-widest bg-zinc-200 dark:bg-zinc-700 px-3 py-1 rounded-full">
+            <div className="hover:shadow-md transition-shadow flex flex-col items-center md:items-start text-center md:text-left gap-6 px-10 py-12">
+              <span className="text-xs font-semibold tracking-widest bg-blue-100 text-blue-700 px-3 py-1 rounded-full">
                 BUSINESS
               </span>
 
-              <h1 className="text-3xl font-bold text-black dark:text-white">
+              <h1 className="text-3xl font-bold text-gray-900">
                 For <span className="italic">Companies</span>
               </h1>
 
@@ -56,27 +44,27 @@ export default function Home() {
               </p>
 
               <Link
-                href="signup/company"
-                className="mt-4 px-6 py-3 bg-black text-white rounded-md font-medium hover:bg-zinc-800 dark:hover:bg-zinc-900"
+                href="/signup/company"
+                className="mt-4 px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition"
               >
                 Signup
               </Link>
 
               <p className="text-sm mt-6 text-zinc-600 dark:text-zinc-400">
                 Have an account?{" "}
-                <Link href="/login/company" className="text-green-600 font-medium">
+                <Link href="/login/company" className="text-blue-600 font-medium hover:underline">
                   Log in
                 </Link>
               </p>
             </div>
 
             {/* RIGHT SIDE — APPLICANTS */}
-            <div className="flex flex-col items-center md:items-start text-center md:text-left gap-6 px-10">
-              <span className="text-xs font-semibold tracking-widest bg-zinc-200 dark:bg-zinc-700 px-3 py-1 rounded-full">
+            <div className="hover:shadow-md transition-shadow flex flex-col items-center md:items-start text-center md:text-left gap-6 px-10 py-12">
+              <span className="text-xs font-semibold tracking-widest bg-blue-100 text-blue-700 px-3 py-1 rounded-full">
                 Applicants
               </span>
 
-              <h1 className="text-3xl font-bold text-black dark:text-white">
+              <h1 className="text-3xl font-bold text-gray-900">
                 For <span className="italic">Applicants</span>
               </h1>
 
@@ -87,14 +75,14 @@ export default function Home() {
 
               <Link
                 href="/signup/applicant"
-                className="mt-4 px-6 py-3 bg-black text-white rounded-md font-medium hover:bg-zinc-800 dark:hover:bg-zinc-900"
+                className="mt-4 px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition"
               >
                 Signup
               </Link>
 
               <p className="text-sm mt-6 text-zinc-600 dark:text-zinc-400">
                 Have an account?{" "}
-                <Link href="/login/applicant" className="text-green-600 font-medium">
+                <Link href="/login/applicant" className="text-blue-600 font-medium hover:underline">
                   Log in
                 </Link>
               </p>
