@@ -13,4 +13,7 @@ COPY . .
 EXPOSE 3000
 
 # Run Next.js dev server (hot reload)
+
+=======
+# Install dependencies first in case package.json changed
 CMD ["sh", "-c", "npm install && npm run dev"]

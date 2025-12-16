@@ -27,9 +27,14 @@ export default function CreateApplicationModal({isOpen, onClose, refetch }){
     }
 
     const [createApplication] = useMutation(mutations.CREATE_APPLICATION, {
+        refetchQueries: [
+            {
+                query: mutations.GET_USER_APPLICATIONS,
+                variables: {userId}
+            },
+        ],
         onCompleted: () =>{
             setSuccess(true)
-            refetch?.()
             alert("Application created!")
             onClose()
 
