@@ -103,6 +103,15 @@ function ProfilePage() {
     try {
       await deleteApplicationListing({
         variables: { listingId },
+        update(cache){
+          cache.modify({
+            fields:{
+              getApplicationListingsByCompany(existingRefs = [], {readField}){
+                return existingRefs.filter((ref) => readField("listingId", ref) !== listingId)
+              }
+            }
+          })
+        }
         //cache
       });
       alert("Successfully deleted listing!");
