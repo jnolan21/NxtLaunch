@@ -36,22 +36,7 @@ const exportedMethods = {
 
     // Verifies that 'id' is a valid uuid
     checkId(id) {
-        if (id === undefined) {
-            throw new GraphQLError(`Id cannot be empty.`, {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        if (typeof id !== "string") {
-            throw new GraphQLError(`Id must be a string.`, {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        id = id.trim();
-        if (id.length === 0) {
-            throw new GraphQLError("Id cannot be a blank string.", {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
+        id = this.checkString(id, "Id");
         if (!validate(id)) {
             throw new GraphQLError(`Invalid UUID: ${id}`, {
                 extensions: {code: 'BAD_USER_INPUT'}
@@ -62,20 +47,15 @@ const exportedMethods = {
 
     // Verifies that 'name' is a string with no numbers and returns the trimed version of it
     checkName(name, str_name) {
-        if (name === undefined) {
-            throw new GraphQLError(`${str_name} cannot be empty.`, {
-                extensions: {code: 'BAD_USER_INPUT'}
+        name = this.checkString(name, str_name);
+        if (name.length < 2) {
+            throw new GraphQLError(`${str_name} must have at least 2 characters.`, {
+                extensions: {code: "BAD_USER_INPUT"}
             });
         }
-        if (typeof name !== 'string') {
-            throw new GraphQLError(`${str_name} must be a string.`, {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        name = name.trim();
-        if (name.length === 0) {
-            throw new GraphQLError(`${str_name} cannot be an empty string.`, {
-                extensions: {code: 'BAD_USER_INPUT'}
+        if (name.length > 25) {
+            throw new GraphQLError(`${str_name} cannot be longer than 25 characters.`, {
+                extensions: {code: "BAD_USER_INPUT"}
             });
         }
         for (let i = 0; i < name.length; i++) if (name[i] !== ' ' && !isNaN(name[i])) {
@@ -83,27 +63,27 @@ const exportedMethods = {
                 extensions: {code: 'BAD_USER_INPUT'}
             });
         }
+        const regularExpression = /^\p{L}+$/u;
+        // Loop through each character in the name
+        for (let c of name) {
+            if (('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || c === "'" || c === '-' || c === '.') {
+                continue
+            } else if (regularExpression.test(c)) {
+                // Any accented or international letter
+                continue;
+            } else {
+                // Character is not a letter or valid punctuation so throw an error
+                throw new GraphQLError(`${str_name} can only consist of letters or valid symbols (' - .)`, {
+                    extensions: {code: 'BAD_USER_INPUT'}
+                });
+            }
+        }
         return name;
     },
 
     // Verifies the username provided is valid
     checkUsername(username) {
-        if (username === undefined) {
-            throw new GraphQLError(`Username cannot be empty.`, {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        if (typeof username !== 'string') {
-            throw new GraphQLError(`Username must be a string.`, {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        username = username.trim();
-        if (username.length === 0) {
-            throw new GraphQLError(`Username cannot be an empty string.`, {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
+        username = this.checkString(username, 'Username');
         if (username.length > 50) {
             throw new GraphQLError(`Username can have no more than 50 characters.`, {
                 extensions: {code: 'BAD_USER_INPUT'}
@@ -121,22 +101,7 @@ const exportedMethods = {
 
     // Verifies that an email is of the form "*@*.*"
     checkEmail(email) {
-        if (email === undefined) {
-            throw new GraphQLError("Email cannot be blank", {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        if (typeof email !== 'string') {
-            throw new GraphQLError("Email must be a string.", {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        email = email.trim();
-        if (email.length === 0) {
-            throw new GraphQLError('Email cannot be an empty string.', {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
+        email = this.checkString(email, 'Email');
         if (email.length > 256) {
             throw new GraphQLError('Email must be less than 256 characters.', {
                 extensions: {code: 'BAD_USER_INPUT'}
@@ -155,22 +120,7 @@ const exportedMethods = {
 
     // Verifies that a password is valid: must have at least 12 characters, one uppercase letter, one lowercase letter, one number, and one symbol
     checkPassword(password) {
-        if (password === undefined) {
-            throw new GraphQLError('Password cannot be empty.', {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        if (typeof password !== 'string') {
-            throw new GraphQLError('Password must be a string.', {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        password = password.trim()
-        if (password.length === 0) {
-            throw new GraphQLError('Password cannot be an empty string.', {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
+        password = this.checkString(password, 'Password');
         if (password.length < 12) {
             throw new GraphQLError('Password must have at least 12 characters.', {
                 extensions: {code: 'BAD_USER_INPUT'}
@@ -272,22 +222,7 @@ const exportedMethods = {
 
     // Verifies a 'fileName' for S3
     checkFileName(fileName) {
-        if (fileName === undefined || fileName === null) {
-            throw new GraphQLError("File name must be provided.", {
-                extensions: {code: "BAD_USER_INPUT"}
-            });
-        }
-        if (typeof fileName !== 'string') {
-            throw new GraphQLError("File name must be a string.", {
-                extensions: {code: "BAD_USER_INPUT"}
-            });
-        }
-        fileName = fileName.trim();
-        if (fileName.length === 0) {
-            throw new GraphQLError("File name cannot be an empty string.", {
-                extensions: {code: "BAD_USER_INPUT"}
-            });
-        }
+        fileName = this.checkString(fileName, 'File name');
         // Prevent user's from maliciously performing path traversal or directory injection
         if (fileName.startsWith("/") || fileName.startsWith("\\") || fileName.includes("..")) {
             throw new GraphQLError("Invalid file name: directory injection and path traversal not allowed.", {
@@ -328,17 +263,7 @@ const exportedMethods = {
             'application/msword',
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         ];
-        if (fileType === undefined) {
-            throw new GraphQLError("File type cannot be empty.", {
-                extensions: {code: "BAD_USER_INPUT"}
-            });
-        }
-        if (typeof fileType !== 'string') {
-            throw new GraphQLError("File type must be a string.", {
-                extensions: {code: "BAD_USER_INPUT"}
-            });
-        }
-        fileType = fileType.trim();
+        fileType = this.checkString(fileType, "File type");
         if (!validFileTypes.includes(fileType)) {
             throw new GraphQLError(`Unsupported file type: ${fileType}`, {
                 extensions: {code: "BAD_USER_INPUT"}
@@ -416,17 +341,7 @@ const exportedMethods = {
         return value;
     },
     checkTitleName(title) {
-        if (title === undefined) {
-            throw new GraphQLError("Title cannot be empty.", {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        if (typeof title !== 'string') {
-            throw new GraphQLError("Title must be a string.", {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        title = title.trim();
+        title = this.checkString(title, "Title");
         if (title.length < 5 || title.length > 100) {
             throw new GraphQLError("Title must be between 5 and 100 characters.", {
                 extensions: {code: 'BAD_USER_INPUT'}
@@ -593,22 +508,7 @@ const exportedMethods = {
     },
     checkPhone(phone, id) {
         if (id !== undefined) id = checkId(id.toString());
-        if (phone === undefined) {
-            throw new GraphQLError('Phone cannot be blank.', {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        if (typeof phone !== 'string') {
-            throw new GraphQLError('Phone must be a string.', {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
-        phone = phone.trim();
-        if (phone.length === 0) {
-            throw new GraphQLError('Phone cannot be an empty string.', {
-                extensions: {code: 'BAD_USER_INPUT'}
-            });
-        }
+        phone = this.checkString(phone, "Phone");
         if (phone.length != 12) {
             throw new GraphQLError('Phone must be 12 characters long.', {
                 extensions: {code: 'BAD_USER_INPUT'}
@@ -659,17 +559,7 @@ const exportedMethods = {
         let finalTags = [];
         for (let tag of tags) {
             if (finalTags.length !== 0 && tag === "") continue;
-            if (typeof tag !== 'string') {
-                throw new GraphQLError("Each tag must be a string.", {
-                    extensions: {code: "BAD_USER_INPUT"}
-                });
-            }
-            tag = tag.trim();
-            if (tag.length === 0) {
-                throw new GraphQLError("Tags cannot be empty strings.", {
-                    extensions: {code: "BAD_USER_INPUT"}
-                });
-            }
+            tag = this.checkString(tag, 'Tag');
             if (tag.length > 30) {
                 throw new GraphQLError("Each tag cannot be greater than 30 characters.", {
                     extensions: {code: "BAD_USER_INPUT"}

@@ -15,16 +15,7 @@ const exportedMethods = {
     },
 
     checkId(id) {
-        if (id === undefined) {
-            throw new Error(`Id cannot be empty.`);
-        }
-        if (typeof id !== "string") {
-            throw new Error(`Id must be a string.`);
-        }
-        id = id.trim();
-        if (id.length === 0) {
-            throw new Error("Id cannot be a blank string.");
-        }
+        this.checkString(id, "Id");
         if (!validate(id)) {
             throw new Error(`Invalid UUID: ${id}`);
         }
@@ -32,35 +23,31 @@ const exportedMethods = {
     },
 
     checkName(name, str_name) {
-        if (name === undefined) {
-            throw new Error(`${str_name} cannot be empty.`);
+        name = this.checkString(name, str_name);
+        if (name.length < 2) {
+            throw new Error(`${str_name} must have at least 2 characters.`);
         }
-        if (typeof name !== "string") {
-            throw new Error(`${str_name} must be a string.`);
+        if (name.length > 25) {
+            throw new Error(`${str_name} cannot be longer than 25 characters.`);
         }
-        name = name.trim();
-        if (name.length === 0) {
-            throw new Error(`${str_name} cannot be an empty string.`);
-        }
-        for (let i = 0; i < name.length; i++) {
-            if (name[i] !== " " && !isNaN(name[i])) {
-                throw new Error(`Error: ${str_name} cannot contain numbers.`);
+        const regularExpression = /^\p{L}+$/u;
+        // Loop through each character in the name
+        for (let c of name) {
+            if (('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || c === "'" || c === '-' || c === '.') {
+                continue
+            } else if (regularExpression.test(c)) {
+                // Any accented or international letter
+                continue;
+            } else {
+                // Character is not a letter or valid punctuation so throw an error
+                throw new Error(`${str_name} can only consist of letters or valid symbols (' - .)`);
             }
         }
-        return name.trim();
+        return name;
     },
 
     checkUsername(username) {
-        if (username === undefined) {
-            throw new Error(`Username cannot be empty.`);
-        }
-        if (typeof username !== "string") {
-            throw new Error(`Username must be a string.`);
-        }
-        username = username.trim();
-        if (username.length === 0) {
-            throw new Error(`Username cannot be an empty string.`);
-        }
+        username = this.checkString(username, "Username");
         if (username.length > 50) {
             throw new Error(`Username can have no more than 50 characters.`);
         }
@@ -73,16 +60,7 @@ const exportedMethods = {
     },
 
     checkEmail(email) {
-        if (email === undefined) {
-            throw new Error("Email cannot be blank");
-        }
-        if (typeof email !== "string") {
-            throw new Error("Email must be a string.");
-        }
-        email = email.trim();
-        if (email.length === 0) {
-            throw new Error("Email cannot be an empty string.");
-        }
+        email = this.checkString(email, 'Email');
         if (email.length > 256) {
             throw new Error("Email must be less than 256 characters.");
         }
@@ -94,16 +72,7 @@ const exportedMethods = {
     },
 
     checkPassword(password) {
-        if (password === undefined) {
-            throw new Error("Password cannot be empty.");
-        }
-        if (typeof password !== "string") {
-            throw new Error("Password must be a string.");
-        }
-        password = password.trim();
-        if (password.length === 0) {
-            throw new Error("Password cannot be an empty string.");
-        }
+        password = this.checkString(password, "Password");
         if (password.length < 12) {
             throw new Error("Password must have at least 12 characters.");
         }
@@ -129,6 +98,7 @@ const exportedMethods = {
     },
 
     checkDate(date) {
+        date = this.checkString(date, "Date");
         if (typeof date !== "string") {
             throw new Error("'date' must be a string in the format mm/dd/yyyy");
         }
@@ -201,16 +171,7 @@ const exportedMethods = {
     },
 
     checkFileName(fileName) {
-        if (fileName === undefined || fileName === null) {
-            throw new Error("File name must be provided.");
-        }
-        if (typeof fileName !== "string") {
-            throw new Error("File name must be a string.");
-        }
-        fileName = fileName.trim();
-        if (fileName.length === 0) {
-            throw new Error("File name cannot be an empty string.");
-        }
+        fileName = this.checkString(fileName, 'File name');
         if (fileName.startsWith("/") || fileName.startsWith("\\") || fileName.includes("..")) {
             throw new Error(
                 "Invalid file name: directory injection and path traversal not allowed."
@@ -247,13 +208,7 @@ const exportedMethods = {
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         ];
 
-        if (fileType === undefined) {
-            throw new Error("File type cannot be empty.");
-        }
-        if (typeof fileType !== "string") {
-            throw new Error("File type must be a string.");
-        }
-        fileType = fileType.trim();
+        fileType = this.checkString(fileType, "File type");
 
         if (!validFileTypes.includes(fileType)) {
             throw new Error(`Unsupported file type: ${fileType}`);
@@ -316,13 +271,7 @@ const exportedMethods = {
     },
 
     checkTitleName(title) {
-        if (title === undefined) {
-            throw new Error("Title cannot be empty.");
-        }
-        if (typeof title !== "string") {
-            throw new Error("Title must be a string.");
-        }
-        title = title.trim();
+        title = this.checkString(title, "Title");
         if (title.length < 5 || title.length > 100) {
             throw new Error("Title must be between 5 and 100 characters.");
         }
@@ -530,16 +479,7 @@ const exportedMethods = {
 
     checkPhone(phone, id) {
         if (id !== undefined) id = checkId(id.toString());
-        if (phone === undefined) {
-            throw new Error('Phone cannot be blank.');
-        }
-        if (typeof phone !== 'string') {
-            throw new Error('Phone must be a string.');
-        }
-        phone = phone.trim();
-        if (phone.length === 0) {
-            throw new Error('Phone cannot be an empty string.');
-        }
+        phone = this.checkString(phone, "Phone");
         if (phone.length != 12) {
             throw new Error('Phone must be 12 characters long.');
         }
