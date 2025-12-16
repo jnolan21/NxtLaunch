@@ -20,6 +20,7 @@ import ProfilePicModal from './components/ProfilePicModal';
 import ProfileCropModal from './components/ProfileCropModal'
 import ViewProfilePicModal from './components/ViewProfilePicModal'
 import EditProfileModal from './components/EditProfileModal'
+import { ReturnValue } from '@aws-sdk/client-dynamodb';
 
 function ProfilePage() {
     const router = useRouter();
@@ -27,6 +28,8 @@ function ProfilePage() {
     const {id} = useParams();
     const [showSavedByModal, setShowSavedByModal] = useState(false)
     const [activeSavedBy, setActiveSavedBy] = useState([]);
+    
+    const [deleteApplicationListing] = useMutation(queries.DELETE_APPLICATION_LISTING)
     // Get the profile data for the user being viewed
     const {data, loading, error} = useQuery(queries.GET_COMPANY_PROFILE, {
         variables: {id}
@@ -86,6 +89,21 @@ function ProfilePage() {
     // Extract the user's data from the GraphQL query
     const company = data?.company;
 
+    const handleDeleteListing = async (listingId) => {
+        const confirmed = window.confirm("Are you sure you want to delete this listing? This cannot be undone.")
+        if(!confirmed) return;
+        try{
+            await deleteApplicationListing({
+                variables: {listingId},
+                //cache
+            })
+            alert("Successfully deleted listing!")
+        }
+        catch(e){
+            console.error(e)
+            alert("Failed to delete listing.")
+        }
+    }   
     // // Fetch the user's applications from DynamoDB
     // const {data: applicationData, loading: applicationsLoading} = useQuery(queries.GET_USER_APPLICATIONS, {
     //     variables: {
@@ -381,12 +399,25 @@ function ProfilePage() {
                                         {listing.position}
                                     </span>
                                 </Link>
-                                <button className={styles.savedCountButton}
-                                    onClick={()=>{
-                                        setActiveSavedBy(listing.savedBy || [])
-                                        setShowSavedByModal(true)
+                                <div className="flex items-center gap-3">
+                                <button
+                                    className={styles.savedCountButton}
+                                    onClick={() => {
+                                    setActiveSavedBy(listing.savedBy || []);
+                                    setShowSavedByModal(true);
                                     }}
-                                >Saved by {listing.savedCount ?? 0}</button>
+                                >
+                                    Saved by {listing.savedCount ?? 0}
+                                </button>
+
+                                <button
+                                    onClick={() => handleDeleteListing(listing.listingId)}
+                                    className="text-red-600 text-sm hover:underline"
+                                >
+                                    Delete
+                                </button>
+                                </div>
+
                             </li>
                         ))}
                     </ul>

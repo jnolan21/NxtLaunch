@@ -2568,6 +2568,52 @@ export const resolvers = {
         });
       }
     },
+    deleteApplicationListing: async(_, {listingId}, {req}) => {
+        listingId = validation.checkId(listingId)
+        const cookie = req.headers.get("cookie") || "";
+        const token = cookie.split("auth_token=")[1]?.split(";")[0];
+        if (!token) return null;
+
+        // 2) Verify JWT
+        let decodedJWT;
+        try {
+          decodedJWT = jwt.verify(token, process.env.JWT_SECRET);
+        } catch {
+          return null;
+        }
+        if(decodedJWT.role !== "COMPANY"){
+          throw new GraphQLError("Only companies can delete listings", {
+            extensions: { code: "FORBIDDEN" },
+          });
+        }
+        const listing = await dynamo.send(
+          new GetCommand({
+            TableName: "ApplicationListings",
+            Key: {listingId},
+          })
+        )
+        if(!listing.Item){
+          throw new GraphQLError("Listing not found", {
+            extensions: {code: "NOT_FOUND"},
+          })
+        }
+        if(listing.Item.companyId !== decodedJWT.companyId){
+            throw new GraphQLError("Not authorized to delete this listing", {
+            extensions: { code: "FORBIDDEN" },
+          });
+        }
+        await dynamo.send(
+          new DeleteCommand({
+            TableName: "ApplicationListings",
+            Key:{listingId},
+          })
+        )
+
+        //redis here
+        return true;
+
+
+    },
 
     deleteUser: async (_, { userId }, { req }) => {
       // 1) Make sure user trying to delete is an admin
