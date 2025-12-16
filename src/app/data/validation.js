@@ -81,6 +81,40 @@ const exportedMethods = {
         return name;
     },
 
+    checkPosition(position) {
+        position = this.checkString(position, "Position title");
+
+        // Ensure length requirement: 2 <= length <= 100
+        if (position.length < 2) {
+            throw new GraphQLError("Position title must be at least 2 characters long.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        if (position.length > 100) {
+            throw new GraphQLError("Position title cannot exceed 100 characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+
+        // Allow common job-title characters like letters, numbers, '.' ',' etc.
+        const regex = /^[a-zA-Z0-9 .,&'()\-\/]+$/;
+        if (!regex.test(position)) {
+            throw new GraphQLError("Position title contains invalid characters.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+
+        // Prevent HTML/script injection
+        const htmlInjection = /<[^>]*>|<\/[^>]*>/;
+        if (htmlInjection.test(position)) {
+            throw new GraphQLError("Position title cannot contain HTML.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+
+        return position.trim();
+    },
+
     // Verifies the username provided is valid
     checkUsername(username) {
         username = this.checkString(username, 'Username');

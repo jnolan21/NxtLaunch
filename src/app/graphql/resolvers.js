@@ -1605,8 +1605,9 @@ export const resolvers = {
 
       // 1) Validate input
       let userId = validation.checkId(args.userId);
-      let company = validation.checkString(args.company, "company");
-      let position = validation.checkString(args.position, "position");
+      let company = validation.checkCompanyName(args.company);
+      let position = validation.checkPosition(args.position);
+
       let listingId;
       if(args.listingId){
         listingId = validation.checkId(args.listingId)
