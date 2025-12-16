@@ -25,6 +25,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { userData, discussionData, notificationData } from "../data";
 import { create } from "domain";
 import { LambdaClient, InvokeCommand } from "@aws-sdk/client-lambda";
+import { CachedRouteKind } from "next/dist/server/response-cache";
 
 
 // DynamoDB table name
@@ -322,7 +323,16 @@ export const resolvers = {
     getApplicationListings: async () => {
       try {
         //add redis caching here
+        const cacheKey = "applicationListings"
+        const cached = await redis.get(cacheKey);
+        if (cached){
+          console.log("REDIS HIT", cacheKey)
+          return JSON.parse(cached)
 
+        }
+        else{
+          console.log("REDIS MISS", cacheKey)
+        }
         const res = await dynamo.send(
           new ScanCommand({
             TableName: "ApplicationListings",
@@ -337,7 +347,7 @@ export const resolvers = {
         }
 
         const listings = res.Items || [];
-
+        await redis.set(cacheKey, JSON.stringify(listings), "EX", 300);
         return listings;
       } catch (e) {
         console.log("Error fetching application listings: ", e.message);
@@ -352,7 +362,13 @@ export const resolvers = {
 
     getApplicationListingsByCompany: async (_, {companyId}) => {
       companyId = validation.checkId(companyId)
+      const cacheKey = `companyListings:${companyId}`
+
       try{
+        const cached = await redis.get(cacheKey)
+        if(cached){
+          return JSON.parse(cached)
+        }
         const res = await dynamo.send(
           new QueryCommand({
             TableName: "ApplicationListings",
@@ -363,7 +379,9 @@ export const resolvers = {
             },
           })
         )
-        return res.Items || []
+         const listings =  res.Items || []
+        await redis.set(cacheKey, JSON.stringify(listings), "EX", 300)
+        return listings
       }
       catch(e){
         console.error("Error fetching listings by company:", e.message)
@@ -376,9 +394,11 @@ export const resolvers = {
     //get a specific application listing
     getApplicationListing: async (_, { listingId }) => {
       listingId = validation.checkId(listingId)
+      const cacheKey = `listingId:${listingId}`
       try {
         //add redis here
-
+        const cached = await redis.get(cacheKey)
+        if(cached) return JSON.parse(cached)
         const res = await dynamo.send(
           new GetCommand({
             TableName: "ApplicationListings",
@@ -390,6 +410,7 @@ export const resolvers = {
             extensions: { code: "NOT_FOUND" },
           });
         //redis
+        await redis.set(cacheKey, JSON.stringify(res.Item), "EX", 300)
         return res.Item;
       } catch (e) {
         console.log("Error fetching listing:", e.message);
@@ -2180,6 +2201,8 @@ export const resolvers = {
           })
         );
         //redis
+        await redis.del("applicationListings")
+        await redis.del(`companyListings:${args.companyId}`)
         return item;
       } catch (e) {
         console.error("Error creating listing:", e.message);
@@ -2223,6 +2246,9 @@ export const resolvers = {
           })
         );
         updatedListing = res.Attributes;
+        await redis.del("applicationListings");
+        await redis.del(`companyListings:${updatedListing.companyId}`);
+        await redis.del(`listingId:${listingId}`);
         return updatedListing;
       } catch (e) {
         throw new GraphQLError(`Error updating listing: ${e.message}`, {
@@ -2811,6 +2837,9 @@ export const resolvers = {
             Key:{listingId},
           })
         )
+        await redis.del("applicationListings");
+        await redis.del(`companyListings:${decodedJWT.companyId}`);
+        await redis.del(`listingId:${listingId}`);
 
         //redis here
         return true;

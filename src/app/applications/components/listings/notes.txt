@@ -5,23 +5,11 @@
 
 //loading?
 
-//fix alications not showing on profile immediately 
 
-
-
-//capitalzie company name and company positon, first letter of descriptipoon. 
-
-//deleting a post needs to show automatically 
 
 //application link
 
 //capitalize user first and last name on sign in
-
-
-
-//if expired posting, (from company page) note that when they click on it.
-also users may be able to navigate to this page.. is that ok? (thru enterring manual URL )
-
 
 
 //clicking back into application does not idsable button 
@@ -30,8 +18,6 @@ also users may be able to navigate to this page.. is that ok? (thru enterring ma
 
 //add profile pic to job listing [id]?
 
-
-//what happens to deleted listings?
 
 
 //DOCKER
