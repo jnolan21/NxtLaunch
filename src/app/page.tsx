@@ -229,7 +229,7 @@ export default function Home() {
             transition={{ delay: 0.1, duration: 0.6 }}
           >
             Connect. Learn.
-            <span className="text-blue-600"> Launch Your Future.</span>
+            <br/><span className="text-blue-600"> Launch Your Future.</span>
           </motion.h1>
           <motion.p className="text-lg text-gray-600 max-w-xl"
             initial={{ opacity: 0 }}

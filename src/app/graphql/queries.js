@@ -434,6 +434,7 @@ const GET_USER_APPLICATIONS = gql`
     getUserApplications(userId: $userId) {
       appId
       userId
+      listingId
       company
       position
       status

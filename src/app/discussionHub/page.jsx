@@ -12,6 +12,8 @@ import SortBar from "./components/sortBar";
 
 function DiscussionHub() {
   const { data, loading, error } = useQuery(queries.GET_ALL_DISCUSSIONS);
+  console.log("DiscussionHub render", { loading, error, data });
+
   const [showModal, setShowModal] = useState(false);
   const { user } = useAuth();
   const [isVisible, setIsVisible] = useState(25);
@@ -26,11 +28,11 @@ function DiscussionHub() {
   if (loading) return <p>Loading discussions...</p>;
   if (error) return <p>Error loading discussions: {error.message}</p>;
 
-  // console.log("User Data in Discussion Hub:");
-  // console.log(userData);
+  //console.log("User Data in Discussion Hub:");
+  //console.log(userData);
 
 
-  const discussions = data.getAllDiscussions;
+  const discussions = data.getAllDiscussions || [];
   console.log("DISCUSSIONS DIRECT:", discussions)
   let sortedDiscussions = [...discussions];
 
@@ -142,8 +144,8 @@ function DiscussionHub() {
               <Link href={`/profile/${discussion.author.userId}`} className={styles.viewLink}>
               {discussion.author.firstName}{" "}{discussion.author.lastName}
               </Link>
-              {" "}| Posted on:{" "} | Likes: {discussion.likeCount} | Replies: {discussion.replyCount} | Views: {discussion.views} |
-              {new Date(discussion.createdAt).toLocaleDateString()}
+              {" "}| Posted on: {new Date(discussion.createdAt).toLocaleDateString()} | Likes: {discussion.likeCount} | Replies: {discussion.replyCount} | Views: {discussion.views} |
+              
             </p>
 
             <Link

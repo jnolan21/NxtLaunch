@@ -55,3 +55,5 @@ also users may be able to navigate to this page.. is that ok? (thru enterring ma
 //clicking back into application does not idsable button 
 
 //capitialize location and company name on creation?
+
+//add profile pic to job listing [id]?

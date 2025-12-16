@@ -1,16 +1,29 @@
 
 
-
 .buttonPrimary{
-    background-color: #3b82f6;
+    background-color: #0352d1;
     color:white;
     border-radius: 14px;
-    padding: 6px;
+    padding: 20px;
     margin-top: 10px;
     margin-left: 5px;
+    width: 100%;
 }
+
+.buttonPrimary:hover{
+  cursor: pointer;
+}
+
 .title{
   margin-left: 10px;
+  font-weight: bold;
+  color:#033688;
+  font-size: 2rem;
+  font-style: italic;
+}
+
+.deadline{
+  color: #292828;
 }
 
 
@@ -125,13 +138,19 @@ position: fixed;
 }
 
 .position {
-  font-size: 1.25rem;
-  margin-bottom: 6px;
+  font-size: 1.55rem;
+  margin-bottom: 0px;
+  font-weight: bold;
 }
 
-.company {
-  font-size: 1rem;
+.company,.company2{
+  font-size: 1.5rem;
   color: #555;
+  font-style: italic;
+
+}
+.company:hover{
+  text-decoration: underline;
 }
 
 
@@ -157,7 +176,8 @@ position: fixed;
 .details p {
     margin-bottom: 0.75rem;
     line-height: 1.6;
-    color:blue
+    color:blue;
+    margin-top: 5px;
 }
 
 .timestamps {
@@ -184,6 +204,7 @@ position: fixed;
   border-radius: 6px;
   font-size: medium;
   font-weight: bold;
+  padding-bottom: 10px;
 
 }
 .appliedButton:disabled {
@@ -195,18 +216,37 @@ position: fixed;
 
 
 .externalApplyButton {
-  display: block;
-  padding: 10px 16px;
   background-color: #2563eb;
   color: white;
   text-align: center;
-  border-radius: 6px;
+  border-radius: 20px;
   text-decoration: none;
   font-weight: 600;
-  margin: auto;
-  margin-bottom: 10px;
+  text-decoration: underline;
+  font-size: medium;
+  padding: 10px;
+  padding-right: 30px;
+  padding-left: 30px;
+  margin-top: 5px;
+  padding-bottom: 10px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .externalApplyButton:hover {
   background-color: #1e40af;
 }
+.applyActions {
+  display: flex;
+  flex-direction: column;   /* 👈 stack */
+  gap: 10px;
+  width: 100%;
+}
+
+.createUpd{
+  margin-top: 10px;
+}
+
+

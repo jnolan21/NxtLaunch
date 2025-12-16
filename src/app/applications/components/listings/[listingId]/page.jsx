@@ -6,6 +6,8 @@ import { useParams } from "next/navigation";
 import styles from '../styling.module.css';
 import {useAuth} from "@/context/AuthContext";
 import {useState} from 'react'
+import Link from "next/link";
+
 
 export default function ListingDetailsPage() {
     const {user} = useAuth();
@@ -62,17 +64,43 @@ export default function ListingDetailsPage() {
             app.company === listing.companyName && 
             app.position === listing.position
     )
+    
+    const today = new Date()
+    today.setHours(0,0,0,0)
+    function isActive(deadline) {
+        deadline = new Date(listing.deadline)
+        return deadline >= today;
+    }
+   
+    
 
 
     return (
         <div className={styles.container}>
             <h1 className={styles.position}>{listing.position}</h1>
-            <h3 className={styles.company}>{listing.companyName}</h3>
+            <Link
+          href={`/companyProfile/${listing.companyId}`}
+          className={styles.company}
+        >
+          {listing.companyName}
+        </Link>
             <div className={styles.details}>
                 <p><strong>Description:</strong> {listing.description}</p>
-                <p><strong>Deadline:</strong> {new Date(listing.deadline).toLocaleDateString()}</p>
+                <p className={styles.deadline}><strong>Deadline:</strong> {new Date(listing.deadline).toLocaleDateString()}</p>
                 {listing.pay && <p><strong>Pay:</strong> {listing.pay}</p>}
             </div>
+
+
+
+            <p className={styles.createUpd}><strong>Created:</strong> {new Date(listing.createdAt).toLocaleDateString()}</p>
+            <p ><strong>Updated:</strong> {new Date(listing.updatedAt).toLocaleDateString()}</p>
+            
+            <div className={styles.applyActions}>
+            {user?.role !== "COMPANY" && (
+                <button onClick = {handleApply} className={styles.appliedButton} disabled = {applying || hasApplied || appliedLocally || !isActive(listing.deadline)}>
+                    {hasApplied || appliedLocally ? "Already Added" : applying? "Adding...": !isActive(listing.deadline)? "Expired": "Add to Applications"}
+                </button>
+            )}
             {listing.link && (
                 <div className={styles.applySection}>
                     <a
@@ -85,15 +113,7 @@ export default function ListingDetailsPage() {
                     </a>
                 </div>
                 )}
-
-
-            <p><strong>Created:</strong> {new Date(listing.createdAt).toLocaleDateString()}</p>
-            <p><strong>Updated:</strong> {new Date(listing.updatedAt).toLocaleDateString()}</p>
-            {user?.role !== "COMPANY" && (
-                <button onClick = {handleApply} className={styles.appliedButton} disabled = {applying || hasApplied || appliedLocally}>
-                    {hasApplied || appliedLocally ? "Already Added" : applying? "Adding...": "Add to Applications"}
-                </button>
-            )}
+        </div>
         </div>
     );
 }

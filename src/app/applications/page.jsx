@@ -8,9 +8,7 @@ export default function Applications() {
 
     return (
     <div >
-
       <CreateApplication />
-
     </div>
   );
   

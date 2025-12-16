@@ -87,8 +87,8 @@ export default function ApplicationsPage(){
                         className={styles.listingCard}
                     >
                         <h3 className={styles.position}><strong>{app.position}</strong></h3>
-                        <p className={styles.company}>{app.companyName}</p>
-                        <p className={styles.company}><strong>Deadline:</strong>{new Date(app.deadline).toLocaleDateString()}</p>
+                        <p className={styles.company2}>{app.companyName}</p>
+                        <p className={styles.deadline}><strong>Deadline:</strong>{new Date(app.deadline).toLocaleDateString()}</p>
                     </Link>
                 ))}
             </div>
