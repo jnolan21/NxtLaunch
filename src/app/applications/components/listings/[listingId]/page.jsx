@@ -47,9 +47,11 @@ export default function ListingDetailsPage() {
         variables: { listingId },
         skip: !isCompanyOwner,
     });
-    //if (!listing) notFound()
+
     if (!listingId) return <p>Loading...</p>;
     if (listingLoading) return <p>Loading...</p>;
+    if (!listing){
+        notFound()}
     if (error) return <p>Error loading listing.</p>;
     
 
