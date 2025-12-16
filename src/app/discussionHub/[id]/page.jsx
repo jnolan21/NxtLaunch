@@ -11,6 +11,7 @@ import Link from "next/link";
 import ReplyItem from "../components/replyItem";
 import CreateReply from "../components/createReply";
 import EditModal from "../../profile/[id]/components/EditModal.jsx";
+import { motion } from "framer-motion";
 
 function DiscussionById() {
   const { id } = useParams();
@@ -130,7 +131,11 @@ function DiscussionById() {
 
 
   return (
-    <div className={styles.threadContainer} style={{ position: 'relative' }}>
+    <motion.div className={styles.threadContainer}
+      initial={{opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+    >
       {/* Edit Button - Only show if user owns this discussion */}
       {user && discussion.author.userId === user.userId && (
         <button
@@ -249,8 +254,14 @@ function DiscussionById() {
       ) : replyTree.length === 0 ? (
         <p className={styles.noReplies}>No replies yet. Be the first!</p>
       ) : (
-        replyTree.map((reply) => (
-          <ReplyItem key={reply.replyId} reply={reply} discussionId={id} />
+        replyTree.map((reply, i) => (
+          <motion.div key={reply.replyId}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.05 }}
+          >
+            <ReplyItem reply={reply} discussionId={id} />
+          </motion.div>
         ))
       )}
 
@@ -266,7 +277,7 @@ function DiscussionById() {
           setShowEditModal={setShowEditModal}
         />
       )}
-    </div>
+    </motion.div>
   );
 }
 
