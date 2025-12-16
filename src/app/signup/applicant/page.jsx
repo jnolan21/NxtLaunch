@@ -63,22 +63,22 @@ function ApplicantSignup() {
         let email, username, firstName, lastName, password, confirmPassword;
         console.log(formData)
         try {
-            email = helpers.checkEmail(formData.email);
+            email = helpers.checkEmail(formData.email).trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
         try {
-            username = helpers.checkUsername(formData.username);
+            username = helpers.checkUsername(formData.username).trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
         try {
-            firstName = helpers.checkName(formData.firstName);
+            firstName = helpers.checkName(formData.firstName).trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
         try {
-            lastName = helpers.checkName(formData.lastName);
+            lastName = helpers.checkName(formData.lastName).trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
