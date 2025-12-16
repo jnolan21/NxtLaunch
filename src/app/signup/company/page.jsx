@@ -80,6 +80,7 @@ function CompanySignup() {
         if (password !== confirmPassword) {
             tempErrors.push("Passwords do not match.");
         }
+        console.log("DATA POST VALIDATION:", {companyName, industry, website, email, location, password, confirmPassword});
         console.log(tempErrors)
 
         if (tempErrors.length > 0) {

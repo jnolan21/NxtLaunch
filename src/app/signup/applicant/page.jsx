@@ -35,13 +35,15 @@ function ApplicantSignup() {
         // Registration unsuccessful
         onError: (e) => {
             // Get the 'errors'
+            //console.log("ERRRRRRRROR:", e?.graphQLErrors)
             const backendErrorsObject = e?.graphQLErrors?.[0];
             const validationErrors = backendErrorsObject?.extensions?.errors;
+            console.log("VALIDATION ERRORS", validationErrors)
             // 1) Validation errors array
             if (Array.isArray(validationErrors)) {
                 setMessage("");
                 setErrors(validationErrors);
-                console.log(`Backend error -`, validationErrors);
+                //console.log(`Backend error -`, validationErrors);
                 return;
             }
             // 2) Backend error was from Dynamo, so it didn't return 'errors' array
@@ -61,24 +63,29 @@ function ApplicantSignup() {
         // 1) Input validation
         let tempErrors = [];
         let email, username, firstName, lastName, password, confirmPassword;
+        // Call the GraphQL mutation
         console.log(formData)
         try {
-            email = helpers.checkEmail(formData.email).trim();
+            email = helpers.checkEmail(formData.email);
+            email = email.trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
         try {
-            username = helpers.checkUsername(formData.username).trim();
+            username = helpers.checkUsername(formData.username);
+            username = username.trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
         try {
-            firstName = helpers.checkName(formData.firstName).trim();
+            firstName = helpers.checkName(formData.firstName, 'First name');
+            firstName = firstName.trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
         try {
-            lastName = helpers.checkName(formData.lastName).trim();
+            lastName = helpers.checkName(formData.lastName, 'Last name');
+            lastName = lastName.trim();
         } catch (e) {
             tempErrors.push(e.message);
         }
@@ -91,7 +98,8 @@ function ApplicantSignup() {
         if (password !== confirmPassword) {
             tempErrors.push("Passwords do not match.");
         }
-        console.log(tempErrors)
+        console.log("DATA POST VALIDATION:", {email, username, firstName, lastName, password, confirmPassword});
+        //console.log(tempErrors)
 
         if (tempErrors.length > 0) {
             console.log("Frontend register errors!")
