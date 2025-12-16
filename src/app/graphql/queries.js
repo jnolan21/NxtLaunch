@@ -413,11 +413,13 @@ const CREATE_APPLICATION = gql`
     $company: String!
     $position: String!
     $listingId: ID
+    $companyId: ID
   ) {
-    createApplication(userId: $userId, company: $company, position: $position, listingId: $listingId) {
+    createApplication(userId: $userId, company: $company, position: $position, listingId: $listingId, companyId: $companyId) {
       userId
       appId
       company
+      companyId
       position
       status
       created_at
@@ -436,6 +438,7 @@ const GET_USER_APPLICATIONS = gql`
       userId
       listingId
       company
+      companyId
       position
       status
       created_at

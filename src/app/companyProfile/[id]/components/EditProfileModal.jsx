@@ -65,33 +65,33 @@ function EditProfileModal(props){
         let companyName, email, industry, website, location, bio;
 
         try {
-            companyName = helpers.checkName(formData.companyName);
+            companyName = helpers.checkName(formData.companyName).trim();
         } catch (e) {
             validationErrors['companyName'] = e.message;
         }
         try {
-            email = helpers.checkEmail(formData.email);
+            email = helpers.checkEmail(formData.email).trim();
         } catch (e) {
             validationErrors['email'] = e.message;
         }
         try {
-            industry = helpers.checkName(formData.industry);
+            industry = helpers.checkName(formData.industry).trim();
         } catch (e) {
             validationErrors['insdustry'] = e.message;
         }
         try {
-            website = helpers.checkLink(formData.website);
+            website = helpers.checkLink(formData.website).trim();
         } catch (e) {
             validationErrors['website'] = e.message;
         }
         try {
-            if (formData.bio) bio = helpers.checkBio(formData.bio);
+            if (formData.bio) bio = helpers.checkBio(formData.bio).trim();
             else bio = "";
         } catch (e) {
             validationErrors['bio'] = e.message;
         }
         try {
-            if (formData.location) location = helpers.checkLocation(formData.location);
+            if (formData.location) location = helpers.checkLocation(formData.location).trim();
         } catch (e) {
             validationErrors['location'] = e.message;
         }

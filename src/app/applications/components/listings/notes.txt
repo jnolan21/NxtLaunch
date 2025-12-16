@@ -1,6 +1,5 @@
 
 
-//data validation
 //redis (get app listings, get app listings by company, ?delete listing, ?update listing, ?create listing )
 //tying apps to users
 
@@ -13,12 +12,8 @@
 //fix alications not showing on profile 
 
 
-//companies and users cannot share emails?
 
 
-//fix date input for companies 
-
-//fix glitch 
 
 //let users add postings to profile 
 
@@ -34,7 +29,7 @@
 
 //link app table to job posting? think abotu deletes and sstuff
 
-//allow companies to edit or delete job postings 
+//allow companies to edit  job postings 
 
 //duplicate personal applications?
 
@@ -42,15 +37,11 @@
 
 //does logging in reveal too much info?
 
-//company lsitings on user profile page cannot be editbale 
 
 //if expired posting, (from company age) note that when they click on it.
 also users may be able to navigate to this page.. is that ok? (thru enterring manual URL )
 
-//add deadline & null to applications table?
 
-
-//url applcaitikn , just disable button if expired
 
 //clicking back into application does not idsable button 
 

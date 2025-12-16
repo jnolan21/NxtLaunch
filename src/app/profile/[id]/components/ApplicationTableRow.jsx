@@ -1,6 +1,8 @@
 import { useState } from "react";
 import styles from "./styling.module.css";
 import helpers from "@/lib/helpers";
+import Link from "next/link";
+
 
 function ApplicationTableRow({ currentPageData, updateAppField, fieldErrors }) {
   const [editingDict, setEditingDict] = useState({});
@@ -17,19 +19,42 @@ function ApplicationTableRow({ currentPageData, updateAppField, fieldErrors }) {
     const isHovering = hoveringDict[key] ?? false;
     const isListingLocked = app.listingId && (col.key === "company" || col.key === "position");
     // If the column is either 'updated_at' or 'created_at' don't let the user edit them
-    if (col.editable === false || isListingLocked) {
-      return (
-        <td key={key} className="px-4 py-2 border border-gray-200 text-gray-600 cursor-not-allowed"
-        title={
-        isListingLocked
-          ? "This field is locked because this application came from a listing"
-          : undefined
-      }>
-          {value}
-        </td>
-      );
-    }
+    //user can click on company and view company profile or on position to view the listing  
+    if (isListingLocked) {
+        const href =
+          col.key === "company"
+            ? `/companyProfile/${app.companyId}`
+            : `/applications/components/listings/${app.listingId}`;
 
+        const title =
+          col.key === "company"
+            ? "View company profile"
+            : "View job listing";
+
+        return (
+          <td
+            key={key}
+            className="px-4 py-2 border border-gray-200 text-blue-600 hover:underline"
+            title={title}
+          >
+            <Link href={href}>
+              {value}
+            </Link>
+          </td>
+        );
+      }
+
+
+if (col.editable === false) {
+  return (
+    <td
+      key={key}
+      className="px-4 py-2 border border-gray-200 text-gray-600"
+    >
+      {value}
+    </td>
+  );
+}
 
 
     // Output to display if the user is editing vs. not editing the cell
