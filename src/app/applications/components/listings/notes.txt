@@ -57,3 +57,9 @@ also users may be able to navigate to this page.. is that ok? (thru enterring ma
 //capitialize location and company name on creation?
 
 //add profile pic to job listing [id]?
+
+
+//middleware ot check if company is validated so their profile cannot be viewab el 
+
+
+//what happens to deleted listings?

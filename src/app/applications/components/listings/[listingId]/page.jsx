@@ -7,6 +7,7 @@ import styles from '../styling.module.css';
 import {useAuth} from "@/context/AuthContext";
 import {useState} from 'react'
 import Link from "next/link";
+import {notFound} from "next/navigation"
 
 
 export default function ListingDetailsPage() {
@@ -30,13 +31,14 @@ export default function ListingDetailsPage() {
     const [createApplication, {loading: applying}] = useMutation(
         queries.CREATE_APPLICATION
     )
-    
+        const listing = data?.getApplicationListing;
+    if (!listing) notFound()
     if (!listingId) return <p>Loading...</p>
     if(listingLoading) return <p>Loading...</p>
     if (error) return <p>Error loading listing.</p>;
     
 
-    const listing = data?.getApplicationListing;
+
     const handleApply = async () => {
         if(!user || !listing) return;
         try{
