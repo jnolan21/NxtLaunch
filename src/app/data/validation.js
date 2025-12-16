@@ -507,8 +507,7 @@ const exportedMethods = {
             });
         }
         let finalLinks = [];
-        // Regex source: https://stackoverflow.com/questions/8667070/javascript-regular-expression-to-validate-url
-        const regex = /^(https?:\/\/)([\w-]+\.)+[\w-]{2,}(\/[\w\-._~:/?#[\]@!$&'()*+,;=]*)?$/i;
+
         for (let link of links) {
             if (typeof link !== 'object' || link === null) {
                 throw new GraphQLError("Each link must be an object with {label: url}.", {
@@ -525,23 +524,13 @@ const exportedMethods = {
                 });
             }
             // Check URL
-            url = this.checkString(url, "Link URL");
-            if (!regex.test(url)) {
-                throw new GraphQLError(`Invalid URL link format for URL: ${url}`, {
-                    extensions: {code: "BAD_USER_INPUT"}
-                });
-            }
-            if (url.length > 300) {
-                throw new GraphQLError("Each URL cannot be greater than 300 characters.", {
-                    extensions: {code: "BAD_USER_INPUT"}
-                });
-            }
+            url = this.checkLink(url);
             finalLinks.push({label, url});
         }
         return finalLinks;
     },
     checkPhone(phone, id) {
-        if (id !== undefined) id = checkId(id.toString());
+        if (id !== undefined) id = this.checkId(id.toString());
         phone = this.checkString(phone, "Phone");
         if (phone.length != 12) {
             throw new GraphQLError('Phone must be 12 characters long.', {
@@ -669,30 +658,60 @@ const exportedMethods = {
         }
         return content;
     },
+
     checkLink(link) {
         link = this.checkString(link, "Link");
         // If missing https:// protocol, automatically prepend https://
         if (!/^https?:\/\//i.test(link)) {
             link = "https://" + link;
         }
-        // Make sure the 'link' is a valid URL
-        const regex = /^(https?:\/\/)([\w-]+\.)+[\w-]{2,}(\/[\w\-._~:/?#[\]@!$&'()*+,;=]*)?$/i;
-        if (!regex.test(link)) {
-            throw new GraphQLError(`Invalid URL link format for URL: ${link}`, {
+        let url;
+        try {
+            url = new URL(link);
+        } catch (e) {
+            throw new GraphQLError(`Invalid URL format for: ${link}`, {
                 extensions: {code: "BAD_USER_INPUT"}
             });
         }
+        // Make sure it begins with http or https
+        if (!["https:", "http:"].includes(url.protocol)) {
+            throw new GraphQLError("URL must start with http:// or https://", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        // Must start with www.
+        if (!url.hostname.startsWith("www.")) {
+            throw new GraphQLError("URL must start with www.", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        // Must have a domain body and valid ending like .com
+        const partsOfHostname = url.hostname.split(".");
+        if (partsOfHostname.length < 3) {
+            throw new GraphQLError("URL must include a valid domain and ending (ex. www.nxtlaunch.com).", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+        // Must end with a valid ending like .com
+        if (partsOfHostname.at(-1).length < 2) {
+            throw new GraphQLError("URL must have a valid domain ending (i.e. '.com', '.gov', '.org', etc.).", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
+        }
+
         if (link.length > 300) {
             throw new GraphQLError("A URL link cannot be greater than 300 characters.", {
                 extensions: {code: "BAD_USER_INPUT"}
             });
         }
-        return link
+        return url.href;
     },
 
     checkFutureDate(date) {
         if (typeof date !== "string") {
-            throw new Error("'date' must be a string in the format mm/dd/yyyy");
+            throw new GraphQLError("'date' must be a string in the format mm/dd/yyyy", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
         }
 
         const maxYear = new Date().getFullYear() + 10;
@@ -706,18 +725,26 @@ const exportedMethods = {
         const year = Number(date.substring(6, 10));
 
         if (date.length !== 10 || isNaN(month) || isNaN(day) || isNaN(year)) {
-            throw new Error("'date' must be of the format: mm/dd/yyyy");
+            throw new GraphQLError("'date' must be of the format: mm/dd/yyyy", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
         }
         if (date[2] !== "/" || date[5] !== "/") {
-            throw new Error("'date' must be of the format: mm/dd/yyyy");
+            throw new GraphQLError("'date' must be of the format: mm/dd/yyyy", {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
         }
 
         if (year < new Date().getFullYear() || year > maxYear) {
-            throw new Error(`'date' must be between today and ${maxDate}`);
+            throw new GraphQLError(`'date' must be between today and ${maxDate}`, {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
         }
 
         if (month < 1 || month > 12) {
-            throw new Error(`'date' has an invalid month`);
+            throw new GraphQLError(`'date' has an invalid month`, {
+                extensions: {code: "BAD_USER_INPUT"}
+            });
         }
 
         let monthToDays = {
@@ -841,7 +868,6 @@ const exportedMethods = {
                 `'dateTime' must be the current date/time or a future date/time`
             );
         }
-        console.log("Validated dateTime:", dateTime);
         return dateTime;
     },
 };

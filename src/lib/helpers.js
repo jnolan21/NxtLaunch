@@ -344,21 +344,12 @@ const exportedMethods = {
         return bio.trim();
     },
 
-    checkCompany(company) {
-        company = this.checkString(company, "Company");
-        if (company.length > 100) {
-            throw new Error("Company cannot be greater than 100 characters.");
-        }
-        return company.trim();
-    },
-
     checkCompanyName(companyName) {
         companyName = this.checkString(companyName, "Company Name");
         if (companyName.length > 100) {
             throw new Error("Company Name cannot be greater than 100 characters.")
         }
         const regex = /^[a-zA-Z0-9 &.,'-]+$/;
-        console.log(companyName)
         if (!regex.test(companyName)) {
             throw new Error("Company Name can only include letters, numbers, spaces, and the characters & . , ' -");
         }
@@ -393,7 +384,7 @@ const exportedMethods = {
             final.push(role);
         }
 
-        return final.trim();
+        return final;
     },
 
     checkInterests(interests) {
@@ -412,7 +403,7 @@ const exportedMethods = {
             final.push(interest);
         }
 
-        return final.trim();
+        return final;
     },
 
     checkLink(link) {
@@ -421,15 +412,34 @@ const exportedMethods = {
         if (!/^https?:\/\//i.test(link)) {
             link = "https://" + link;
         }
-        // Make sure the 'link' is a valid URL
-        const regex = /^(https?:\/\/)([\w-]+\.)+[\w-]{2,}(\/[\w\-._~:/?#[\]@!$&'()*+,;=]*)?$/i;
-        if (!regex.test(link)) {
-            throw new Error(`Invalid URL link format for URL: ${link}`)
+        let url;
+        try {
+            url = new URL(link);
+        } catch (e) {
+            throw new Error(`Invalid URL format for: ${link}`);
         }
+        // Make sure it begins with http or https
+        if (!["https:", "http:"].includes(url.protocol)) {
+            throw new Error("URL must start with http:// or https://");
+        }
+        // Must start with www.
+        if (!url.hostname.startsWith("www.")) {
+            throw new Error("URL must start with www.");
+        }
+        // Must have a domain body and valid ending like .com
+        const partsOfHostname = url.hostname.split(".");
+        if (partsOfHostname.length < 3) {
+            throw new Error("URL must include a valid domain and ending (ex. www.nxtlaunch.com).");
+        }
+        // Must end with a valid ending like .com
+        if (partsOfHostname.at(-1).length < 2) {
+            throw new Error("URL must have a valid domain ending (i.e. '.com', '.gov', '.org', etc.).");
+        }
+
         if (link.length > 300) {
             throw new Error("A URL link cannot be greater than 300 characters.");
         }
-        return link.trim();
+        return url.href;
     },
 
     checkLinks(links) {
@@ -438,48 +448,29 @@ const exportedMethods = {
         }
 
         let final = [];
-        const regex =
-            /^(https?:\/\/)([\w-]+\.)+[\w-]{2,}(\/[\w\-._~:/?#[\]@!$&'()*+,;=]*)?$/i;
 
         for (let link of links) {
             if (typeof link !== "object" || link === null) {
-                throw new Error(
-                    "Each link must be an object with {label, url}."
-                );
+                throw new Error("Each link must be an object with {label, url}.");
             }
 
             let { label, url } = link;
 
             label = this.checkString(label, "Link label");
             if (label.length > 100) {
-                throw new Error(
-                    "Label cannot be greater than 100 characters."
-                );
+                throw new Error("Label cannot be greater than 100 characters.");
             }
 
-            url = this.checkString(url, "Link URL");
-
-            // Auto prepend https:// if it's missing in the URL
-            if (!/^https?:\/\//i.test(url)) {
-                url = "https://" + url;
-            }
-            if (!regex.test(url)) {
-                throw new Error(`Invalid URL link format for URL: ${url}`);
-            }
-            if (url.length > 300) {
-                throw new Error(
-                    "Each URL cannot be greater than 300 characters."
-                );
-            }
+            url = this.checkLink(url);
 
             final.push({ label, url });
         }
 
-        return final.trim();
+        return final;
     },
 
     checkPhone(phone, id) {
-        if (id !== undefined) id = checkId(id.toString());
+        if (id !== undefined) id = this.checkId(id.toString());
         phone = this.checkString(phone, "Phone");
         if (phone.length != 12) {
             throw new Error('Phone must be 12 characters long.');
@@ -720,7 +711,6 @@ const exportedMethods = {
                 `'dateTime' must be the current date/time or a future date/time`
             );
         }
-        console.log("Validated dateTime:", dateTime);
         return dateTime.trim();
     },
 

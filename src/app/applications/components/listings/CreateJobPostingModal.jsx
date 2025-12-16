@@ -7,6 +7,7 @@ import {useAuth} from "@/context/AuthContext"
 import styles from './styling.module.css'
 import { DescribeEndpointsCommand } from '@aws-sdk/client-dynamodb';
 import { Payer } from '@aws-sdk/client-s3';
+import helpers from '@/lib/helpers.js'
 
 export default function CreateJobPostingModal({isOpen, onClose, refetch }){
     const { user } = useAuth();
@@ -122,15 +123,17 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
             setPayError("Pay is required.")
             isValid = false
         }
-        else if(pay.length < 5){
+        else if(pay.trim().length < 5){
             setPayError("Pay details are too short.")
             isValid = false
         }
-        else if (pay.length > 100){
+        else if (pay.trim().length > 100){
             setPayError("Pay details are too long.")
             isValid = false
         }
 
+        console.log("LINK:", link);
+        /*
         if (link.trim() === "") {
             setLinkError("Application link is required.")
             isValid = false
@@ -142,6 +145,16 @@ export default function CreateJobPostingModal({isOpen, onClose, refetch }){
         else {
             setLinkError("")
         }
+        */
+       // Validate link
+       try {
+        helpers.checkLink(link);
+        setLinkError("")
+       } catch (e) {
+        console.error(`Link error: ${e.message}`);
+        setLinkError(e.message)
+        isValid = false;
+       }
 
         return isValid
     }
