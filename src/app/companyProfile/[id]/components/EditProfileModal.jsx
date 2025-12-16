@@ -65,7 +65,7 @@ function EditProfileModal(props){
         let companyName, email, industry, website, location, bio;
 
         try {
-            companyName = helpers.checkName(formData.companyName).trim();
+            companyName = helpers.checkCompanyName(formData.companyName);
         } catch (e) {
             validationErrors['companyName'] = e.message;
         }
@@ -75,7 +75,7 @@ function EditProfileModal(props){
             validationErrors['email'] = e.message;
         }
         try {
-            industry = helpers.checkName(formData.industry).trim();
+            industry = helpers.checkIndustry(formData.industry);
         } catch (e) {
             validationErrors['insdustry'] = e.message;
         }
