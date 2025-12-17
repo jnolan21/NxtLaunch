@@ -600,6 +600,12 @@ function ProfilePage() {
                       >
                         View
                       </button>
+                      <button
+                        onClick={() => deleteFile(name, resume, "resume")}
+                        className="text-red-600 underline mr-4"
+                      >
+                        Delete
+                      </button>
                     </div>
                   </div>
                 </li>
@@ -630,6 +636,12 @@ function ProfilePage() {
                         className="text-blue-600 underline"
                       >
                         View
+                      </button>
+                      <button
+                        onClick={() => deleteFile(name, doc, "document")}
+                        className="text-red-600 underline mr-4"
+                      >
+                        Delete
                       </button>
                     </div>
                   </div>
