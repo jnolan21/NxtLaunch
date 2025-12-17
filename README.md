@@ -10,8 +10,6 @@ https://www.docker.com/products/docker-desktop/
 
 Windows users: Docker must be running in Linux container mode (default).
 
-Environment Variables
-
 Running the Project
 From the project root, run:
 
