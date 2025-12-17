@@ -35,10 +35,6 @@ http://localhost:3000
 
 Notes for TAs
 
-This project runs entirely in Docker
-GraphQL is served at:
-http://localhost:3000/api/graphql
-
 Redis runs automatically via Docker Compose
 
 Stopping the Project
@@ -79,7 +75,9 @@ Notes: Feel Free to make your own company!!
 
 Final Notes:
 - If your email is not verified on my AWS account, then the email notification will not work, but you should still get a notification inside of the notifications table.
-- 
+- If there is ever stale data that needs to be clear, you can open a new terminal and run:
+  - docker exec -it redis redis-cli
+  - flushall
 
 
 
